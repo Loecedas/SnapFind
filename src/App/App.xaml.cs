@@ -112,6 +112,8 @@ namespace SnapFind
 
 
         private static Mutex? _mutex;
+        private static bool _ownsMutex;
+        private static int _mutexOwnerThreadId;
 
         private NotifyIcon? _notifyIcon;
 
@@ -496,6 +498,8 @@ namespace SnapFind
             // 1. Single Instance check
 
             _mutex = new Mutex(true, "SnapFind-SingleInstance-Mutex-Key", out bool isNewInstance);
+            _ownsMutex = isNewInstance;
+            _mutexOwnerThreadId = Environment.CurrentManagedThreadId;
 
             if (!isNewInstance)
 
@@ -643,6 +647,8 @@ namespace SnapFind
                 OcrHelper.Warmup();
 
             }
+
+            ScheduleIdleMemoryTrim();
 
             ScheduleStartupUpdateCheck();
 
@@ -1078,6 +1084,23 @@ namespace SnapFind
         }
 
 
+
+        /// <summary>
+        /// 托盘常驻时的定时整理：只在没有推理进行时跑（RequestMemoryTrim 内部会等待并节流），
+        /// 把长时间不用的页还给系统，避免任务管理器里的内存数字只升不降。
+        /// </summary>
+        private void ScheduleIdleMemoryTrim()
+        {
+            var timer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMinutes(3)
+            };
+            timer.Tick += (_, _) =>
+            {
+                try { OcrHelper.RequestMemoryTrim(0); } catch { }
+            };
+            timer.Start();
+        }
 
         private void ScheduleStartupUpdateCheck()
         {
@@ -2453,10 +2476,7 @@ namespace SnapFind
 
 
             // Release Mutex
-
-            _mutex?.ReleaseMutex();
-
-            _mutex?.Dispose();
+            ReleaseSingleInstanceMutex();
 
 
 
@@ -2465,6 +2485,34 @@ namespace SnapFind
         }
 
 
+
+        /// <summary>
+        /// 释放单实例 Mutex。Mutex 有线程归属：非持有线程调用 ReleaseMutex 会抛
+        /// ApplicationException（启动第二个实例时会走到这条路径），所以只在本进程
+        /// 真正持有、且是创建它的线程时才释放；其余情况直接跳过，进程退出后由系统回收。
+        /// </summary>
+        private static void ReleaseSingleInstanceMutex()
+        {
+            if (_mutex == null) return;
+
+            try
+            {
+                if (_ownsMutex && Environment.CurrentManagedThreadId == _mutexOwnerThreadId)
+                {
+                    _mutex.ReleaseMutex();
+                }
+            }
+            catch (Exception ex)
+            {
+                try { DiagLog.Warn("Lifecycle", "release single-instance mutex failed: " + ex.Message); } catch { }
+            }
+            finally
+            {
+                _ownsMutex = false;
+                try { _mutex.Dispose(); } catch { }
+                _mutex = null;
+            }
+        }
 
         public static bool IsWindowsDarkMode() => ThemeService.IsWindowsDarkMode();
 

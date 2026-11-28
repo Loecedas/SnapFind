@@ -127,7 +127,7 @@ namespace SnapFind
         // 代价：距上次识别超过该时长，下一次识别要重新加载模型（几百毫秒级）；
         // 换来的是托盘常驻时不必一直压着 onnxruntime + 模型权重。
 
-        private const int IdleTimeoutMs = 60000;
+        private const int IdleTimeoutMs = 30000;
 
         // 多语系重赛前的前置守卫阈值（阶段 0 / 0.2）：旧逻辑只要出现 1 个可疑块就后台加载
         // 2~4 个 PP-OCRv5 语系 rec 模型（每个 7~13MB 权重 + 推理 workspace），
@@ -630,3 +630,4 @@ namespace SnapFind
     }
 
 }
+
