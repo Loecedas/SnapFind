@@ -1,0 +1,551 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/SnapFind.Ui;component/Theme/Icons.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+        <!-- Quiet Precision / Modern Colors matching redesign-final.html -->
+        <SolidColorBrush x:Key="BrandBlue" Color="#0067C0"/>
+        <SolidColorBrush x:Key="BrandBlueHover" Color="#005FB8"/>
+        <SolidColorBrush x:Key="BrandBlueActive" Color="#0052A3"/>
+        <SolidColorBrush x:Key="BrandBlueSoft" Color="#EDF5FC"/>
+        <SolidColorBrush x:Key="BrandBlueBorder" Color="#B9D9F3"/>
+        <SolidColorBrush x:Key="SurfaceWhite" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="CardBg" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="InputBg" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="SubtleNoteBg" Color="#FAFAFA"/>
+        <SolidColorBrush x:Key="SubtleBg" Color="#F3F3F3"/>
+        <SolidColorBrush x:Key="TitlebarBg" Color="#F3F3F3"/>
+        <!-- 设置页底色：卡片白、页面浅灰。运行时由 ThemeService.ApplySettingsPalette 覆盖（暗色 #202020）。 -->
+        <SolidColorBrush x:Key="SettingsPageBg" Color="#F3F3F3"/>
+        <SolidColorBrush x:Key="BorderLight" Color="#E5E5E5"/>
+        <SolidColorBrush x:Key="BorderMedium" Color="#D6D6D6"/>
+        <SolidColorBrush x:Key="BorderSubLight" Color="#EDEDED"/>
+        <!-- 弹窗外框唯一色：比页内卡片深一档，白底上才读得出"这是一扇窗" -->
+        <SolidColorBrush x:Key="DialogBorder" Color="#D6D6D6"/>
+        <SolidColorBrush x:Key="TextMain" Color="#1A1A1A"/>
+        <SolidColorBrush x:Key="TextSecondary" Color="#5C5C5C"/>
+        <SolidColorBrush x:Key="TextMuted" Color="#767676"/>
+        <SolidColorBrush x:Key="SuccessGreen" Color="#0F6B3F"/>
+        <SolidColorBrush x:Key="SuccessGreenSoft" Color="#EFF8F3"/>
+        <SolidColorBrush x:Key="SuccessGreenBorder" Color="#CDE8DA"/>
+        <SolidColorBrush x:Key="WarningInk" Color="#B45309"/>
+
+        <!-- Modern Button Style (32px, 6px radius) -->
+        <Style x:Key="ModernButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+            <Setter Property="Background" Value="{DynamicResource CardBg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderMedium}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource SubtleNoteBg}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="#94A3B8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource BorderSubLight}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Primary Accent Blue Button (32px, 6px radius) -->
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
+            <Setter Property="Background" Value="{DynamicResource BrandBlue}"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrandBlue}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource BrandBlueHover}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource BrandBlueHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource BrandBlueActive}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource BrandBlueActive}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Danger Button -->
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#C42B1C"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FDF3F2"/>
+                    <Setter Property="BorderBrush" Value="#F87171"/>
+                    <Setter Property="Foreground" Value="#B91C1C"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- ===== 悬浮工具条统一规格 =====
+             截图/暂存工具条里徽标、普通按钮、主按钮必须同高同字号，
+             否则一行里 32px 与 28px 混排会明显参差。 -->
+        <Style x:Key="BarButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+        </Style>
+
+        <Style x:Key="BarDangerButton" TargetType="Button" BasedOn="{StaticResource DangerButton}">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+        </Style>
+
+        <!-- Windows 11 Fluent Switch Toggle Style (40x22px capsule) -->
+        <Style x:Key="FluentSwitchStyle" TargetType="CheckBox">
+            <!-- v4：40x20 胶囊，关闭态用中性灰描边 + 深灰滑块，打开态强调色 + 白滑块 -->
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Background="Transparent" Width="40" Height="20">
+                            <Border x:Name="track" Width="40" Height="20" CornerRadius="10"
+                                    Background="{DynamicResource InputBg}" BorderBrush="#B3B3B3" BorderThickness="1"
+                                    SnapsToDevicePixels="True">
+                                <Canvas Width="38" Height="18" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="1,0,0,0">
+                                    <Border x:Name="thumb" Width="12" Height="12" CornerRadius="6"
+                                            Background="#4A4A4A" Canvas.Left="4" Canvas.Top="3" SnapsToDevicePixels="True">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="thumbTrans" X="0"/>
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Canvas>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="track" Property="Background" Value="{DynamicResource BrandBlue}"/>
+                                <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource BrandBlue}"/>
+                                <Setter TargetName="thumb" Property="Background" Value="#FFFFFF"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="thumbTrans" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.16" DecelerationRatio="0.8"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="thumbTrans" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.16" DecelerationRatio="0.8"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="track" Property="BorderBrush" Value="#8A8A8A"/>
+                                <Setter TargetName="thumb" Property="Background" Value="#383838"/>
+                            </Trigger>
+
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 全局进度条：4px 细条 + 圆角 + 强调色，替掉系统默认的绿色方块进度条 -->
+        <Style x:Key="FluentProgressBar" TargetType="ProgressBar">
+            <Setter Property="Height" Value="4"/>
+            <Setter Property="Background" Value="{DynamicResource BorderLight}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrandBlue}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid SnapsToDevicePixels="True">
+                            <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="2"/>
+                            <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="2" HorizontalAlignment="Left"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 隐式别名：让所有没显式指定样式的 ProgressBar 自动继承上面这套外观 -->
+        <Style TargetType="ProgressBar" BasedOn="{StaticResource FluentProgressBar}"/>
+        <!-- 快捷键胶囊：键帽统一用这一套（XAML 静态键帽与代码生成的键帽共用数值） -->
+        <Style x:Key="KeycapBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SubtleNoteBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderMedium}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+        </Style>
+        <Style x:Key="KeycapText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Quiet Precision Sidebar Navigation RadioButton Style (Height 36, Radius 7, Flat) -->
+        <Style x:Key="SidebarRadio" TargetType="RadioButton">
+            <!-- v4：选中态改为「浅灰底 + 左侧 3px 强调条」，不再用蓝底+蓝描边+蓝字三重信号 -->
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Padding" Value="15,0,11,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <Border x:Name="hoverBg" Background="Transparent" CornerRadius="4" SnapsToDevicePixels="True"/>
+                            <Border x:Name="selBar" Width="3" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    CornerRadius="2" Background="{DynamicResource BrandBlue}" Visibility="Collapsed"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="hoverBg" Property="Background" Value="{DynamicResource SubtleNoteBg}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="hoverBg" Property="Background" Value="{DynamicResource BorderSubLight}"/>
+                                <Setter TargetName="selBar" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Fluent Checkbox (rounded box + accent check + focus ring) -->
+        <Style x:Key="FluentCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <!-- 16px 方框 + 1.5px 描边，与 Windows 11 复选框比例一致；
+                                 勾用 Viewbox 缩放，保证不同 DPI 下粗细一致。 -->
+                            <Border x:Name="box" Width="16" Height="16" CornerRadius="4" BorderThickness="1.5"
+                                    BorderBrush="{DynamicResource BorderMedium}" Background="{DynamicResource InputBg}" VerticalAlignment="Center"
+                                    SnapsToDevicePixels="True">
+                                <Viewbox x:Name="checkHost" Width="10" Height="10" Visibility="Collapsed"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Canvas Width="10" Height="10">
+                                        <Path x:Name="check" Data="M1.5 5.2 L4 7.7 L8.5 2.6" Stroke="#FFFFFF" StrokeThickness="1.8"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
+                            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="box" Property="Background" Value="{DynamicResource ThemeAccent}"/>
+                                <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource ThemeAccent}"/>
+                                <Setter TargetName="checkHost" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource ThemeAccent}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="box" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ComboBox Template (32px, 6px radius) -->
+        <ControlTemplate x:Key="ThemeComboBoxTemplate" TargetType="ComboBox">
+            <Grid SnapsToDevicePixels="True">
+                <ToggleButton Name="ToggleButton"
+                             BorderBrush="{TemplateBinding BorderBrush}"
+                             Background="{TemplateBinding Background}"
+                             Foreground="{TemplateBinding Foreground}"
+                             Focusable="False"
+                             IsChecked="{Binding Path=IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}"
+                             ClickMode="Press">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border Name="Border" CornerRadius="4" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="28" />
+                                    </Grid.ColumnDefinitions>
+                                    <Viewbox Grid.Column="1" Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Name="Arrow" Data="{StaticResource GeoChevronDown}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Border" Property="BorderBrush" Value="#94A3B8"/>
+                                    <Setter TargetName="Border" Property="Background" Value="{DynamicResource SubtleNoteBg}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+                <ContentPresenter Name="ContentSite" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" Margin="12,0,28,0" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                <Popup Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                    <Grid Name="DropDown" SnapsToDevicePixels="True" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                        <Border Name="DropDownBorder" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="4" Margin="0,4,0,4">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270" Opacity="0.12" Color="#0F172A"/>
+                            </Border.Effect>
+                            <ScrollViewer Margin="0,4" SnapsToDevicePixels="True">
+                                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <!-- 收起态键盘焦点：改 ToggleButton 的 BorderBrush，经其 TemplateBinding 传入内层 Border。
+                     内层 Border 的 BorderThickness 固定为 1，故只换颜色、不改变尺寸；
+                     内层 Border 位于 ToggleButton 自己的模板命名域，外层模板无法用 TargetName 直接命中，
+                     而 ToggleButton 是 Focusable=False，其自身 IsKeyboardFocusWithin 恒为 false，
+                     故只能由本模板按 ComboBox 的 IsKeyboardFocusWithin 覆盖 ToggleButton.BorderBrush。 -->
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter TargetName="ToggleButton" Property="BorderBrush" Value="{DynamicResource BrandBlue}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- 明确关闭系统默认虚线焦点框：ComboBox 焦点由条目内部描边/底色表达，
+             否则 WPF 会回退到系统虚线框，与条目实线描边叠加成“实线+虚线”。 -->
+        <Style TargetType="ComboBox">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="itemBorder" Background="{TemplateBinding Background}" BorderThickness="0" CornerRadius="4" Margin="2,1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="itemBorder" Property="Background" Value="{DynamicResource SubtleNoteBg}"/>
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="itemBorder" Property="Background" Value="{DynamicResource BrandBlueSoft}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="itemBorder" Property="Background" Value="{DynamicResource BrandBlueSoft}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource BrandBlue}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Minimalist ScrollBar -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Visibility" Value="Visible"/>
+            <!-- 上下各留 6px、右侧留 2px：滑块不再顶到窗口边和标题栏，避免“溢出”的观感 -->
+            <Setter Property="Padding" Value="0,6,2,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid x:Name="Bg" SnapsToDevicePixels="True" Background="Transparent" Margin="{TemplateBinding Padding}">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True" IsEnabled="{TemplateBinding IsEnabled}">
+                                <Track.Thumb>
+                                    <Thumb x:Name="Thumb">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="thumbBorder" CornerRadius="3" Background="#94A3B8" Opacity="0.4" Width="6"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="thumbBorder" Property="Opacity" Value="0.8"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Thumb" Property="Opacity" Value="0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <!-- 内容放得下时 Maximum=0：整条滚动条收起，右侧不会残留一条空轨道 -->
+                <Trigger Property="Maximum" Value="0">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="Hyperlink">
+            <Setter Property="Foreground" Value="{DynamicResource BrandBlue}"/>
+            <Setter Property="TextDecorations" Value="{x:Null}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource BrandBlueHover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <!-- ═══════════════════════════════════════════════════════════
+             弹窗外框：全软件唯一的弹窗/窗口外壳样式。
+             以前有 BorderMedium / ThemeWindowBorder / BorderLight 三套并存，
+             白底白卡上读作"没有边框"。新代码不要再自己写外框，引用这两个即可。
+             ═══════════════════════════════════════════════════════════ -->
+        <Style x:Key="DialogFrameStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource DialogBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+
+        <!-- 窗口/弹窗的关闭按钮：语义一样，只按尺寸分两种形态。
+             统一规则：凡"关闭"一律红色悬停 + 白图标（Windows 11 标准）。 -->
+        <Style x:Key="CloseButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="btnBorder" Background="Transparent" CornerRadius="0">
+                            <Viewbox Width="17" Height="17" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path x:Name="closeIcon" Data="{StaticResource GeoClose}"
+                                          Style="{StaticResource IconGlyphStyle}"
+                                          Stroke="{DynamicResource TextSecondary}"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="btnBorder" Property="Background" Value="{DynamicResource ThemeDanger}"/>
+                                <Setter TargetName="closeIcon" Property="Stroke" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="btnBorder" Property="Background" Value="{DynamicResource ThemeDangerHover}"/>
+                                <Setter TargetName="closeIcon" Property="Stroke" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 弹窗内部头部的 × ：尺寸更小、圆角 4，但悬停同样是红色 -->
+        <Style x:Key="DialogCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource CloseButtonStyle}">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="btnBorder" Background="Transparent" CornerRadius="4">
+                            <!-- 19 而非 16：GeoClose 只占 24 网格的 14 单位，16 视口下字形只有 9.3px，
+                                 在 26px 按钮里偏小、与 16px 的信息图标（13.3px 圆环）视觉重量差太多。
+                                 19 视口 → 字形 11.1px / 线宽 1.4px，既贴 Windows 11 的关闭字形比例，
+                                 也不会因缩放把 1.8 笔画压得过细。 -->
+                            <Viewbox Width="19" Height="19" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path x:Name="closeIcon" Data="{StaticResource GeoClose}"
+                                          Style="{StaticResource IconGlyphStyle}"
+                                          Stroke="{DynamicResource TextMuted}"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="btnBorder" Property="Background" Value="{DynamicResource ThemeDanger}"/>
+                                <Setter TargetName="closeIcon" Property="Stroke" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="btnBorder" Property="Background" Value="{DynamicResource ThemeDangerHover}"/>
+                                <Setter TargetName="closeIcon" Property="Stroke" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+</ResourceDictionary>

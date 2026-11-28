@@ -1,9 +1,9 @@
 <Project>
-  <PropertyGroup Condition="'$(MSBuildProjectFile)' == 'SnapFind.Rapid.csproj'">
-    <BaseIntermediateOutputPath>obj\SnapFind.Rapid\</BaseIntermediateOutputPath>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(MSBuildProjectFile)' == 'SnapFind.csproj'">
+  <PropertyGroup>
     <BaseIntermediateOutputPath>obj\SnapFind\</BaseIntermediateOutputPath>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
   </PropertyGroup>
   <PropertyGroup>
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>

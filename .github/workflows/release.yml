@@ -19,72 +19,86 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Publish and package both editions
+      # libs/ 不在仓库里，编译前先拉取（发布前需在 Release 上传 libs 资产，或配置 SNAPFIND_LIBS_URL）
+      - name: Fetch runtime libs
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-libs.ps1
+          if ($LASTEXITCODE -ne 0) { throw "libs fetch failed" }
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          dotnet test SnapFind.sln -c Release --nologo
+          if ($LASTEXITCODE -ne 0) { throw "Tests failed; release aborted" }
+
+      - name: Build single-edition portable ZIP
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $version = $env:GITHUB_REF_NAME.TrimStart("v")
-          $editions = @(
-            @{ Name = "Rapid";  Project = "src/SnapFind.Rapid.csproj" },
-            @{ Name = "Paddle"; Project = "src/SnapFind.csproj" }
-          )
-          foreach ($e in $editions) {
-            Write-Host "Publishing $($e.Name) edition..." -ForegroundColor Cyan
-            $pubDir = "releases/tmp/$($e.Name)"
-            dotnet publish $e.Project -c Release -r win-x64 --self-contained false `
-              -p:PublishSingleFile=true -p:Version=$version -o $pubDir
-            if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed: $LASTEXITCODE" }
+          $pubDir = Join-Path $env:RUNNER_TEMP "SnapFind-$version"
+          dotnet publish src/SnapFind.csproj -c Release -r win-x64 --self-contained false `
+            -p:PublishSingleFile=true -p:Version=$version -o $pubDir
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed: $LASTEXITCODE" }
 
-            if ($e.Name -eq "Rapid") {
-              New-Item -ItemType Directory -Path "$pubDir/libs/rapid" -Force | Out-Null
-              Copy-Item "libs/rapid/*" "$pubDir/libs/rapid" -Recurse -Force
-            } else {
-              New-Item -ItemType Directory -Path "$pubDir/libs" -Force | Out-Null
-              Get-ChildItem "libs" | Where-Object { $_.Name -ne "rapid" } | Copy-Item -Destination "$pubDir/libs" -Recurse -Force
-            }
+          if (-not (Test-Path "$pubDir/SnapFind.exe")) { throw "SnapFind.exe was not produced." }
+          if (-not (Test-Path "$pubDir/libs/rapid")) { throw "libs/rapid was not produced." }
+          if (Test-Path "$pubDir/libs/paddle") { throw "Base package must not contain libs/paddle." }
 
-            New-Item -ItemType Directory -Path "${{ github.workspace }}/releases/portables" -Force | Out-Null
-            $exe7z = if (Test-Path "${{ github.workspace }}/tools/7-Zip/7z.exe") { "${{ github.workspace }}/tools/7-Zip/7z.exe" } else { "7z" }
-            $destZip = "${{ github.workspace }}/releases/portables/SnapFindPortable_$($e.Name)_v$version.zip"
-            Push-Location $pubDir
-            try {
-              & $exe7z a -tzip -mx=9 -mmt=on "$destZip" *
-              if ($LASTEXITCODE -ne 0) { throw "7z zip packaging failed: $LASTEXITCODE" }
-            } finally {
-              Pop-Location
+          New-Item -ItemType Directory -Path "releases/portables" -Force | Out-Null
+          $destZip = Join-Path $env:GITHUB_WORKSPACE "releases/portables/SnapFindPortable_v$version.zip"
+          Compress-Archive -Path "$pubDir/SnapFind.exe", "$pubDir/libs" -DestinationPath $destZip -CompressionLevel Optimal -Force
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($destZip)
+          try {
+            $invalid = @($archive.Entries | Where-Object {
+              $_.FullName -notmatch '^SnapFind\.exe$' -and
+              $_.FullName -notmatch '^libs/?$' -and
+              $_.FullName -notmatch '^libs/rapid/?$' -and
+              $_.FullName -notmatch '^libs/rapid/.+'
+            })
+            if ($invalid.Count -gt 0) {
+              throw "Portable ZIP contains unexpected files: $($invalid.FullName -join ', ')"
             }
+          } finally {
+            $archive.Dispose()
           }
 
-      - name: Build installers with Inno Setup
+      - name: Build installer with Inno Setup
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $version = $env:GITHUB_REF_NAME.TrimStart("v")
-          $editions = @("Rapid", "Paddle")
+          $pubDir = Join-Path $env:RUNNER_TEMP "SnapFind-$version"
           $iscc = "${{ github.workspace }}/tools/InnoSetup/ISCC.exe"
-          if (-not (Test-Path $iscc)) {
-            Write-Warning "ISCC.exe not found at $iscc, skipping installer build"
-            throw "ISCC compiler not found at $iscc!"
-          }
-          foreach ($ed in $editions) {
-            Write-Host "Building installer for $ed edition..." -ForegroundColor Cyan
-            $outDir = "${{ github.workspace }}/releases/installers"
-            $pubDir = "${{ github.workspace }}/releases/tmp/$ed"
-            New-Item -ItemType Directory -Path $outDir -Force | Out-Null
-            & $iscc /DAppVersion=$version /DEdition=$ed /DPublishDir="$pubDir" /O$outDir "${{ github.workspace }}/src/setup.iss"
-            if ($LASTEXITCODE -ne 0) { throw "ISCC compilation failed: $LASTEXITCODE" }
-          }
+          if (-not (Test-Path $iscc)) { throw "ISCC compiler not found at $iscc" }
+
+          $outDir = "${{ github.workspace }}/releases/installers"
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+          & $iscc /DAppVersion=$version /DPublishDir="$pubDir" /O$outDir "${{ github.workspace }}/src/setup.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC compilation failed: $LASTEXITCODE" }
+
+      - name: Verify release artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = $env:GITHUB_REF_NAME.TrimStart("v")
+          $portable = "releases/portables/SnapFindPortable_v$version.zip"
+          $installer = "releases/installers/SnapFindSetup_v$version.exe"
+          if (-not (Test-Path $portable)) { throw "Portable ZIP is missing: $portable" }
+          if (-not (Test-Path $installer)) { throw "Installer is missing: $installer" }
 
       - name: Generate SHA256 checksums
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $files = Get-ChildItem releases/portables/*.7z.exe, releases/installers/*.exe
+          $files = Get-ChildItem releases/portables/*.zip, releases/installers/*.exe
           $checksums = foreach ($file in $files) {
             $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()
             "$hash  $($file.Name)"
           }
-          New-Item -ItemType Directory -Path "releases" -Force | Out-Null
           $checksums | Set-Content "releases/SHA256SUMS.txt" -Encoding ascii
 
       - name: Create GitHub Release and upload assets
@@ -92,6 +106,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $tag = $env:GITHUB_REF_NAME
           $tagNotes = git tag -l --format="%(contents)" $tag
           if ($tagNotes -and $tagNotes.Trim()) {
@@ -101,10 +116,9 @@ jobs:
           } else {
             gh release create $tag --generate-notes 2>$null
           }
-          if ($LASTEXITCODE -ne 0) {
-            Write-Host "Release already exists, uploading assets only"
-          }
-          $uploadItems = @("releases/portables/*.7z.exe", "releases/installers/*.exe", "releases/SHA256SUMS.txt")
+          if ($LASTEXITCODE -ne 0) { Write-Host "Release already exists, uploading assets only" }
+
+          $uploadItems = @("releases/portables/*.zip", "releases/installers/*.exe", "releases/SHA256SUMS.txt")
           if (Test-Path "releases/plugins/*.zip") { $uploadItems += "releases/plugins/*.zip" }
           gh release upload $tag $uploadItems --clobber
           if ($LASTEXITCODE -ne 0) { throw "gh release upload failed: $LASTEXITCODE" }

@@ -1,0 +1,152 @@
+<Window x:Class="SnapFind.ModernDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:SnapFind;assembly=SnapFind.Infrastructure"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        MinWidth="360"
+        MaxWidth="480"
+        MaxHeight="480"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI, sans-serif"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        RenderOptions.ClearTypeHint="Enabled"
+        KeyDown="Window_KeyDown"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+
+    <Window.Resources>
+        <!-- Fluent 2.0 Secondary Button (Clean white with subtle slate border) -->
+
+        <!-- Fluent 2.0 Primary Brand Button -->
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource ThemeAccent}"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccent}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="MinWidth" Value="88"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ThemeAccentHover}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource ThemeAccentHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ThemeAccentActive}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource ThemeAccentActive}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- 外框统一走 DialogFrameStyle：白底上必须读得出"这是一扇窗"。
+         留白从 18 加到 28，否则 28 半径的阴影会被窗口边界裁掉大半。 -->
+    <Border Margin="20"
+            Style="{StaticResource DialogFrameStyle}">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="20"
+                              ShadowDepth="6"
+                              Direction="270"
+                              Color="#0F172A"
+                              Opacity="0.12"/>
+        </Border.Effect>
+
+        <Grid SnapsToDevicePixels="True" UseLayoutRounding="True">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 1. Header: Modern Icon Badge + Title + SVG Close Button -->
+            <Grid x:Name="HeaderArea" Grid.Row="0" Margin="20,18,16,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 语义图标：只保留 16px 字形本身，不再画浅色圆角色块（色块是旧版观感，和现在的扁平 Fluent 不一致） -->
+                <Border x:Name="IconBadgeBorder"
+                        Grid.Column="0"
+                        Width="16" Height="16"
+                        Visibility="Collapsed"
+                        CornerRadius="0"
+                        Background="Transparent"
+                        VerticalAlignment="Center"
+                        Margin="0,0,8,0">
+                    <Viewbox Width="16" Height="16" Stretch="Uniform"
+                             HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path x:Name="HeaderIconPath"
+                                  Style="{StaticResource IconGlyphStyle}"
+                                  Fill="Transparent"/>
+                        </Canvas>
+                    </Viewbox>
+                </Border>
+
+                <!-- Window Title -->
+                <TextBlock x:Name="TitleText"
+                           Grid.Column="1"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMain}"
+                           VerticalAlignment="Center"/>
+
+                <!-- Fluent SVG Close Button -->
+                <Button x:Name="DialogCloseBtn"
+                        Grid.Column="2"
+                        Style="{StaticResource DialogCloseButtonStyle}"
+                        Click="CloseButton_Click"
+                        ToolTip="{x:Static local:Localization.TipClose}"
+                        AutomationProperties.Name="{x:Static local:Localization.A11yClose}"/>
+            </Grid>
+
+            <!-- 2. Body Text: 长文本可滚动，避免超出屏幕 -->
+            <ScrollViewer Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <TextBlock x:Name="MessageText"
+                           FontSize="14"
+                           LineHeight="22"
+                           Foreground="{DynamicResource TextSecondary}"
+                           TextWrapping="Wrap"
+                           Margin="20,2,20,20"/>
+            </ScrollViewer>
+
+            <!-- 3. Bottom Action Bar: Separated subtle background -->
+            <Border Grid.Row="2" Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="20,4,20,16">
+                <StackPanel x:Name="ButtonsPanel"
+                            x:FieldModifier="public"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"/>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

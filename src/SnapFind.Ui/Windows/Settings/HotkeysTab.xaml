@@ -1,0 +1,159 @@
+<UserControl x:Class="SnapFind.HotkeysTab"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:SnapFind;assembly=SnapFind.Infrastructure"
+        xmlns:primitives="clr-namespace:SnapFind;assembly=SnapFind.Ui.Primitives">
+    <UserControl.Resources>
+        <!-- 响应式文本：设置页里的说明文字一律"放得下就一行、放不下就换行"，
+             不再被容器硬裁掉。这是网页里默认的行为，WPF 的 TextBlock 默认是 NoWrap。 -->
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Resources>
+                        <Grid x:Name="PanelHotkeys">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" CanContentScroll="False">
+                                <StackPanel x:Name="PageRoot" Tag="36,24,36,24" Margin="36,28,36,40">
+                                    <!-- Page Header -->
+                                    <Grid Margin="0,0,0,20">
+                                        <StackPanel HorizontalAlignment="Left">
+                                            <TextBlock Text="快捷键" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}"/>
+                                            <TextBlock Text="点击按键槽后按下组合键（需含 Ctrl、Alt 或 Shift），按下即生效；Backspace 清除。" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,4,24,0"/>
+                                        </StackPanel>
+
+                                    </Grid>
+
+                                    <!-- Section 1: Global Hotkeys -->
+                                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,14">
+                                        <StackPanel>
+                                            <Border Padding="20,16,20,12">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" HorizontalAlignment="Left" Margin="0,0,12,0">
+                                                        <TextBlock TextWrapping="Wrap" x:Name="CardHotkeysTitleText" Text="全局快捷键" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                        <TextBlock TextWrapping="Wrap" x:Name="CardHotkeysDescText" Text="组合键需包含 Ctrl、Alt 或 Shift；Backspace / Delete 清除该快捷键，Esc 取消。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" x:Name="BtnResetHotkeys" Click="BtnResetHotkeys_Click" Style="{StaticResource ModernButton}" Height="28" Padding="10,0" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Viewbox Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center">
+                                                                <Canvas Width="24" Height="24">
+                                                                    <Path Data="{StaticResource GeoRotate}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
+                                                                </Canvas>
+                                                            </Viewbox>
+                                                            <TextBlock x:Name="BtnResetHotkeysText" Text="恢复默认" FontSize="12"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                            <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Margin="20,0"/>
+                                            <StackPanel Margin="20,12,20,16">
+                                                <!-- Row 1: Screenshot OCR -->
+                                                <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelScreenshotHotkeyText" Text="截图 OCR" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="BadgeScreenshotActionText" Text="从任意窗口框选并识别。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                                                        </StackPanel>
+                                                        <Border Grid.Column="1" x:Name="ScreenshotSlotBorder" primitives:Motion.PressScale="True" Width="200" Height="38" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderMedium}" BorderThickness="1" CornerRadius="4" HorizontalAlignment="Right" Cursor="Hand" MouseLeftButtonDown="HotkeySlot_Click">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Grid Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                    <TextBlock x:Name="ScreenshotActionText" Visibility="Collapsed" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrandBlue}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                    <StackPanel x:Name="ScreenshotKeycapsPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Grid>
+                                                            </Grid>
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+                                                <!-- Row 2: Control Panel -->
+                                                <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelControlPanelHotkeyText" Text="控制中心" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="BadgeTrayActionText" Text="打开或关闭设置窗口。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                                                        </StackPanel>
+                                                        <Border Grid.Column="1" x:Name="ControlPanelSlotBorder" primitives:Motion.PressScale="True" Width="200" Height="38" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderMedium}" BorderThickness="1" CornerRadius="4" HorizontalAlignment="Right" Cursor="Hand" MouseLeftButtonDown="ControlPanelHotkeySlot_Click">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Grid Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                    <TextBlock x:Name="ControlPanelActionText" Visibility="Collapsed" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrandBlue}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                    <StackPanel x:Name="ControlPanelKeycapsPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Grid>
+                                                            </Grid>
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+
+                                                <!-- Hidden Input TextBoxes for capturing keys -->
+                                                <TextBox x:Name="HotkeyTextBox" PreviewKeyDown="HotkeyTextBox_PreviewKeyDown" LostFocus="HotkeyTextBox_LostFocus" Visibility="Collapsed"/>
+                                                <TextBox x:Name="ControlPanelHotkeyTextBox" PreviewKeyDown="ControlPanelHotkeyTextBox_PreviewKeyDown" LostFocus="ControlPanelHotkeyTextBox_LostFocus" Visibility="Collapsed"/>
+
+                                                <!-- Inline Note -->
+                                                <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,4,0,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Viewbox Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="{StaticResource GeoInfo}" Stroke="{DynamicResource BrandBlue}" Style="{StaticResource IconGlyphStyle}"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="如果组合键被其他软件占用，Windows 会阻止注册，SnapFind 会提示你更换。" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Section 2: Fixed Result Window Hotkeys -->
+                                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8">
+                                        <StackPanel>
+                                            <Border Padding="20,16,20,12">
+                                                <StackPanel>
+                                                    <TextBlock Text="结果窗口快捷键" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                    <TextBlock Text="仅在结果窗口内生效，不占用全局快捷键。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Margin="20,0"/>
+                                            <Grid Margin="20,14,20,18">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="8"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Card 1 -->
+                                                <Border Grid.Column="0" Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Border Style="{StaticResource KeycapBorder}"><TextBlock Style="{StaticResource KeycapText}" Text="Ctrl"/></Border>
+                                                            <TextBlock Text="+" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="5,0" VerticalAlignment="Center"/>
+                                                            <Border Style="{StaticResource KeycapBorder}"><TextBlock Style="{StaticResource KeycapText}" Text="C"/></Border>
+                                                            <TextBlock Text="复制" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="9,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="复制当前文字并关闭结果卡片" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,7,0,0"/>
+                                                    </StackPanel>
+                                                </Border>
+
+                                                <!-- Card 2 -->
+                                                <Border Grid.Column="2" Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Border Style="{StaticResource KeycapBorder}"><TextBlock Style="{StaticResource KeycapText}" Text="Enter"/></Border>
+                                                            <TextBlock Text="搜索" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="9,0,0,0" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="使用默认搜索引擎" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,7,0,0"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+</UserControl>

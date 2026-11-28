@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SnapFind</RootNamespace>
+    <AssemblyName>SnapFind.Infrastructure</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SnapFind.Core\SnapFind.Core.csproj" />
+    <ProjectReference Include="..\SnapFind.Diagnostics\SnapFind.Diagnostics.csproj" />
+    <ProjectReference Include="..\SnapFind.Plugin.Abstractions\SnapFind.Plugin.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

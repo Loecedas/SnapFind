@@ -1,0 +1,15 @@
+{
+  "id": "__ID__",
+  "name": "__ZH__",
+  "nameEn": "__EN__",
+  "version": "1.0.0",
+  "description": "__DESCZ__",
+  "descriptionEn": "__DESCEN__",
+  "author": "Your Name",
+  "apiVersion": 2,
+  "entry": "__CLASS__.dll",
+  "entryType": "__NS__.__CLASS__",
+  "permissions": ["config"],
+  "features": ["示例能力"],
+  "featuresEn": ["Sample capability"]
+}

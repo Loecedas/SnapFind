@@ -1,13 +1,3 @@
-<div align="center">
-  <h1>SnapFind</h1>
-  <p>MIT License</p>
-  <p>
-    <a href="LICENSE.zh.md">简体中文</a> | <b>English</b>
-  </p>
-</div>
-
----
-
 ## MIT License
 
 Copyright (c) 2026 Loecedas

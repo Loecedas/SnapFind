@@ -1,5 +1,8 @@
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -12,9 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         project:
-          - src/SnapFind.Rapid.csproj
-          - src/SnapFind.csproj
-          - src/Plugins/SnapFind.Plugin.Translation/SnapFind.Plugin.Translation.csproj
+          - SnapFind.sln
     steps:
       - uses: actions/checkout@v4
 
@@ -23,8 +24,28 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Cache runtime libs
+        uses: actions/cache@v4
+        with:
+          path: libs
+          key: libs-v3.10.0-${{ runner.os }}
+          restore-keys: |
+            libs-v3.10.0-
+
+      # libs/ 不入库：先拉运行时依赖，否则 EmbeddedResource 缺失会直接编译失败
+      - name: Fetch runtime libs
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-libs.ps1
+          if ($LASTEXITCODE -ne 0) { throw "libs fetch failed" }
+
       - name: Build ${{ matrix.project }}
         run: dotnet build ${{ matrix.project }} -c Release
+
+      # 插件模板必须可编译，防止契约演进后模板失效（starter 是生成骨架，由 New-Plugin 展开后再编译）
+      - name: Build plugin templates
+        run: |
+          dotnet build src/SnapFind.Plugins/Templates/plugin-full/SnapFind.Plugin.Sample.csproj -c Release
 
   test:
     runs-on: windows-latest
@@ -36,5 +57,11 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Fetch runtime libs
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-libs.ps1
+          if ($LASTEXITCODE -ne 0) { throw "libs fetch failed" }
+
       - name: Test
-        run: dotnet test tests/SnapFind.Tests.csproj -c Release --collect:"XPlat Code Coverage"
+        run: dotnet test SnapFind.sln -c Release --collect:"XPlat Code Coverage"

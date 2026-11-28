@@ -7,40 +7,58 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationIcon>app.ico</ApplicationIcon>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>Assets\app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
-    <Version>2.5.2</Version>
-    <AssemblyVersion>2.5.2.0</AssemblyVersion>
-    <FileVersion>2.5.2.0</FileVersion>
+    <DefineConstants>$(DefineConstants);USE_RAPID_OCR</DefineConstants>
+    <Version>2.5.3</Version>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
     <BaseOutputPath>bin\SnapFind\</BaseOutputPath>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="PaddleOCRSharp" Version="6.2.0" />
+    <!-- App.xaml 已移入 App/ 子目录：WPF SDK 默认只把根目录的 App.xaml 当 ApplicationDefinition。 -->
+    <ApplicationDefinition Include="App\App.xaml" />
+    <Page Remove="App\App.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="SnapFind.Core\SnapFind.Core.csproj" />
+    <ProjectReference Include="SnapFind.Diagnostics\SnapFind.Diagnostics.csproj" />
+    <ProjectReference Include="SnapFind.Infrastructure\SnapFind.Infrastructure.csproj" />
+    <ProjectReference Include="SnapFind.Ui.Primitives\SnapFind.Ui.Primitives.csproj" />
+    <ProjectReference Include="SnapFind.Ocr\SnapFind.Ocr.csproj" />
+    <ProjectReference Include="SnapFind.Platform\SnapFind.Platform.csproj" />
+    <ProjectReference Include="SnapFind.Plugins\SnapFind.Plugins.csproj" />
+    <ProjectReference Include="SnapFind.Ui\SnapFind.Ui.csproj" />
     <ProjectReference Include="SnapFind.Plugin.Abstractions\SnapFind.Plugin.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="Plugins\**;SnapFind.Plugin.Abstractions\**" />
-    <Page Remove="Plugins\**;SnapFind.Plugin.Abstractions\**" />
-    <Resource Remove="Plugins\**;SnapFind.Plugin.Abstractions\**" />
-    <None Remove="Plugins\**;SnapFind.Plugin.Abstractions\**" />
+    <Compile Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**" />
+    <Page Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**" />
+    <Resource Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**" />
+    <None Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\libs\**\*" Exclude="..\libs\rapid\**\*">
+    <None Include="..\libs\rapid\**\*" Exclude="..\libs\rapid\rapid_models\*_PP-OCRv5_rec_mobile.onnx;..\libs\rapid\rapid_models\ppocrv5_*_dict.txt;..\libs\rapid\rapid_models\ch_PP-OCRv4_rec_mobile.onnx;..\libs\rapid\rapid_models\ppocr_keys.txt" Condition="'$(IncludeScriptModels)' != 'true'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Link>libs\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <Link>libs\rapid\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </None>
+    <None Include="..\libs\rapid\**\*" Condition="'$(IncludeScriptModels)' == 'true'">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>libs\rapid\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </None>
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="app.ico" />
-    <Resource Include="about_logo.jpg" />
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app.png" />
   </ItemGroup>
 
 </Project>
-
-

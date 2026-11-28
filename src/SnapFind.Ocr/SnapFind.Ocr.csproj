@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SnapFind</RootNamespace>
+    <AssemblyName>SnapFind.Ocr</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RapidOcrNet" Version="4.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SnapFind.Core\SnapFind.Core.csproj" />
+    <ProjectReference Include="..\SnapFind.Diagnostics\SnapFind.Diagnostics.csproj" />
+    <ProjectReference Include="..\SnapFind.Infrastructure\SnapFind.Infrastructure.csproj" />
+    <ProjectReference Include="..\SnapFind.Ui.Primitives\SnapFind.Ui.Primitives.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 语系包清单与词典：跟随 OCR 程序集，ModelPacks/PaddleRuntimeManager 从自身程序集读取。 -->
+    <EmbeddedResource Include="..\..\libs\paddle\inference\ppocrv6_dict.txt"
+                      Link="Resources\ppocrv6_dict.txt"
+                      LogicalName="SnapFind.Resources.ppocrv6_dict.txt" />
+    <EmbeddedResource Include="..\..\libs\paddle\inference\ppocrv6_tiny_dict.txt"
+                      Link="Resources\ppocrv6_tiny_dict.txt"
+                      LogicalName="SnapFind.Resources.ppocrv6_tiny_dict.txt" />
+    <EmbeddedResource Include="..\Resources\modelpacks.json"
+                      Link="Resources\modelpacks.json"
+                      LogicalName="SnapFind.Resources.modelpacks.json" />
+  </ItemGroup>
+
+</Project>
