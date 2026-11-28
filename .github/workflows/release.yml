@@ -23,7 +23,7 @@ jobs:
       - name: Fetch runtime libs
         shell: pwsh
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-libs.ps1
+          pwsh -NoProfile -File scripts/fetch-libs.ps1
           if ($LASTEXITCODE -ne 0) { throw "libs fetch failed" }
 
       - name: Run tests
@@ -122,3 +122,4 @@ jobs:
           if (Test-Path "releases/plugins/*.zip") { $uploadItems += "releases/plugins/*.zip" }
           gh release upload $tag $uploadItems --clobber
           if ($LASTEXITCODE -ne 0) { throw "gh release upload failed: $LASTEXITCODE" }
+

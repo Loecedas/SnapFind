@@ -1,4 +1,4 @@
-# SnapFind 运行时依赖（libs/）拉取脚本
+﻿# SnapFind 运行时依赖（libs/）拉取脚本
 #
 # libs/ 约 537 MB，不入库，从官方源拉取：NuGet.org（原生库）+ ModelScope（RapidOCR 模型）。
 # 版本与下载地址的后备说明见 README「获取运行时依赖 libs/」。

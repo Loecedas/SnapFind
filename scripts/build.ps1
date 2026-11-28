@@ -1,4 +1,4 @@
-# SnapFind 打包脚本：产物只写到 releases\portables 与 releases\installers，
+﻿# SnapFind 打包脚本：产物只写到 releases\portables 与 releases\installers，
 # 发布暂存目录放在系统 TEMP，便携包只出 ZIP。
 param(
     [string]$Version = "",
@@ -46,11 +46,10 @@ if ($Full) {
 
 if ((-not $libsReady) -or ($missingScriptModels.Count -gt 0)) {
     Write-Host "libs/ 缺失或不完整，正在从官方源获取..." -ForegroundColor Yellow
-    $fetchArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "$workspaceRoot\scripts\fetch-libs.ps1")
-    # -Full 包会把语系模型一起打进安装包，所以拉取时也要带上，否则会静默地少一层能力
-    if ($Full) { $fetchArgs += @("-Full", "-WithScriptModels") }
-    & powershell @fetchArgs
-    if ($LASTEXITCODE -ne 0) { throw "libs/ 获取失败，无法继续打包。" }
+    $fetchParams = @{}
+    if ($Full) { $fetchParams = @{ Full = $true; WithScriptModels = $true } }
+    & "$workspaceRoot\scripts\fetch-libs.ps1" @fetchParams
+    if (-not $?) { throw "libs/ 获取失败，无法继续打包。" }
 }
 
 if ($Full) {

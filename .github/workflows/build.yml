@@ -36,7 +36,7 @@ jobs:
       - name: Fetch runtime libs
         shell: pwsh
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-libs.ps1
+          pwsh -NoProfile -File scripts/fetch-libs.ps1
           if ($LASTEXITCODE -ne 0) { throw "libs fetch failed" }
 
       - name: Build ${{ matrix.project }}
@@ -60,8 +60,9 @@ jobs:
       - name: Fetch runtime libs
         shell: pwsh
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-libs.ps1
+          pwsh -NoProfile -File scripts/fetch-libs.ps1
           if ($LASTEXITCODE -ne 0) { throw "libs fetch failed" }
 
       - name: Test
         run: dotnet test SnapFind.sln -c Release --collect:"XPlat Code Coverage"
+
