@@ -70,22 +70,28 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <Button Grid.Column="0" Click="AboutLinkGithub_Click" Style="{StaticResource ModernButton}" Height="36" Padding="12,0" HorizontalContentAlignment="Left" ToolTip="github.com/Loecedas/SnapFind">
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Grid Width="104" HorizontalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                                 <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoGithub}" Fill="{DynamicResource TextMain}"/></Canvas></Viewbox>
                                                 <TextBlock x:Name="AboutLinkGithubText" Text="GitHub 仓库" FontSize="12" VerticalAlignment="Center"/>
                                             </StackPanel>
+                                            </Grid>
                                         </Button>
                                         <Button Grid.Column="2" Click="AboutLinkWebsite_Click" Style="{StaticResource ModernButton}" Height="36" Padding="12,0" HorizontalContentAlignment="Left" ToolTip="snapfind.baseye.org">
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoGlobe}" Stroke="{DynamicResource TextSecondary}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
+                                            <Grid Width="104" HorizontalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoGlobe}" Stroke="{DynamicResource TextMain}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
                                                 <TextBlock x:Name="AboutLinkWebsiteText" Text="官方网站" FontSize="12" VerticalAlignment="Center"/>
                                             </StackPanel>
+                                            </Grid>
                                         </Button>
                                         <Button Grid.Column="4" Click="AboutLinkIssues_Click" Style="{StaticResource ModernButton}" Height="36" Padding="12,0" HorizontalContentAlignment="Left" ToolTip="github.com/Loecedas/SnapFind/issues">
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoFeedback}" Stroke="{DynamicResource TextSecondary}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
+                                            <Grid Width="104" HorizontalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoFeedback}" Stroke="{DynamicResource TextMain}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
                                                 <TextBlock x:Name="AboutLinkIssuesText" Text="问题反馈" FontSize="12" VerticalAlignment="Center"/>
                                             </StackPanel>
+                                            </Grid>
                                         </Button>
                                     </Grid>
 
@@ -133,9 +139,9 @@
                                                 <StackPanel>
                                                     <Grid>
                                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                        <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
-                                                            <TextBlock TextWrapping="Wrap" x:Name="NotificationTitleText" Text="已是最新" FontSize="14" FontWeight="Normal" Foreground="{DynamicResource TextMain}" VerticalAlignment="Center"/>
-                                                            <TextBlock TextWrapping="Wrap" x:Name="UpdateSubMetaText" Text="" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="9,0,0,0" VerticalAlignment="Center"/>
+                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock TextWrapping="Wrap" x:Name="NotificationTitleText" Text="已是最新" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}"/>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="UpdateSubMetaText" Text="" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,3,0,0"/>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                             <Button x:Name="IgnoreButton" Click="IgnoreButton_Click" Style="{StaticResource ModernButton}" Height="30" Padding="11,0" Margin="0,0,8,0" Visibility="Collapsed"/>
