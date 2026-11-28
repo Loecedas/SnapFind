@@ -371,13 +371,13 @@ namespace SnapFind
 
                 if (release == null)
                 {
-                    try { DiagLog.Warn("Update", "all release sources failed"); } catch { }
+                    try { DiagLog.Warn("Update", $"all release sources failed: {ReleaseCatalog.LastFetchDiagnostics}"); } catch { }
                     return null;
                 }
 
                 try
                 {
-                    DiagLog.Info("Update", $"release {release.TagName} via {release.Source} in {release.DurationMs} ms");
+                    DiagLog.Info("Update", $"release {release.TagName} via {release.Source} in {release.DurationMs} ms | {ReleaseCatalog.LastFetchDiagnostics}");
                 }
                 catch { }
 
@@ -388,6 +388,45 @@ namespace SnapFind
                 try { DiagLog.Error("Update", "GitHub release fetch failed", ex); } catch { }
                 return null;
             }
+        }
+
+        private Task<GitHubRelease?>? _ensureReleaseTask;
+
+        /// <summary>
+        /// 保证内存里有可用的发布信息：先用本地缓存秒回，超过 24 小时或强制时才联网。
+        /// 关于页展示与「更新日志」都走这里，避免必须先手动点一次“检查更新”。
+        /// </summary>
+        private async Task<GitHubRelease?> EnsureReleaseInfoAsync(bool force)
+        {
+            if (!force && _releaseInfo != null && !string.IsNullOrWhiteSpace(_releaseInfo.Body)) return _releaseInfo;
+
+            var cached = LastReleaseCache.Load();
+            if (cached != null && !string.IsNullOrWhiteSpace(cached.Body))
+            {
+                if (_releaseInfo == null)
+                {
+                    _releaseInfo = cached.ToRelease();
+                    try { DisplayReleaseInfo(_releaseInfo); } catch { }
+                }
+                if (!force && cached.CachedAtUtc > DateTime.UtcNow.AddHours(-24)) return _releaseInfo;
+            }
+
+            if (_ensureReleaseTask != null) return await _ensureReleaseTask;
+
+            _ensureReleaseTask = FetchAndCacheReleaseAsync();
+            try { return await _ensureReleaseTask; }
+            finally { _ensureReleaseTask = null; }
+        }
+
+        private async Task<GitHubRelease?> FetchAndCacheReleaseAsync()
+        {
+            GitHubRelease? release = await GetLatestReleaseFromAllSourcesAsync();
+            if (release == null || string.IsNullOrWhiteSpace(release.Body)) return _releaseInfo;
+
+            _releaseInfo = release;
+            _ = LastReleaseCache.SaveAsync(release);
+            try { DisplayReleaseInfo(release); } catch { }
+            return release;
         }
 
         private async Task<GitHubRelease?> GetLatestReleaseFromAllSourcesAsync()
@@ -741,5 +780,73 @@ namespace SnapFind
             Close();
         }
 
+
+        internal async void BtnOpenReleaseNotes_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                GitHubRelease? release = await EnsureReleaseInfoAsync(force: false);
+
+                string markdown = "";
+                string tagName = "SnapFind";
+                string? url = null;
+                if (release != null && !string.IsNullOrWhiteSpace(release.Body))
+                {
+                    markdown = ExtractLocalizedChangelog(release.Body);
+                    tagName = release.TagName;
+                    url = release.HtmlUrl;
+                }
+
+                bool needFetch = string.IsNullOrWhiteSpace(markdown);
+                if (needFetch)
+                {
+                    markdown = Localization.IsEnglish ? "Loading release notes…" : "正在获取更新日志…";
+                }
+
+                var win = new ReleaseNotesWindow(tagName, url, markdown, Localization.IsEnglish) { Owner = this };
+                if (!needFetch)
+                {
+                    win.ShowDialog();
+                    return;
+                }
+
+                // 没有缓存时：先开窗显示“正在获取”，后台拉取后再填充
+                win.Show();
+                try
+                {
+                    GitHubRelease? fetched = await GetLatestReleaseFromAllSourcesAsync();
+                    if (fetched != null && !string.IsNullOrWhiteSpace(fetched.Body))
+                    {
+                        _releaseInfo = fetched;
+                        _ = LastReleaseCache.SaveAsync(fetched);
+                        win.UpdateBody(ExtractLocalizedChangelog(fetched.Body));
+                    }
+                    else
+                    {
+                        win.UpdateBody(Localization.IsEnglish
+                            ? "Couldn't load the release notes.\n\n" +
+                              "The GitHub request may have timed out. You can:\n" +
+                              "- Click \"Open release page\" below to read them in the browser\n" +
+                              "- Close this window and try again later"
+                            : "暂时没能获取更新日志。\n\n" +
+                              "可能是 GitHub 连接超时。你可以：\n" +
+                              "- 点击下方「打开发布页」在浏览器查看\n" +
+                              "- 关闭本窗口，稍后重试");
+                    }
+                }
+                catch
+                {
+                    win.UpdateBody(Localization.IsEnglish
+                        ? "Couldn't load the release notes. Use \"Open release page\" below instead."
+                        : "暂时没能获取更新日志，可点击下方「打开发布页」查看。");
+                }
+            }
+            catch (Exception ex)
+            {
+                ModernDialog.Show(Localization.IsEnglish ? "Could not open release notes." : "无法打开更新日志。",
+                    Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Error, owner: this, details: ex.Message);
+            }
+        }
     }
 }
+

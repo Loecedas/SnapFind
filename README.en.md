@@ -18,8 +18,6 @@
 
 </div>
 
----
-
 **SnapFind** is a high-performance, lightweight, and offline-first screenshot OCR and search utility deeply customized for Windows. RapidOCR is built in, while PaddleOCR can be downloaded on demand. OCR inference runs entirely on your machine; screenshots and text are not uploaded. Only the update check connects to GitHub. It also provides quick search, automated copy-to-close workflows, and multi-session staged drawers.
 
 ### 📊 Why Choose SnapFind?
@@ -32,8 +30,6 @@
 | **Startup / Response** | Network-dependent latency | Sluggish | 🟢 **Millisecond-Level Instant Response** |
 | **Win11 Native Aesthetics** | Basic adaptation | Web-rendered feel | 🟢 **Fluent Ultra-thin Scrollbar / DWM Rounded Corners** |
 
----
-
 ## 🎬 Feature Demos
 
 ### 1. Instant OCR & Auto-Copy to Clipboard
@@ -43,8 +39,6 @@ Press the global hotkey (default `Ctrl + Alt + S`) to invoke the screenshot over
   <img src="assets/screenshots/1.webp" alt="Instant OCR & Auto-Copy" width="650" />
 </p>
 
----
-
 ### 2. Multi-Region Continuous Selection
 Supports selecting multiple snippets continuously within a single screenshot session, displaying index badges above top-left and aggregating recognized content in order.
 
@@ -52,16 +46,12 @@ Supports selecting multiple snippets continuously within a single screenshot ses
   <img src="assets/screenshots/2.webp" alt="Multi-Region Selection" width="650" />
 </p>
 
----
-
 ### 3. Cross-Application Staging & Capsule Drawer Insertion
 Seamlessly capture screenshots across different applications and windows. Selecting "Switch Interface" automatically stages previous captures into the top capsule bar, keeping new canvases 100% clean. The dedicated "Insert" drawer enables thumbnail previewing, reordering with Move Up / Move Down, deleting, and `Ctrl + Z` undo history.
 
 <p align="center">
   <img src="assets/screenshots/3.webp" alt="Cross-Application Staging & Drawer Insertion" width="650" />
 </p>
-
----
 
 ## ✨ Core Features
 
@@ -81,8 +71,6 @@ Seamlessly capture screenshots across different applications and windows. Select
   - `Ctrl + C`: Copy result and close popup immediately
   - `Enter`: Launch query in default web browser
   - `Ctrl + Z`: Undo accidental deletions/reorderings in staged drawer
-
----
 
 ## 📂 Project Structure
 
@@ -113,8 +101,6 @@ SnapFind/
 └── tools/      # Inno Setup and local release tooling
 ```
 
----
-
 ## 🤖 OCR Engine Selection (Single Build, On-Demand Models)
 
 SnapFind ships as a single build. RapidOCR is built in and works immediately; PaddleOCR is optional and is not bundled by default. Select PaddleOCR under **Settings > OCR & Language** to download its runtime and models.
@@ -137,8 +123,6 @@ libs\
 ```
 
 Selecting PaddleOCR opens a download confirmation. The app verifies and installs the runtime and selected model before switching engines. Removing PaddleOCR does not affect the built-in RapidOCR engine.
-
----
 
 ## 🚀 Quick Start
 
@@ -173,36 +157,6 @@ Selecting PaddleOCR opens a download confirmation. The app verifies and installs
 
 - **Option B (manual)** — download the files into the matching paths. The authoritative table (minimal set / full set, with official sources and SHA-256 checks) is in the [Chinese README's "获取运行时依赖 libs/" section](README.md); target paths are identical.
 
----
-
-## 🧩 Plugins & Extensions
-
-SnapFind adopts a clean, modular plugin architecture. The core application contains zero third-party bloat, allowing users to install official plugins on demand:
-
-### Official Translation Plugin (`SnapFind.Plugin.Translation`)
-1. **Download Plugin**: Visit [Releases](https://github.com/Loecedas/SnapFind/releases) and download `SnapFind.Plugin.Translation_v*.zip`.
-2. **Install**:
-   - **Method 1 (Recommended)**: Press `Ctrl + Alt + C` to open the Control Center, navigate to the **Plugins** tab, click **Import Plugin**, and select the downloaded `.zip` file for automatic installation and instant hot-loading.
-   - **Method 2 (Manual)**: Extract the `.zip` archive into the `plugins/SnapFind.Plugin.Translation` folder inside your SnapFind directory.
-3. **Configuration**:
-   - Once installed, the Control Center **Settings** page dynamically displays the **Smart Translation Plugin** configuration card.
-   - Toggle **Sync translation after OCR** as needed; when disabled, SnapFind only extracts text with zero translation requests.
-   - Customize the standalone translation window hotkey (default `Ctrl + Alt + T`) to quickly open and close the float translator.
-
-### Want to build your own extension?
-
-- **Compilable templates**: [`plugin-full`](src/SnapFind.Plugins/Templates/plugin-full) (one class implementing all 6 capabilities — trim what you don't need; the best starting point), [`plugin-starter`](src/SnapFind.Plugins/Templates/plugin-starter) (the bilingual scaffold `New-Plugin.ps1` uses).
-- **Pre-import check**: `SnapFind.exe --verify-plugin <dir>`.
-
----
-
-## 🛠️ Developer Documentation
-
-- [Build & release scripts](scripts/README.md) — parameters, common commands and output locations for `fetch-libs.ps1` (fetch the `libs/` runtime dependencies) and `build.ps1` (packaging/release).
-- [Plugin development](src/SnapFind.Plugins/Templates/plugin-full/README.md) — capability-driven extension points (text transforms, result actions, global commands, event sinks, custom UI, hotkeys).
-
----
-
 ## ❓ Frequently Asked Questions
 
 **Q: Prompted with `DllNotFoundException` when running the portable version?**
@@ -213,8 +167,6 @@ SnapFind adopts a clean, modular plugin architecture. The core application conta
 
 **Q: Auto-start on boot does not work?**
 > **A**: Auto-launch configures the registry run key under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Please verify your security software hasn't blocked the registry edit.
-
----
 
 ## 📄 License & Acknowledgments
 

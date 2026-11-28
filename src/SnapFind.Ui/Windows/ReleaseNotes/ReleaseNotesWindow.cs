@@ -35,6 +35,7 @@ namespace SnapFind
     internal sealed class ReleaseNotesWindow : Window
     {
         private readonly Panel _bodyHost;
+        private ScrollViewer? _scroll;
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
@@ -159,7 +160,7 @@ namespace SnapFind
             root.Children.Add(header);
 
             // ── 正文（独立滚动） ──
-            _bodyHost = new StackPanel { Margin = new Thickness(24, 18, 24, 20) };
+            _bodyHost = new StackPanel { Margin = new Thickness(24, 18, 24, 14) };
             var scroll = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -177,7 +178,7 @@ namespace SnapFind
             {
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
-                Padding = new Thickness(24, 8, 24, 16)
+                Padding = new Thickness(24, 8, 24, 10)
             };
             var footerGrid = new Grid();
 
@@ -230,12 +231,33 @@ namespace SnapFind
 
             // 正文由调用方填充（复用关于页同一套 markdown 渲染）
             SettingsWindow.RenderChangelog(_bodyHost, markdown);
+            _scroll = scroll;
+
+            // 高度按内容自适应：避免内容较短时底部留一大块空白（超过屏幕 85% 才出现滚动条）
+            ContentRendered += (_, _) => FitHeightToContent();
 
             Motion.AnimateWindowIn(this, fromScale: 0.99);
         }
 
+        private void FitHeightToContent()
+        {
+            if (_scroll == null) return;
+
+            double chrome = Height - _scroll.ActualHeight;
+            double target = _bodyHost.DesiredSize.Height + chrome;
+            double max = Math.Max(MinHeight, SystemParameters.WorkArea.Height * 0.85);
+            Height = Math.Clamp(target, MinHeight, max);
+        }
+
         /// <summary>供测试与外部填充正文。</summary>
         public Panel BodyHost => _bodyHost;
+
+        /// <summary>替换正文（用于“先打开再异步填充”）。</summary>
+        public void UpdateBody(string markdown)
+        {
+            SettingsWindow.RenderChangelog(_bodyHost, markdown);
+            FitHeightToContent();
+        }
 
         /// <summary>
         /// 页脚按钮：优先套用主题里的 PrimaryButton / ModernButton 样式，

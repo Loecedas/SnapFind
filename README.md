@@ -18,8 +18,6 @@
 
 </div>
 
----
-
 **SnapFind** 是一款专为 Windows 系统深度定制的高性能、纯本地离线截图 OCR 识别与搜索工具。它内置轻量化 RapidOCR 引擎，并以 PaddleOCR 作为可选引擎按需下载，拥有毫秒级的截图唤起速度，OCR 推理全程本地，截图与文字不上传；仅「检查更新」会连接 GitHub；并提供快速复制、一键搜索与多图暂存抽屉等强大交互。
 
 ### 📊 为什么选择 SnapFind？
@@ -32,8 +30,6 @@
 | **启动/响应速度** | 受网络延迟影响 | 较慢 | 🟢 **毫秒级极速唤起** |
 | **Win11 原生契合** | 基础适配 | 网页渲染感 | 🟢 **Fluent 极细滚动条 / DWM 圆角** |
 
----
-
 ## 🎬 动态功能演示
 
 ### 1. 框选极速 OCR 与自动复制到剪贴板
@@ -43,8 +39,6 @@
   <img src="assets/screenshots/1.webp" alt="框选后自动复制到剪切板" width="650" />
 </p>
 
----
-
 ### 2. 同屏多选区连续框选
 支持在单次截图会话中连续框选多个图文片段，左上方带有序号角标，多段内容自动按序汇总合并。
 
@@ -52,16 +46,12 @@
   <img src="assets/screenshots/2.webp" alt="同屏连续框选" width="650" />
 </p>
 
----
-
 ### 3. 跨多应用/多界面连续截取与胶囊抽屉插入
 支持在不同应用与窗口之间穿梭截图。点击【切换界面】后前序截取自动收纳至顶部暂存胶囊条，再次截图时画布 100% 纯净无历史重影；通过专属【插入】抽屉可随时预览高清缩略卡片、自由【上移】/【下移】调序、删除以及 `Ctrl + Z` 撤销恢复。
 
 <p align="center">
   <img src="assets/screenshots/3.webp" alt="连续在不同界面框选并进行插入" width="650" />
 </p>
-
----
 
 ## ✨ 核心特性
 
@@ -81,8 +71,6 @@
   - `Ctrl + C`：结果框内快捷复制并自动关闭窗口
   - `Enter`：一键拉起系统默认浏览器进行网页检索
   - `Ctrl + Z`：暂存抽屉内快速撤销删除/调序操作
-
----
 
 ## 📂 项目结构
 
@@ -113,8 +101,6 @@ SnapFind/
 └── tools/      # Inno Setup 等本地发布工具
 ```
 
----
-
 ## 🤖 OCR 引擎选择 (单版本，按需下载)
 
 SnapFind 只发布一个版本。RapidOCR 作为内置引擎开箱即用；PaddleOCR 作为可选引擎，默认不预置，用户在“设置 > OCR 与语言”中选择后再下载。
@@ -138,8 +124,6 @@ libs\
 
 > 源码目录中的 `libs/` 不入库，获取方式见上一节「获取运行时依赖 `libs/`」。
 用户选择 PaddleOCR 后会弹出下载确认，运行库与所选模型下载完成并校验后才允许切换。删除 PaddleOCR 运行库不会影响内置 RapidOCR。
-
----
 
 ## 🚀 快速上手
 
@@ -222,36 +206,6 @@ libs\
 Get-FileHash libs\rapid\rapid_models\PP-OCRv6_rec_small.onnx -Algorithm SHA256
 ```
 
----
-
-## 🧩 扩展插件安装与使用
-
-SnapFind 采用纯净的外部插件架构，核心包零捆绑无冗余。您可以根据需要下载安装官方扩展插件：
-
-### 安装官方翻译插件 (`SnapFind.Plugin.Translation`)
-1. **获取插件包**：前往 [Releases 页面](https://github.com/Loecedas/SnapFind/releases) 下载 `SnapFind.Plugin.Translation_v*.zip`。
-2. **导入安装**：
-   - **方式一（推荐）**：按下 `Ctrl + Alt + C` 打开控制中心，切换至【扩展插件】标签页，点击【导入插件包】选择下载的 zip 文件即可自动解压安装并即时热加载生效。
-   - **方式二（手动）**：将 zip 包内容解压至 SnapFind 运行目录下的 `plugins/SnapFind.Plugin.Translation` 文件夹中。
-3. **功能配置**：
-   - 安装插件后，控制中心的【设置】页面将动态呈现【智能翻译插件】配置区块。
-   - 可随需勾选【OCR 识别后同步翻译】；未勾选时仅作文本提取，不会发起任何翻译操作。
-   - 支持自定义独立翻译浮窗快捷键（默认 `Ctrl + Alt + T`），随时呼出进行多语言文本互译与简繁转换。
-
-### 想自己开发插件？
-
-- **可编译模板**：[`plugin-full`](src/SnapFind.Plugins/Templates/plugin-full)（一个类实现 6 种能力，按需删减——开发就从这里起步最稳）、[`plugin-starter`](src/SnapFind.Plugins/Templates/plugin-starter)（`New-Plugin.ps1` 用的双语骨架）。
-- **导入前自检**：`SnapFind.exe --verify-plugin <目录>`。
-
----
-
-## 🛠️ 开发者文档
-
-- [构建与发布脚本说明](scripts/README.md)：`fetch-libs.ps1`（获取 `libs/` 运行时依赖）与 `build.ps1`（发布打包）的参数、常用命令与产物目录。
-- [插件开发](src/SnapFind.Plugins/Templates/plugin-full/README.md)：能力驱动扩展点（文本变换、结果动作、全局命令、事件订阅、自定义 UI、热键）。
-
----
-
 ## ❓ 常见问题
 
 **Q: 运行便携版（ZIP 解压）时弹出 `DllNotFoundException` 错误？**
@@ -262,8 +216,6 @@ SnapFind 采用纯净的外部插件架构，核心包零捆绑无冗余。您�
 
 **Q: 开机自启动未生效？**
 > **A**: 软件通过当前用户注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 实现自启，请确认杀毒软件未拦截注册表写入。
-
----
 
 ## 📄 许可证与致谢
 

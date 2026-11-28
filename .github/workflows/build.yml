@@ -8,14 +8,18 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
 jobs:
   build:
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        project:
-          - SnapFind.sln
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -24,31 +28,44 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Cache runtime libs
+      - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('**/*.csproj', 'src/Directory.Build.props') }}
+          restore-keys: nuget-
+
+      # libs/ 不入库。缓存键绑定 fetch-libs.ps1 的内容，脚本/模型版本变了会自动失效。
+      - name: Restore runtime libs
+        id: libs
+        uses: actions/cache/restore@v4
+        with:
           path: libs
-          key: libs-v3.10.0-${{ runner.os }}
-          restore-keys: |
-            libs-v3.10.0-
+          key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
 
-      # libs/ 不入库：先拉运行时依赖，否则 EmbeddedResource 缺失会直接编译失败
       - name: Fetch runtime libs
+        if: steps.libs.outputs.cache-hit != 'true'
         shell: pwsh
-        run: |
-          pwsh -NoProfile -File scripts/fetch-libs.ps1
-          if ($LASTEXITCODE -ne 0) { throw "libs fetch failed" }
+        run: pwsh -NoProfile -File scripts/fetch-libs.ps1
 
-      - name: Build ${{ matrix.project }}
-        run: dotnet build ${{ matrix.project }} -c Release
+      # 只在拉取成功后保存，避免把半成品 libs 写进缓存
+      - name: Save runtime libs
+        if: steps.libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: libs
+          key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
 
-      # 插件模板必须可编译，防止契约演进后模板失效（starter 是生成骨架，由 New-Plugin 展开后再编译）
+      - name: Build
+        run: dotnet build SnapFind.sln -c Release
+
+      # 插件模板不在 sln 里，单独编译防止契约演进后模板失效
       - name: Build plugin templates
-        run: |
-          dotnet build src/SnapFind.Plugins/Templates/plugin-full/SnapFind.Plugin.Sample.csproj -c Release
+        run: dotnet build src/SnapFind.Plugins/Templates/plugin-full/SnapFind.Plugin.Sample.csproj -c Release
 
   test:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -57,12 +74,31 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('**/*.csproj', 'src/Directory.Build.props') }}
+          restore-keys: nuget-
+
+      - name: Restore runtime libs
+        id: libs
+        uses: actions/cache/restore@v4
+        with:
+          path: libs
+          key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
+
       - name: Fetch runtime libs
+        if: steps.libs.outputs.cache-hit != 'true'
         shell: pwsh
-        run: |
-          pwsh -NoProfile -File scripts/fetch-libs.ps1
-          if ($LASTEXITCODE -ne 0) { throw "libs fetch failed" }
+        run: pwsh -NoProfile -File scripts/fetch-libs.ps1
+
+      - name: Save runtime libs
+        if: steps.libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: libs
+          key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
 
       - name: Test
-        run: dotnet test SnapFind.sln -c Release --collect:"XPlat Code Coverage"
-
+        run: dotnet test SnapFind.sln -c Release --nologo

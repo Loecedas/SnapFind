@@ -126,7 +126,6 @@ public sealed class __CLASS__ : IPlugin, IResultAction, IUiContribution
             Margin = new Thickness(0, 0, 16, 0),
             VerticalAlignment = VerticalAlignment.Center
         };
-
         var label = new TextBlock { FontSize = 12 };
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextMain");
         var hint = new TextBlock
@@ -141,17 +140,16 @@ public sealed class __CLASS__ : IPlugin, IResultAction, IUiContribution
         texts.Children.Add(hint);
         row.Children.Add(texts);
 
-        // 开关：直接复用宿主的 FluentSwitchStyle，不要自己画胶囊。
+        // 开关：用插件自带的模板（PluginStyles.xaml）。
+        // 不要直接套宿主的 FluentSwitchStyle：它的 IsMouseOver 触发器会把已勾选的白色滑块刷成 #383838，
+        // 表现就是“打开状态下鼠标一悬停，滑块变黑”。详见 references/wpf-pitfalls.md §9。
         var toggle = new CheckBox
         {
             IsChecked = _config.Enabled,
             VerticalAlignment = VerticalAlignment.Center,
             FocusVisualStyle = TryResource("FocusRing") as Style
         };
-        if (TryResource("FluentSwitchStyle") is Style switchStyle)
-        {
-            toggle.Style = switchStyle;
-        }
+        PluginStyles.ApplySwitch(toggle); // 加载失败会自动回退到宿主模板，不会让面板打不开
         toggle.Checked += (_, _) => Persist(true);
         toggle.Unchecked += (_, _) => Persist(false);
         Grid.SetColumn(toggle, 1);
