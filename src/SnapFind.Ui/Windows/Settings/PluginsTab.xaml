@@ -1,0 +1,109 @@
+<UserControl x:Class="SnapFind.PluginsTab"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:SnapFind;assembly=SnapFind.Infrastructure"
+        xmlns:primitives="clr-namespace:SnapFind;assembly=SnapFind.Ui.Primitives">
+
+    <UserControl.Resources>
+        <!-- 响应式文本：设置页里的说明文字一律"放得下就一行、放不下就换行"，
+             不再被容器硬裁掉。这是网页里默认的行为，WPF 的 TextBlock 默认是 NoWrap。 -->
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Resources>
+                        <Grid x:Name="PanelPlugins" AllowDrop="True" DragOver="PluginsDropZone_DragOver" Drop="PluginsDropZone_Drop">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" CanContentScroll="False">
+                                <StackPanel x:Name="PageRoot" Tag="24,24,24,32" Margin="24,24,24,32">
+                                    <!-- Page Header -->
+                                    <Grid Margin="0,0,0,20">
+                                        <StackPanel HorizontalAlignment="Left">
+                                            <TextBlock x:Name="PluginsTitleText" Text="扩展插件" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}"/>
+                                            <TextBlock x:Name="PluginsDescText" Text="扩展插件为可选功能，导入后立即加载，可随时停用或移除；基础截图与 OCR 不依赖插件。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+
+                                    </Grid>
+
+                                    <!-- Toolbar -->
+                                    <!-- 两列：左文字、右按钮各占一列。
+                                         之前两者在同一个单元格里，窗口一窄文字就被按钮盖住。 -->
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="PluginsStatusText" Grid.Column="0" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button x:Name="BtnImportPlugin" Click="BtnImportPlugin_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="{StaticResource GeoDownload}" Style="{StaticResource IconGlyphStyle}" Stroke="#FFFFFF"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <TextBlock x:Name="BtnImportPluginText" Text="导入扩展插件"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="BtnOpenPluginFolder" Click="BtnOpenPluginFolder_Click" Style="{StaticResource ModernButton}" Margin="0,0,8,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="{StaticResource GeoFolder}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <TextBlock x:Name="BtnOpenPluginFolderText" Text="打开扩展插件目录"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="BtnRefreshPlugins" Click="BtnRefreshPlugins_Click" Style="{StaticResource ModernButton}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="{StaticResource GeoRotate}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <TextBlock x:Name="BtnRefreshPluginsText" Text="刷新"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- 导入结果提示已改为页面左下角浮层（见文件末尾 PluginsNoticeBorder）：
+                                         放在流内会把插件列表整体顶下去，看着像“占了一行位置”。 -->
+
+                                    <!-- Empty State -->
+                                    <Border x:Name="PluginsEmptyStateBorder" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Padding="28,32" Margin="0,0,0,10">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Border Width="56" Height="56" CornerRadius="14" Background="{DynamicResource SubtleNoteBg}" HorizontalAlignment="Center" Margin="0,0,0,14">
+                                                <Viewbox Width="28" Height="28" Stretch="Uniform">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path Data="{StaticResource GeoPlug}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
+                                                    </Canvas>
+                                                </Viewbox>
+                                            </Border>
+                                            <TextBlock x:Name="PluginsEmptyTitleText" Text="暂无扩展插件" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}" HorizontalAlignment="Center"/>
+                                            <TextBlock x:Name="PluginsEmptyDescText" Text="点「导入扩展插件」选择 .zip 插件包。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" MaxWidth="440" TextWrapping="Wrap" TextAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <ItemsControl x:Name="PluginsItemsHost" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </ScrollViewer>
+
+                            <!-- 导入结果：左下角浮层（toast）。不占布局位置，淡入 140ms / 停 4s / 淡出 200ms；
+                                 不拦截点击，也不与右上角的导入按钮抢视线。 -->
+                            <Border x:Name="PluginsNoticeBorder"
+                                    Visibility="Collapsed" Opacity="0"
+                                    HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                    Margin="24,0,0,20" Padding="12,10" MaxWidth="420"
+                                    Background="{DynamicResource CardBg}"
+                                    BorderBrush="{DynamicResource BorderLight}" BorderThickness="1"
+                                    CornerRadius="8" Panel.ZIndex="10" IsHitTestVisible="False">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{StaticResource GeoPlug}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource BrandBlue}" Fill="Transparent"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock x:Name="PluginsNoticeText" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextMain}"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+</UserControl>

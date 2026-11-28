@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace SnapFind
+{
+    public static class UpdateHelper
+    {
+        /// <summary>首选 GitHub 加速前缀：配置为 <c>mirror</c> 时优先使用，<c>auto</c> 时作为官方源的后备。</summary>
+        public const string MirrorPrefix = "https://ghproxy.net/";
+
+        /// <summary>备用加速前缀：首选镜像不可用时继续回退。</summary>
+        public const string SecondaryMirrorPrefix = "https://gh-proxy.com/";
+
+        /// <summary>镜像前缀按优先级排列。</summary>
+        public static readonly System.Collections.Generic.IReadOnlyList<string> MirrorPrefixes =
+            new[] { MirrorPrefix, SecondaryMirrorPrefix };
+
+        /// <summary>单个地址的尝试超时：超时即换下一个源，不让用户干等。</summary>
+        public static readonly System.TimeSpan AttemptTimeout = System.TimeSpan.FromSeconds(8);
+
+        /// <summary>Release 里附带的校验清单文件名。</summary>
+        public const string Sha256SumsFileName = "SHA256SUMS.txt";
+
+        // 注：发布签名链路已移除（应更新只走 GitHub + 加速镜像，包完整性由 SHA256SUMS.txt 校验）。
+
+        /// <summary>安装包静默升级参数（集中定义，避免再手写成错拼）。</summary>
+        public const string InstallerSilentArgs = "/SILENT /SUPPRESSMSGBOXES /NORESTART /SP-";
+
+        public static System.Net.Http.HttpClient CreateClient(System.TimeSpan? attemptTimeout = null)
+        {
+            var handler = new System.Net.Http.SocketsHttpHandler
+            {
+                ConnectTimeout = AttemptTimeout,
+                AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate
+            };
+            return new System.Net.Http.HttpClient(handler)
+            {
+                Timeout = attemptTimeout ?? System.TimeSpan.FromMinutes(2)
+            };
+        }
+
+        public static bool IsHttpsUrl(string? url) =>
+            System.Uri.TryCreate(url, System.UriKind.Absolute, out System.Uri? uri)
+            && string.Equals(uri.Scheme, System.Uri.UriSchemeHttps, System.StringComparison.OrdinalIgnoreCase);
+
+        public static string? SelectAsset(IEnumerable<string> assets, bool isInstalled)
+        {
+            string[] names = assets.ToArray();
+
+            if (isInstalled)
+            {
+                return names.FirstOrDefault(name =>
+                           name.StartsWith("SnapFindSetup_v", StringComparison.OrdinalIgnoreCase) &&
+                           name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                           !name.EndsWith(".7z.exe", StringComparison.OrdinalIgnoreCase))
+                       ?? names.FirstOrDefault(name =>
+                           name.StartsWith("SnapFindSetup_", StringComparison.OrdinalIgnoreCase) &&
+                           name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                           !name.EndsWith(".7z.exe", StringComparison.OrdinalIgnoreCase));
+            }
+
+            return names.FirstOrDefault(name =>
+                       name.StartsWith("SnapFindPortable_v", StringComparison.OrdinalIgnoreCase) &&
+                       name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                   ?? names.FirstOrDefault(name =>
+                       name.StartsWith("SnapFindPortable_", StringComparison.OrdinalIgnoreCase) &&
+                       name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                   ?? names.FirstOrDefault(name =>
+                       name.StartsWith("SnapFindPortable_", StringComparison.OrdinalIgnoreCase) &&
+                       name.EndsWith(".7z.exe", StringComparison.OrdinalIgnoreCase))
+                   ?? names.FirstOrDefault(name =>
+                       name.StartsWith("SnapFindPortable_", StringComparison.OrdinalIgnoreCase) &&
+                       name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>把官方下载地址重写成加速镜像地址（多个镜像按优先级返回）。</summary>
+        public static System.Collections.Generic.IReadOnlyList<string> ToMirrorUrls(string officialUrl)
+        {
+            var list = new System.Collections.Generic.List<string>();
+            if (string.IsNullOrWhiteSpace(officialUrl)) return list;
+
+            foreach (string prefix in MirrorPrefixes)
+            {
+                if (officialUrl.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase)) continue;
+                list.Add(prefix + officialUrl);
+            }
+            return list;
+        }
+
+        public static string ToMirrorUrl(string officialUrl)
+        {
+            var mirrors = ToMirrorUrls(officialUrl);
+            return mirrors.Count > 0 ? mirrors[0] : officialUrl;
+        }
+
+        /// <summary>
+        /// 按下载源返回候选地址（按优先级）：
+        /// official = 仅官方；auto = 官方优先，失败后依次尝试镜像；mirror = 镜像优先，最后回退官方。
+        /// </summary>
+        public static System.Collections.Generic.IReadOnlyList<string> BuildDownloadCandidates(string officialUrl, string? source)
+        {
+            var list = new System.Collections.Generic.List<string>();
+            if (string.IsNullOrWhiteSpace(officialUrl)) return list;
+
+            var mirrors = ToMirrorUrls(officialUrl);
+            switch ((source ?? "auto").Trim().ToLowerInvariant())
+            {
+                case "official":
+                    list.Add(officialUrl);
+                    break;
+                case "mirror":
+                    list.AddRange(mirrors);
+                    list.Add(officialUrl);
+                    break;
+                default: // auto
+                    list.Add(officialUrl);
+                    list.AddRange(mirrors);
+                    break;
+            }
+
+            return System.Linq.Enumerable.ToList(
+                System.Linq.Enumerable.Distinct(list, System.StringComparer.OrdinalIgnoreCase));
+        }
+
+        /// <summary>检查更新的候选源：官方 API → 各加速镜像包裹的 API。只认 GitHub。</summary>
+        public static System.Collections.Generic.IReadOnlyList<string> BuildCheckCandidates(string apiUrl)
+        {
+            var list = new System.Collections.Generic.List<string>();
+            if (string.IsNullOrWhiteSpace(apiUrl)) return list;
+
+            list.Add(apiUrl);
+            list.AddRange(ToMirrorUrls(apiUrl));
+
+            return System.Linq.Enumerable.ToList(
+                System.Linq.Enumerable.Distinct(list, System.StringComparer.OrdinalIgnoreCase));
+        }
+
+        /// <summary>在 SHA256SUMS 文本里找出指定文件名的摘要（大小写不敏感，兼容 "hash  name" 与 "hash *name"）。</summary>
+        public static string? FindSha256For(string? sumsText, string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(sumsText) || string.IsNullOrWhiteSpace(fileName)) return null;
+
+            foreach (string raw in sumsText.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal)) continue;
+
+                int split = line.IndexOfAny(new[] { ' ', '\t' });
+                if (split <= 0) continue;
+
+                string hash = line.Substring(0, split).Trim();
+                string name = line.Substring(split).Trim().TrimStart('*').Trim();
+
+                // 兼容清单里带目录前缀的情况，只比对文件名
+                int slash = name.LastIndexOfAny(new[] { '/', '\\' });
+                if (slash >= 0) name = name.Substring(slash + 1);
+
+                if (string.Equals(name, fileName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return hash;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>计算文件 SHA-256（大写十六进制）。</summary>
+        public static async Task<string> ComputeSha256Async(string filePath, CancellationToken token)
+        {
+            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+            byte[] hash = await SHA256.HashDataAsync(stream, token).ConfigureAwait(false);
+            var sb = new StringBuilder(hash.Length * 2);
+            foreach (byte b in hash) sb.Append(b.ToString("X2"));
+            return sb.ToString();
+        }
+
+        /// <summary>从候选地址里依次尝试下载文本（跟随下载源策略）。</summary>
+        public static async Task<string?> TryDownloadTextAsync(
+            HttpClient client, string url, CancellationToken token, string? source = null)
+        {
+            foreach (string candidate in BuildDownloadCandidates(url, source ?? "auto"))
+            {
+                string? text = await TryGetTextAsync(client, candidate, token).ConfigureAwait(false);
+                if (!string.IsNullOrWhiteSpace(text)) return text;
+            }
+            return null;
+        }
+
+        public static async Task<byte[]?> TryGetBytesAsync(HttpClient client, string url, CancellationToken token)
+        {
+            try
+            {
+                using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode) return null;
+                return await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public static async Task<string?> TryGetTextAsync(HttpClient client, string url, CancellationToken token)
+        {
+            byte[]? bytes = await TryGetBytesAsync(client, url, token).ConfigureAwait(false);
+            return bytes == null ? null : Encoding.UTF8.GetString(bytes);
+        }
+    }
+}

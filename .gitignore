@@ -1,47 +1,56 @@
-# Visual Studio / VS Code / Rider
+# 构建产物
+bin/
+obj/
+dist/
+artifacts/
+
+# 测试产物
+TestResults/
+*.trx
+
+# 发布包
+releases/
+release/
+/SnapFind*.exe
+SnapFindSetup_*.exe
+*.zip
+*.7z
+*.7z.exe
+
+# 运行时依赖，约 537 MB，用 scripts/fetch-libs.ps1 获取，详见 README
+/libs/
+
+# 运行时数据
+/cache/
+/plugins/
+*.log
+
+/backup/
+/.agents/
+examples
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# 编辑器
 .vs/
 .vscode/
 .idea/
-*.suo
 *.user
-*.userosscache
-*.sln.docstates
+*.code-workspace
 
-# Build & Compilation Outputs
-[Bb]in/
-[Oo]bj/
-[Dd]ist/
-src/bin/
-src/obj/
-*/dist/
+# 临时文件
+*.tmp
+*.temp
+*.bak
+*.orig
+*.fragment
 
-# NuGet Packages
-*.nupkg
-project.lock.json
-project.fragment.lock.json
-
-# SnapFind Generated Binaries & Packages (Never commit releases to GitHub)
-/SnapFind.exe
-/SnapFind_*.exe
-[Rr]elease/
-[Rr]elease
-[Rr]eleases/
-[Rr]eleases
-release/
-releases/
-*.7z.exe
-*.zip
-SnapFindSetup_*.exe
-SnapFindPortable_*
-SnapFind.Plugin.*.zip
-
-# Runtime plugins and cache (User imports dynamically at runtime in root directory)
-/plugins/
-/cache/
-
-# Internal guides & Temporary documents (Do not commit to GitHub)
-
-# OS specific files
+# 操作系统
 .DS_Store
 Thumbs.db
+desktop.ini
 
+# 插件开发打包脚本
+scripts/package-plugin-kit.ps1

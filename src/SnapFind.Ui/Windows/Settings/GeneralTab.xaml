@@ -1,0 +1,137 @@
+<UserControl x:Class="SnapFind.GeneralTab"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <!-- 响应式文本：设置页里的说明文字一律"放得下就一行、放不下就换行"，
+             不再被容器硬裁掉。这是网页里默认的行为，WPF 的 TextBlock 默认是 NoWrap。 -->
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Resources>
+                        <Grid x:Name="PanelGeneral">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" CanContentScroll="False">
+                                <StackPanel x:Name="PageRoot" Tag="36,16,36,12" Margin="36,16,36,12">
+                                    <!-- Page Header -->
+                                    <Grid Margin="0,0,0,14">
+                                        <StackPanel HorizontalAlignment="Left">
+                                            <TextBlock x:Name="HeaderGeneralTitleText" Text="通用" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}"/>
+                                            <TextBlock x:Name="HeaderGeneralDescText" Text="设置界面语言、默认搜索引擎和结果字号，修改会自动保存。" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,4,24,0"/>
+                                        </StackPanel>
+
+                                    </Grid>
+
+                                    <!-- Section 1: Appearance & Default Behavior -->
+                                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <Border Padding="20,16,20,10">
+                                                <StackPanel>
+                                                    <TextBlock x:Name="CardAppearanceTitleText" Text="界面与默认行为" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                    <TextBlock x:Name="CardAppearanceDescText" Text="这些设置只影响本机上的 SnapFind，不会上传或同步。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Margin="20,0"/>
+                                            <StackPanel Margin="20,4,20,16">
+                                                <!-- UI Language -->
+                                                <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,0,0,1" Padding="0,12">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelLanguageText" Text="界面语言" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="TipClientLanguageText" Text="切换后界面立即更新。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                                                        </StackPanel>
+                                                        <ComboBox Grid.Column="1" x:Name="LanguageComboBox" Width="200" HorizontalAlignment="Right" VerticalAlignment="Center" Height="32" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}" SelectionChanged="LanguageComboBox_SelectionChanged">
+                                                            <ComboBoxItem Content="简体中文" Tag="zh-CN"/>
+                                                            <ComboBoxItem Content="English" Tag="en-US"/>
+                                                        </ComboBox>
+                                                    </Grid>
+                                                </Border>
+                                                <!-- Search Engine -->
+                                                <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,0,0,1" Padding="0,12">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelSearchEngineText" Text="默认搜索引擎" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="TipEnterToTriggerText" Text="在结果卡片中按 Enter 时使用，默认必应。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                                                        </StackPanel>
+                                                        <ComboBox Grid.Column="1" x:Name="SearchEngineComboBox" Width="200" HorizontalAlignment="Right" VerticalAlignment="Center" Height="32" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}">
+                                                            <ComboBoxItem Content="必应" Tag="https://www.bing.com/search?q="/>
+                                                            <ComboBoxItem Content="谷歌" Tag="https://www.google.com/search?q="/>
+                                                        </ComboBox>
+                                                    </Grid>
+                                                </Border>
+                                                <!-- Result Font Size -->
+                                                <Border Padding="0,12,0,4">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelResultFontSizeText" Text="结果字号" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="TipFontScalingText" Text="仅作用于结果卡片，不改变 OCR 文本。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                                                        </StackPanel>
+                                                        <ComboBox Grid.Column="1" x:Name="ResultFontSizeComboBox" Width="200" HorizontalAlignment="Right" VerticalAlignment="Center" Height="32" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}">
+                                                            <ComboBoxItem Content="紧凑 · 13px" Tag="13"/>
+                                                            <ComboBoxItem Content="标准 · 14px" Tag="14"/>
+                                                            <ComboBoxItem Content="大号 · 16px" Tag="16"/>
+                                                        </ComboBox>
+                                                    </Grid>
+                                                </Border>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Section 2: Startup & Update -->
+                                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8">
+                                        <StackPanel>
+                                            <Border Padding="20,16,20,10">
+                                                <StackPanel>
+                                                    <TextBlock x:Name="CardStartupTitleText" Text="启动与更新" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                    <TextBlock x:Name="CardStartupDescText" Text="后台运行与更新检查保持安静：不收集使用数据，更新检查只读取公开版本信息。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Margin="20,0"/>
+                                            <StackPanel Margin="20,4,20,16">
+                                                <!-- Auto Start -->
+                                                <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,0,0,1" Padding="0,12">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,52,0">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock TextWrapping="Wrap" x:Name="LabelAutoStartTitleText" Text="开机自动启动" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                            </StackPanel>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelAutoStartDescText" Text="登录 Windows 后自动运行，可随时用快捷键呼出。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                                                        </StackPanel>
+                                                        <CheckBox Grid.Column="1" x:Name="AutoStartCheckBox" Style="{StaticResource FluentSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="AutoStartCheckBox_Click"/>
+                                                    </Grid>
+                                                </Border>
+                                                <!-- Auto Check Update -->
+                                                <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,0,0,1" Padding="0,12">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,52,0">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock TextWrapping="Wrap" x:Name="LabelCheckUpdateTitleText" Text="启动时检查更新" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                            </StackPanel>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelCheckUpdateDescText" Text="只连接 GitHub 检查新版本。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                                                        </StackPanel>
+                                                        <CheckBox Grid.Column="1" x:Name="AutoCheckUpdateCheckBox" Style="{StaticResource FluentSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="AutoCheckUpdateCheckBox_Click"/>
+                                                    </Grid>
+                                                </Border>
+                                                <!-- Inline Privacy Note -->
+                                                <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,12,0,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Viewbox Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="{StaticResource GeoShield}" Stroke="{DynamicResource BrandBlue}" Style="{StaticResource IconGlyphStyle}"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock x:Name="NotePrivacyGeneralText" Text="截图、识别文本和设置仅保存在本机；更新检查不会携带识别文本。" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+
+                        <!-- Page 2: Hotkeys -->
+</UserControl>

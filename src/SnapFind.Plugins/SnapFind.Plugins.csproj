@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SnapFind</RootNamespace>
+    <AssemblyName>SnapFind.Plugins</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <!-- Templates/ 下是独立编译的插件模板（自带 csproj），不要并入本项目的源码通配 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Templates\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SnapFind.Plugin.Abstractions\SnapFind.Plugin.Abstractions.csproj" />
+    <ProjectReference Include="..\SnapFind.Core\SnapFind.Core.csproj" />
+    <ProjectReference Include="..\SnapFind.Diagnostics\SnapFind.Diagnostics.csproj" />
+    <ProjectReference Include="..\SnapFind.Infrastructure\SnapFind.Infrastructure.csproj" />
+    <ProjectReference Include="..\SnapFind.Ui.Primitives\SnapFind.Ui.Primitives.csproj" />
+    <ProjectReference Include="..\SnapFind.Platform\SnapFind.Platform.csproj" />
+  </ItemGroup>
+
+</Project>

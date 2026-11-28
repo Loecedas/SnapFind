@@ -26,10 +26,10 @@ body:
     id: engine
     attributes:
       label: 引擎选择
-      description: 你使用的 OCR 引擎版本
+      description: 你当前使用的 OCR 引擎
       options:
-        - RapidOCR 极速版（默认）
-        - PaddleOCR 原生版
+        - RapidOCR（默认内置）
+        - PaddleOCR（按需下载）
     validations:
       required: true
   - type: input
