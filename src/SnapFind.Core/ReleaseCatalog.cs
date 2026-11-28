@@ -32,37 +32,76 @@ namespace SnapFind
 
         public static async Task<GitHubRelease?> FetchAsync(bool isInstalled, CancellationToken token)
         {
+            var candidates = UpdateHelper.BuildCheckCandidates(GitHubApiUrl).ToList();
             var stopwatch = Stopwatch.StartNew();
-            foreach (string candidate in UpdateHelper.BuildCheckCandidates(GitHubApiUrl))
+            var attempts = new List<(string Url, Task<GitHubRelease?> Task, Stopwatch Elapsed)>();
+            var diagnostics = new List<string>();
+
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(token);
+            foreach (string url in candidates)
             {
-                GitHubRelease? release;
+                attempts.Add((url, FetchFromApiAsync(url, isInstalled, linked.Token), Stopwatch.StartNew()));
+            }
+
+            GitHubRelease? result = null;
+            while (attempts.Count > 0)
+            {
+                Task<GitHubRelease?> completed = await Task.WhenAny(attempts.Select(a => a.Task)).ConfigureAwait(false);
+                int index = attempts.FindIndex(a => ReferenceEquals(a.Task, completed));
+                var attempt = attempts[index];
+                attempts.RemoveAt(index);
+
                 try
                 {
-                    release = await FetchFromApiAsync(candidate, isInstalled, token).ConfigureAwait(false);
+                    GitHubRelease? release = await completed.ConfigureAwait(false);
+                    if (release != null)
+                    {
+                        diagnostics.Add($"{attempt.Url} ok {attempt.Elapsed.ElapsedMilliseconds}ms");
+                        result = release;
+                        break;
+                    }
+                    diagnostics.Add($"{attempt.Url} empty {attempt.Elapsed.ElapsedMilliseconds}ms");
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
                     throw;
                 }
-                catch
+                catch (Exception ex)
                 {
-                    continue;
-                }
-
-                if (release != null)
-                {
-                    stopwatch.Stop();
-                    release.DurationMs = stopwatch.ElapsedMilliseconds;
-                    return release;
+                    diagnostics.Add($"{attempt.Url} fail {attempt.Elapsed.ElapsedMilliseconds}ms {ex.GetBaseException().Message}");
                 }
             }
 
-            return null;
+            // 先记录落败的并发请求（超时/较慢被取消），再取消并观察异常，避免未观察任务异常。
+            foreach (var pending in attempts)
+            {
+                diagnostics.Add($"{pending.Url} cancelled {pending.Elapsed.ElapsedMilliseconds}ms");
+            }
+            linked.Cancel();
+            foreach (var pending in attempts)
+            {
+                _ = pending.Task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.ExecuteSynchronously);
+            }
+
+            stopwatch.Stop();
+            LastFetchDiagnostics = string.Join(" | ", diagnostics) + $" | total {stopwatch.ElapsedMilliseconds}ms";
+
+            if (result != null)
+            {
+                result.DurationMs = stopwatch.ElapsedMilliseconds;
+            }
+            return result;
         }
+
+        /// <summary>上次检查更新的逐源耗时与失败原因（诊断日志用）。</summary>
+        public static string LastFetchDiagnostics { get; private set; } = "";
+
+        /// <summary>检查更新使用的单源超时：版本 JSON 很小，4 秒足够。</summary>
+        public static TimeSpan CheckAttemptTimeout => TimeSpan.FromSeconds(4);
 
         private static async Task<GitHubRelease?> FetchFromApiAsync(string url, bool isInstalled, CancellationToken token)
         {
-            using var client = UpdateHelper.CreateClient(UpdateHelper.AttemptTimeout);
+            using var client = UpdateHelper.CreateClient(CheckAttemptTimeout);
             string? json = await UpdateHelper.TryGetTextAsync(client, url, token).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(json)) return null;
 

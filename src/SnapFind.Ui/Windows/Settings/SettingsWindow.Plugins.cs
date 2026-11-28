@@ -1392,47 +1392,6 @@ namespace SnapFind
         }
 
         /// <summary>打开更新日志弹窗（独立窗口，内容自带滚动）。</summary>
-        internal void BtnOpenReleaseNotes_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                string markdown = "";
-                string tagName = "SnapFind";
-                string? url = null;
-
-                if (_releaseInfo != null && !string.IsNullOrWhiteSpace(_releaseInfo.Body))
-                {
-                    markdown = ExtractLocalizedChangelog(_releaseInfo.Body);
-                    tagName = _releaseInfo.TagName;
-                    url = _releaseInfo.HtmlUrl;
-                }
-                else
-                {
-                    var cached = LastReleaseCache.Load();
-                    if (cached != null && !string.IsNullOrWhiteSpace(cached.Body))
-                    {
-                        markdown = ExtractLocalizedChangelog(cached.Body);
-                        tagName = cached.TagName;
-                    }
-                }
-
-                if (string.IsNullOrWhiteSpace(markdown))
-                {
-                    markdown = Localization.IsEnglish
-                        ? "No release notes yet. Check for updates to load the latest notes."
-                        : "暂无更新日志。检查更新后可获取最新版本说明。";
-                }
-
-                var win = new ReleaseNotesWindow(tagName, url, markdown, Localization.IsEnglish) { Owner = this };
-                win.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                ModernDialog.Show(Localization.IsEnglish ? "Could not open release notes." : "无法打开更新日志。",
-                    Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Error, owner: this, details: ex.Message);
-            }
-        }
-
         // ─────────────────────────────────────────────────────────────────
         // 诊断卡 · 路径操作
         // ─────────────────────────────────────────────────────────────────
@@ -1468,3 +1427,4 @@ namespace SnapFind
         }
     }
 }
+

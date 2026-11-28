@@ -1092,7 +1092,12 @@ namespace SnapFind
             if (normalizedTab is "general" or "capture") UpdatePluginDependentUI();
             if (normalizedTab == "plugins") RefreshPluginsList();
 
-            if (normalizedTab == "about") PopulateDiagnostics();
+            if (normalizedTab == "about")
+            {
+                PopulateDiagnostics();
+                // 先用缓存秒显，必要时后台拉一次，避免“更新日志”必须先手点“检查更新”
+                _ = EnsureReleaseInfoAsync(force: false);
+            }
             if (normalizedTab == "ocr")
             {
                 RefreshOcrCapabilityUi();
