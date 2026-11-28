@@ -11,20 +11,45 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      # 浅克隆拿不到附注标签内容，会让发布说明退化成 commit 标题
+      - name: Fetch tags
+        run: git fetch --tags --force
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
 
-      # libs/ 不在仓库里，编译前先拉取（发布前需在 Release 上传 libs 资产，或配置 SNAPFIND_LIBS_URL）
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('**/*.csproj', 'src/Directory.Build.props') }}
+          restore-keys: nuget-
+
+      - name: Restore runtime libs
+        id: libs
+        uses: actions/cache/restore@v4
+        with:
+          path: libs
+          key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
+
+      # libs/ 不在仓库里，构建前从官方源拉取
       - name: Fetch runtime libs
+        if: steps.libs.outputs.cache-hit != 'true'
         shell: pwsh
-        run: |
-          pwsh -NoProfile -File scripts/fetch-libs.ps1
-          if ($LASTEXITCODE -ne 0) { throw "libs fetch failed" }
+        run: pwsh -NoProfile -File scripts/fetch-libs.ps1
+
+      - name: Save runtime libs
+        if: steps.libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: libs
+          key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
 
       - name: Run tests
         shell: pwsh
