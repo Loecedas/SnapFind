@@ -77,4 +77,18 @@
     </ItemGroup>
   </Target>
 
+  <!-- libs/ 是外部拉取的产物，发布前必须校验完整性：缺任何一个 OCR 运行库
+       都直接让 publish 失败，而不是静默产出残包（见 #27）。 -->
+  <Target Name="VerifyRapidRuntime" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_RapidNative Include="..\libs\rapid\onnxruntime.dll;..\libs\rapid\onnxruntime_providers_shared.dll;..\libs\rapid\libSkiaSharp.dll" />
+      <_RapidModel Include="..\libs\rapid\rapid_models\*.onnx" />
+      <_RapidDict Include="..\libs\rapid\rapid_models\*dict*.txt" />
+    </ItemGroup>
+    <Error Condition="!Exists('%(_RapidNative.Identity)')"
+           Text="Missing OCR native runtime: %(_RapidNative.Identity). Run scripts\fetch-libs.ps1 first." />
+    <Error Condition="'@(_RapidModel)' == ''" Text="No OCR model (.onnx) under libs\rapid\rapid_models." />
+    <Error Condition="'@(_RapidDict)' == ''" Text="No OCR dictionary under libs\rapid\rapid_models." />
+  </Target>
+
 </Project>
