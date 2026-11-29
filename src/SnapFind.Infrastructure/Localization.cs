@@ -430,14 +430,14 @@ public static class Localization
         ? (IsEnglish ? "Disable this extension" : "停用此扩展插件")
         : (IsEnglish ? "Enable this extension" : "启用此扩展插件");
 
-    public static string MsgPluginImportSuccessWithHotkey(string name, string hotkey) => IsEnglish
-        ? $"Extension \"{name}\" is ready. Hotkey: {hotkey}."
-        : $"扩展插件「{name}」已就绪，快捷键 {hotkey}。";
+    public static string MsgPluginImportReady(string name) => IsEnglish
+        ? $"Extension \"{name}\" is ready"
+        : $"扩展插件「{name}」已就绪";
 
     /// <summary>导入成功但热键被别的软件占用：说的是「导入成功 + 快捷键没生效」，不是失败。</summary>
-    public static string MsgPluginImportHotkeyConflict(string name, string hotkey) => IsEnglish
-        ? $"Extension \"{name}\" imported, but hotkey {hotkey} is taken by another app. Set a new one in the extension card."
-        : $"扩展插件「{name}」已导入，但快捷键 {hotkey} 被其他软件占用，可在卡片里改键。";
+    public static string MsgPluginImportHotkeyConflict(string name) => IsEnglish
+        ? $"Extension \"{name}\" imported, but that hotkey is taken — set a new one in Settings"
+        : $"扩展插件「{name}」已导入，但这个快捷键被其他软件占用，可在「设置」里改键";
 
     public static string MultiRegionCountBadge(int n) => IsEnglish
         ? $"Selected {n} {(n == 1 ? "snippet" : "snippets")}"

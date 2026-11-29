@@ -86,22 +86,37 @@
                             </ScrollViewer>
 
                             <!-- 导入结果：左下角浮层（toast）。不占布局位置，淡入 140ms / 停 4s / 淡出 200ms；
-                                 不拦截点击，也不与右上角的导入按钮抢视线。 -->
+                                 不拦截点击，也不与右上角的导入按钮抢视线。
+                                 结构：图标 | 文案（单行、超长省略）| 键帽（永不压缩）。
+                                 之前是横向 StackPanel + 换行文本：StackPanel 以无限宽测量，
+                                 TextWrapping 永远不生效，整句排出 420 后被裁掉。 -->
                             <Border x:Name="PluginsNoticeBorder"
                                     Visibility="Collapsed" Opacity="0"
                                     HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                                    Margin="24,0,0,20" Padding="12,10" MaxWidth="420"
+                                    Margin="24,0,0,20" Padding="12,10" MaxWidth="560"
                                     Background="{DynamicResource CardBg}"
                                     BorderBrush="{DynamicResource BorderLight}" BorderThickness="1"
                                     CornerRadius="8" Panel.ZIndex="10" IsHitTestVisible="False">
-                                <StackPanel Orientation="Horizontal">
-                                    <Viewbox Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Viewbox Grid.Column="0" Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center">
                                         <Canvas Width="24" Height="24">
                                             <Path Data="{StaticResource GeoPlug}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource BrandBlue}" Fill="Transparent"/>
                                         </Canvas>
                                     </Viewbox>
-                                    <TextBlock x:Name="PluginsNoticeText" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextMain}"/>
-                                </StackPanel>
+                                    <TextBlock Grid.Column="1" x:Name="PluginsNoticeText"
+                                               FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" Foreground="{DynamicResource TextMain}"/>
+                                    <Border Grid.Column="2" x:Name="PluginsNoticeHotkeyBorder"
+                                            Visibility="Collapsed" Margin="10,0,0,0"
+                                            Style="{StaticResource KeycapBorder}">
+                                        <TextBlock x:Name="PluginsNoticeHotkeyText" Style="{StaticResource KeycapText}"/>
+                                    </Border>
+                                </Grid>
                             </Border>
                         </Grid>
 </UserControl>

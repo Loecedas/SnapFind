@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace SnapFind
@@ -55,10 +56,12 @@ namespace SnapFind
         }
 
         /// <summary>
-        /// 导入成功后的提示文案：只有热键**真的注册上了**才敢说「快捷键 X」；
-        /// 声明了热键但没注册成功时，明确说是被别的软件占用、可在卡片里改键。
+        /// 导入成功后的提示：文案与热键**分成两段**返回，提示条里各占一列——
+        /// 文案单行、超长省略；键帽不参与压缩，三个 / 四个键也完整可见。
+        /// 只有热键**真的注册上了**才把键帽显示出来；声明了但没注册成功时，
+        /// 文案明确说是被别的软件占用、可在「设置」里改键。
         /// </summary>
-        private static string BuildPluginImportMessage(string pluginDir, string pluginName)
+        private static (string Text, string Hotkey) BuildPluginImportMessage(string pluginDir, string fallbackName)
         {
             PluginInfo? info = null;
             try
@@ -78,7 +81,10 @@ namespace SnapFind
                 info = null;
             }
 
-            if (info == null || (info.Hotkeys == null || info.Hotkeys.Count == 0)) return Localization.PluginsImportSuccess;
+            if (info == null || (info.Hotkeys == null || info.Hotkeys.Count == 0))
+            {
+                return (Localization.PluginsImportSuccess, "");
+            }
 
             // 优先报「主热键」（open-translator / default）：那才是用户最常按、也最想知道的那个。
             // 直接取第一个已注册的，会把划词翻译的键当成插件的主快捷键报出来。
@@ -101,14 +107,34 @@ namespace SnapFind
             }
 
             PluginHotkeyInfo target = registered ?? declared!;
-            string gesture = (target.Gesture ?? "").Replace(",", " + ");
 
-            if (registered != null)
+            // 显示名用清单里的 name；拿不到才退回传进来的文件夹名。
+            string displayName = string.IsNullOrWhiteSpace(info.Name) ? fallbackName : info.Name;
+            string gesture = FormatHotkeyGesture(target.Gesture);
+
+            string text = registered != null
+                ? Localization.MsgPluginImportReady(displayName)
+                : Localization.MsgPluginImportHotkeyConflict(displayName);
+
+            return (text, gesture);
+        }
+
+        /// <summary>"Control,Alt,Shift,T" → "Ctrl + Alt + Shift + T"（与「设置 → 快捷键」页写法一致）。</summary>
+        private static string FormatHotkeyGesture(string? gesture)
+        {
+            if (string.IsNullOrWhiteSpace(gesture)) return "";
+
+            var parts = new List<string>();
+            foreach (string raw in gesture!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
-                return Localization.MsgPluginImportSuccessWithHotkey(pluginName, gesture);
+                parts.Add(raw switch
+                {
+                    "Control" => "Ctrl",
+                    "Windows" => "Win",
+                    _ => raw
+                });
             }
-
-            return Localization.MsgPluginImportHotkeyConflict(pluginName, gesture);
+            return string.Join(" + ", parts);
         }
 
     }

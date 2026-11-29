@@ -300,6 +300,8 @@ namespace SnapFind
         private System.Windows.Controls.Border PluginsEmptyStateBorder => PluginsTab.PluginsEmptyStateBorder;
         private System.Windows.Controls.Border PluginsNoticeBorder => PluginsTab.PluginsNoticeBorder;
         private System.Windows.Controls.TextBlock PluginsNoticeText => PluginsTab.PluginsNoticeText;
+        private System.Windows.Controls.Border PluginsNoticeHotkeyBorder => PluginsTab.PluginsNoticeHotkeyBorder;
+        private System.Windows.Controls.TextBlock PluginsNoticeHotkeyText => PluginsTab.PluginsNoticeHotkeyText;
         private System.Windows.Controls.Button BtnImportPlugin => PluginsTab.BtnImportPlugin;
         private System.Windows.Controls.TextBlock PluginsEmptyTitleText => PluginsTab.PluginsEmptyTitleText;
         private System.Windows.Controls.TextBlock PluginsTitleText => PluginsTab.PluginsTitleText;
