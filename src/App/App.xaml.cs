@@ -239,10 +239,34 @@ namespace SnapFind
 
 
 
+        /// <summary>
+        /// OCR 子进程模式：`SnapFind.exe --ocr-worker`，不启托盘、不抢单实例锁，
+        /// 从 stdin 逐行读识别请求。用独立进程承接推理峰值，主进程保持 WPF 基线。
+        /// </summary>
+        private static bool TryRunOcrWorker(string[] args)
+        {
+            if (args.Length < 1 || !string.Equals(args[0], "--ocr-worker", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            // 不要 AttachConsole：worker 靠父进程重定向的 stdin/stdout 通信，
+            // 重新 attach 会把这两个句柄指到控制台，导致管道断掉。
+            int exitCode = 2;
+            try { exitCode = SnapFind.OcrWorker.OcrWorkerRuntime.RunHost(); }
+            catch { }
+
+            Environment.Exit(exitCode);
+            return true;
+        }
+
         private void Application_Startup(object sender, StartupEventArgs e)
         {
             // 体检模式最先处理：不启动托盘、不抢单实例锁
             if (TryRunPluginVerify(e.Args)) return;
+
+            // OCR 子进程模式同样必须在单实例锁之前退出去
+            if (TryRunOcrWorker(e.Args)) return;
 
             DispatcherUnhandledException += (s, args) =>
             {
@@ -651,6 +675,13 @@ namespace SnapFind
             ScheduleIdleMemoryTrim();
 
             ScheduleStartupUpdateCheck();
+
+            // OCR 子进程预热：后台拉起并加载模型，首次截图不用等冷启动；
+            // 主进程内存仍维持 WPF 基线。
+            if (ConfigManager.Current.OcrWorkerEnabled)
+            {
+                SnapFind.OcrWorker.OcrWorkerRuntime.Warmup();
+            }
 
         }
 
@@ -2476,6 +2507,8 @@ namespace SnapFind
 
 
             // Release Mutex
+            try { SnapFind.OcrWorker.OcrWorkerRuntime.Shutdown(); } catch { }
+
             ReleaseSingleInstanceMutex();
 
 

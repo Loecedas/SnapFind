@@ -144,15 +144,19 @@ namespace SnapFind
                             return null;
                         }
 
+                        string? rapidModel = RapidModelSetAvailable(ConfigManager.Current.OcrModel, modelsDir) ? ConfigManager.Current.OcrModel : "PP-OCRv6_tiny";
+                        var modelFiles = RapidModelFiles(rapidModel);
                         var rapid = new RapidOcr();
                         using var sessionOptions = RapidOcr.GetDefaultSessionOptions(Math.Min(4, Environment.ProcessorCount));
                         sessionOptions.EnableCpuMemArena = false;
                         sessionOptions.EnableMemoryPattern = false;
                         rapid.InitModels(
-                            Path.Combine(modelsDir, "ch_PP-OCRv4_det_mobile.onnx"),
-                            Path.Combine(modelsDir, "ch_ppocr_mobile_v2.0_cls_mobile.onnx"),
-                            rapidRecPath,
-                            rapidDictPath,
+                            CreateRapidModelSet(
+                                rapidModel,
+                                Path.Combine(modelsDir, modelFiles.Det),
+                                Path.Combine(modelsDir, RapidClsModelFile),
+                                rapidRecPath,
+                                rapidDictPath),
                             sessionOptions);
                         engine = rapid;
                     }
@@ -186,7 +190,7 @@ namespace SnapFind
         private static string GetScriptCacheKey(string engineKind, ScriptModelInfo script)
         {
             string model = string.Equals(engineKind, "RapidOCR", StringComparison.OrdinalIgnoreCase)
-                ? "PP-OCRv6_small"
+                ? (IsTinyModel(ConfigManager.Current.OcrModel) ? "PP-OCRv6_tiny" : "PP-OCRv6_small")
                 : ConfigManager.Current.OcrModel;
             return $"{engineKind}|{model}|{script.Id}";
         }
@@ -365,14 +369,64 @@ namespace SnapFind
 
 
         /// <summary>用指定引擎识别一张图，返回排版后文本与带识别置信度的块列表（两版共用）。</summary>
+        private static (string Text, List<(OcrBlockInfo Block, float Score)> Blocks) RunEngineOnBitmap(
+            object engine, Bitmap bitmap, RapidOcrOptions? rapidOptions = null)
+        {
+            // 两个引擎都先缩到 MaxInferenceSide：
+            // 引擎内部本来就会缩到 1600/1280，提前缩不改变最终喂给模型的像素尺寸（坐标按比例映射回原图），
+            // 但能省掉一份 4K 的 SKBitmap（约 33 MB）与相应处理时间。
+            Bitmap? scaled = null;
+            double invScale = 1.0;
+            try
+            {
+                int maxSide = Math.Max(bitmap.Width, bitmap.Height);
+                if (maxSide > MaxInferenceSide)
+                {
+                    double scale = MaxInferenceSide / (double)maxSide;
+                    int w = Math.Max(1, (int)Math.Round(bitmap.Width * scale));
+                    int h = Math.Max(1, (int)Math.Round(bitmap.Height * scale));
+                    scaled = BitmapPool.Rent(w, h);
+                    using (var g = Graphics.FromImage(scaled))
+                    {
+                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+                        g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                        g.DrawImage(bitmap, new Rectangle(0, 0, w, h));
+                    }
+                    invScale = 1.0 / scale;
+                }
 
-        private static (string Text, List<(OcrBlockInfo Block, float Score)> Blocks) RunEngineOnBitmap(object engine, Bitmap bitmap)
+                var (text, blocks) = RunEngineCore(engine, scaled ?? bitmap, rapidOptions);
+                if (invScale == 1.0) return (text, blocks);
+
+                var mapped = new List<(OcrBlockInfo Block, float Score)>(blocks.Count);
+                foreach (var (block, score) in blocks)
+                {
+                    mapped.Add((new OcrBlockInfo
+                    {
+                        Text = block.Text,
+                        X = block.X * invScale,
+                        Y = block.Y * invScale,
+                        Width = block.Width * invScale,
+                        Height = block.Height * invScale
+                    }, score));
+                }
+                return (text, mapped);
+            }
+            finally
+            {
+                BitmapPool.Return(scaled);
+            }
+        }
+
+        /// <summary>真正送进引擎的那一步（已缩放到推理边长）。</summary>
+        private static (string Text, List<(OcrBlockInfo Block, float Score)> Blocks) RunEngineCore(
+            object engine, Bitmap bitmap, RapidOcrOptions? rapidOptions)
         {
             if (engine is RapidOcr rapid)
             {
                 var blocks = new List<(OcrBlockInfo Block, float Score)>();
                 using var sk = ToSkBitmap(bitmap);
-                var result = rapid.Detect(sk, RefineOptions, CancellationToken.None);
+                var result = rapid.Detect(sk, rapidOptions ?? RefineOptions, CancellationToken.None);
                 if (result?.TextBlocks != null)
                 {
                     foreach (var block in result.TextBlocks)
@@ -405,54 +459,8 @@ namespace SnapFind
                 return (rapidText, blocks);
             }
 
-            // Paddle 侧先在送入引擎前把超长边压到 1600：引擎内部本来就会缩到 max_side_len=960，
-            // 提前缩能把 4K 选区的 33MB 位图 + 33MB SKBitmap 降到 7MB 级，单次识别峰值明显下降，
-            // 且最终喂给模型的像素尺寸不变，精度不受影响（块坐标按比例映射回原图）。
-            Bitmap? scaled = null;
-            double invScale = 1.0;
-            try
-            {
-                int maxSide = Math.Max(bitmap.Width, bitmap.Height);
-                if (maxSide > MaxInferenceSide)
-                {
-                    double scale = MaxInferenceSide / (double)maxSide;
-                    int w = Math.Max(1, (int)Math.Round(bitmap.Width * scale));
-                    int h = Math.Max(1, (int)Math.Round(bitmap.Height * scale));
-                    scaled = new Bitmap(w, h, PixelFormat.Format32bppArgb);
-                    using (var g = Graphics.FromImage(scaled))
-                    {
-                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
-                        g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
-                        g.DrawImage(bitmap, new Rectangle(0, 0, w, h));
-                    }
-                    invScale = 1.0 / scale;
-                }
-
-                PaddleRecognitionResult paddleResult = PaddleOcrBridge.Recognize(engine, scaled ?? bitmap);
-
-                if (invScale != 1.0)
-                {
-                    var mapped = new List<(OcrBlockInfo Block, float Score)>(paddleResult.Blocks.Count);
-                    foreach (var (block, score) in paddleResult.Blocks)
-                    {
-                        mapped.Add((new OcrBlockInfo
-                        {
-                            Text = block.Text,
-                            X = block.X * invScale,
-                            Y = block.Y * invScale,
-                            Width = block.Width * invScale,
-                            Height = block.Height * invScale
-                        }, score));
-                    }
-                    return (paddleResult.Text, mapped);
-                }
-
-                return (paddleResult.Text, paddleResult.Blocks);
-            }
-            finally
-            {
-                scaled?.Dispose();
-            }
+            PaddleRecognitionResult paddleResult = PaddleOcrBridge.Recognize(engine, bitmap);
+            return (paddleResult.Text, paddleResult.Blocks);
         }
 
         /// <summary>送进 OCR 引擎前的最大边长；超过就等比缩小（坐标会按比例映射回原图）。</summary>
@@ -509,7 +517,7 @@ namespace SnapFind
 
 
         private static readonly RapidOcrOptions RefineOptions =
-            RapidOcrOptions.Default with { DoAngle = false, MaxSideLen = 1600, ImgResize = 1200 };
+            RapidOcrOptions.Default with { DoAngle = false, MaxSideLen = 1600, ImgResize = 1200, RecMaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount) };
 
         private static string? ResolveRapidModelsDir()
         {
@@ -772,12 +780,53 @@ namespace SnapFind
             _lastRecognizeBlocks = scoredBlocks?.Count ?? 0;
 
             try { DiagLog.Info("OCR", $"Recognized in {recognizeTimer.ElapsedMilliseconds} ms, blocks={_lastRecognizeBlocks}, suspicious={suspiciousBlocks.Count}"); } catch { }
+            // 识别结束后主动回收：峰值不变，但任务管理器里的数字能在几秒内回落到基线，
+            // 而不是等到 30 秒空闲卸载才降。内部有 5 秒节流 + 延后补一次，不会拖慢连续截图。
+            RequestMemoryTrim(400);
 
             return result;
 
         }
 
 
+
+        private static string BlockKey(OcrBlockInfo block) =>
+            $"{(int)Math.Round(block.X)},{(int)Math.Round(block.Y)},{block.Text}";
+
+        /// <summary>代码截图的补充扫描用 2x 位图：小字号先放大再送模型，识别质量明显更好。</summary>
+        private static Bitmap? UpscaleForCode(Bitmap source, int factor)
+        {
+            try
+            {
+                int width = source.Width * factor;
+                int height = source.Height * factor;
+                // 放大后的位图是 4 字节/像素：上限 800 万像素 ≈ 32 MB，
+                // 再大就只徒增内存和耗时（4K 全屏选区放大后能到 130 MB+）。
+                if ((long)width * height > 8_000_000) return null;
+
+                var scaled = BitmapPool.Rent(width, height);
+                using (var g = Graphics.FromImage(scaled))
+                {
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                    g.DrawImage(source, new Rectangle(0, 0, width, height));
+                }
+                return scaled;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static OcrBlockInfo ScaleBlock(OcrBlockInfo block, double factor) => new()
+        {
+            Text = block.Text,
+            X = block.X * factor,
+            Y = block.Y * factor,
+            Width = block.Width * factor,
+            Height = block.Height * factor
+        };
 
         // Runs the actual OCR inference against the engine currently held by _engine.
 
@@ -803,7 +852,65 @@ namespace SnapFind
                 return string.Empty;
             }
 
+            // 子进程分流：RapidOCR 主链路的推理峰值放到独立进程里，主进程维持 WPF 基线。
+            // 任何失败（拉起失败/超时/模型缺失）都静默回落进程内，不影响截图。
+            if (!IsWorkerProcess
+                && string.Equals(engineKind, "RapidOCR", StringComparison.OrdinalIgnoreCase)
+                && ConfigManager.Current.OcrWorkerEnabled
+                && OcrWorker.OcrWorkerClient.Available
+                && OcrWorker.OcrWorkerClient.TryRecognize(bitmap, out string workerText, out var workerBlocks))
+            {
+                scoredBlocks = workerBlocks;
+                return workerText;
+            }
+
             (string text, scoredBlocks) = RunEngineOnBitmap(engine, bitmap);
+
+            // 代码/符号补充扫描：默认阈值会丢掉独占一行的 { } ;，这里只在结果像代码时补一轮，
+            // 且只并入第一轮完全没覆盖到的块，不动已有文本。
+            if (engine is RapidOcr)
+            {
+                var primaryBlocks = scoredBlocks.Select(item => item.Block).ToList();
+                if (LooksLikeCode(primaryBlocks))
+                {
+                    // 小字号代码直接识别会丢空格/大小写，2x 后识别质量明显更好（实测）。
+                    Bitmap? upscaled = UpscaleForCode(bitmap, 2);
+                    try
+                    {
+                        if (upscaled != null)
+                        {
+                            var (_, rescue) = RunEngineOnBitmap(engine, upscaled, CodeOptions);
+                            var rescueBlocks = rescue.Select(item => ScaleBlock(item.Block, 1.0 / 2)).ToList();
+
+                            // 1x 宽松再跑一遍：孤立括号在放大后不一定能检出，两次结果取并集能明显提高召回。
+                            var (_, rescue1x) = RunEngineOnBitmap(engine, bitmap, CodeOptions);
+                            rescueBlocks.AddRange(rescue1x.Select(item => item.Block));
+
+                            var contextBlocks = primaryBlocks.Concat(rescueBlocks).ToList();
+                            InferBraces(rescueBlocks, contextBlocks);
+                            var mergedBlocks = MergeRescueBlocks(primaryBlocks, rescueBlocks);
+                            if (mergedBlocks.Count > primaryBlocks.Count)
+                            {
+                                var scores = new Dictionary<string, float>();
+                                foreach (var item in scoredBlocks.Concat(rescue).Concat(rescue1x))
+                                {
+                                    string key = BlockKey(item.Block);
+                                    scores[key] = scores.TryGetValue(key, out float known) ? Math.Max(known, item.Score) : item.Score;
+                                }
+
+                                text = OcrLayoutEngine.FormatBlocks(mergedBlocks);
+                                scoredBlocks = mergedBlocks
+                                    .Select(block => (Block: block, Score: scores.TryGetValue(BlockKey(block), out float score) ? score : 0.9f))
+                                    .ToList();
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        BitmapPool.Return(upscaled);
+                    }
+                }
+            }
 
             bool isMainResultSuspicious = string.IsNullOrWhiteSpace(text)
                 || (scoredBlocks.Count > 0 && scoredBlocks.All(block =>

@@ -79,7 +79,8 @@ namespace SnapFind
                     modelsDir = rapidDir ?? "";
                     if (rapidDir != null)
                     {
-                        string[] main = { "ch_PP-OCRv4_det_mobile.onnx", "ch_ppocr_mobile_v2.0_cls_mobile.onnx", "PP-OCRv6_rec_small.onnx", "ppocrv6_dict.txt" };
+                        var modelFiles = RapidModelFiles(ConfigManager.Current.OcrModel);
+                        string[] main = { modelFiles.Det, RapidClsModelFile, modelFiles.Rec, modelFiles.Dict };
                         foreach (string file in main) files.Add(FileStatus(Path.Combine(rapidDir, file)));
                         foreach (ScriptModelInfo script in ScriptModels)
                         {
@@ -320,11 +321,13 @@ namespace SnapFind
             return engine == ModelPackEngine.Rapid ? script.RapidRecFile : script.PaddleRecDir;
         }
 
-        /// <summary>主模型的磁盘状态（Rapid 四文件 / Paddle det+rec 目录）。</summary>
-        public static BaseModelStatus GetBaseModelStatus()
+        /// <summary>主模型的磁盘状态（Rapid 四文件 / Paddle det+rec 目录）。
+        /// <paramref name="engineOverride"/> 可用于“设置页刚切了引擎但还没保存”的场景：
+        /// 不传就读当前配置，传了就以它为准（否则卡片会继续说旧引擎的话）。</summary>
+        public static BaseModelStatus GetBaseModelStatus(string? engineOverride = null)
         {
             string engineKind = "RapidOCR";
-            try { engineKind = ConfigManager.NormalizeOcrEngine(ConfigManager.Current.OcrEngine); } catch { }
+            try { engineKind = ConfigManager.NormalizeOcrEngine(engineOverride ?? ConfigManager.Current.OcrEngine); } catch { }
             bool rapid = string.Equals(engineKind, "RapidOCR", StringComparison.OrdinalIgnoreCase);
             string engineLabel = rapid ? "RapidOCR" : "PaddleOCR";
 
@@ -332,7 +335,8 @@ namespace SnapFind
             {
                 if (rapid)
                 {
-                    const string title = "PP-OCRv6_rec_small · PP-OCRv4_det";
+                    string tier = IsTinyModel(ConfigManager.Current.OcrModel) ? "tiny" : "small";
+                    string title = $"PP-OCRv6 {tier} · det+rec {tier}";
                     string? modelsDir = ResolveRapidModelsDir();
                     if (modelsDir == null)
                     {
@@ -345,7 +349,8 @@ namespace SnapFind
                         };
                     }
 
-                    string[] files = { "ch_PP-OCRv4_det_mobile.onnx", "ch_ppocr_mobile_v2.0_cls_mobile.onnx", "PP-OCRv6_rec_small.onnx", "ppocrv6_dict.txt" };
+                    var modelFiles = RapidModelFiles(ConfigManager.Current.OcrModel);
+                    string[] files = { modelFiles.Det, RapidClsModelFile, modelFiles.Rec, modelFiles.Dict };
                     long bytes = 0;
                     foreach (string file in files)
                     {
