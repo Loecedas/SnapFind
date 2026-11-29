@@ -51,10 +51,20 @@
     <!-- 静态导入库与调试符号不需要随包：.lib 单个就 21MB，运行时只用 .dll -->
     <None Include="..\libs\rapid\**\*" Exclude="..\libs\rapid\**\*.lib;..\libs\rapid\**\*.pdb;..\libs\rapid\rapid_models\*_PP-OCRv5_rec_mobile.onnx;..\libs\rapid\rapid_models\ppocrv5_*_dict.txt;..\libs\rapid\rapid_models\ch_PP-OCRv4_rec_mobile.onnx;..\libs\rapid\rapid_models\ppocr_keys.txt" Condition="'$(IncludeScriptModels)' != 'true'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <!-- 原生库必须以独立文件存在于磁盘：ONNX Runtime / SkiaSharp 通过 SetDllDirectory 加载。
+           新版 SDK 的单文件打包器会把 .dll 当作待 bundle 文件从发布目录移除（NETSDK1236），
+           这里显式要求它们留在发布目录，不参与单文件打包。 -->
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
       <Link>libs\rapid\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </None>
     <None Include="..\libs\rapid\**\*" Exclude="..\libs\rapid\**\*.lib;..\libs\rapid\**\*.pdb" Condition="'$(IncludeScriptModels)' == 'true'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <!-- 原生库必须以独立文件存在于磁盘：ONNX Runtime / SkiaSharp 通过 SetDllDirectory 加载。
+           新版 SDK 的单文件打包器会把 .dll 当作待 bundle 文件从发布目录移除（NETSDK1236），
+           这里显式要求它们留在发布目录，不参与单文件打包。 -->
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
       <Link>libs\rapid\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </None>
   </ItemGroup>
