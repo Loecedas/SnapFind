@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\src\SnapFind.Core\SnapFind.Core.csproj" />
     <ProjectReference Include="..\src\SnapFind.csproj" />
+    <ProjectReference Include="..\src\SnapFind.Plugin.TestHost\SnapFind.Plugin.TestHost.csproj" />
   </ItemGroup>
 
 </Project>

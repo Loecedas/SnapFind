@@ -62,24 +62,36 @@ namespace SnapFind
             };
         }
 
+        /// <summary>
+        /// Paddle 区块：「识别模型」下方那段运行库状态 + 动作。
+        /// 标题跟随所选档位，状态来自真实磁盘探测，按钮按三态（未装/不完整/就绪）切换。
+        /// 只在 Paddle 区块可见时调用（由 <see cref="RefreshEnginePanels"/> 保证）。
+        /// </summary>
         private void UpdatePaddleRuntimeUi()
         {
-            if (PaddleStatusText == null || PaddleInstallButton == null) return;
+            if (OcrTab?.PaddleStatusText == null || OcrTab.PaddleInstallButton == null) return;
 
             string model = GetSelectedOcrModel();
             PaddleRuntimeState state = GetPaddleRuntimeState(model);
             bool installed = state == PaddleRuntimeState.Ready;
 
-            PaddleStatusText.Text = PaddleRuntimeManager.GetStatusText(model, Localization.IsEnglish);
+            if (OcrTab.PaddleStatusTitleText != null)
+            {
+                OcrTab.PaddleStatusTitleText.Text = Localization.ModelTierTitle(model);
+            }
+            OcrTab.PaddleStatusText.Text = PaddleRuntimeManager.GetStatusText(model, Localization.IsEnglish);
+            if (OcrTab.TipPaddleModelText != null) OcrTab.TipPaddleModelText.Text = Localization.OcrModelSizeHint;
             PaddlePathText.Text = PaddleRuntimeManager.RuntimeDirectory;
             // 路径通常很长，文本框会被省略号截断；把完整路径挂到 ToolTip 上
             PaddlePathText.ToolTip = PaddleRuntimeManager.RuntimeDirectory;
             // 动作按钮文案跟随真实磁盘状态，不再固定「下载或修复」
-            PaddleInstallButton.Content = GetPaddleActionLabel(state);
+            OcrTab.PaddleInstallButton.Content = GetPaddleActionLabel(state);
             PaddleRemoveButton.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
             PaddleCancelButton.Visibility = _paddleInstallCts == null ? Visibility.Collapsed : Visibility.Visible;
             PaddleInstallButton.IsEnabled = _paddleInstallCts == null;
             PaddleDownloadSourceComboBox.IsEnabled = _paddleInstallCts == null;
+            // 下载中不允许切引擎：切走后进度与「取消」都无处展示，用户会以为卡住了
+            if (OcrEngineComboBox != null) OcrEngineComboBox.IsEnabled = _paddleInstallCts == null;
         }
 
         /// <summary>
@@ -206,6 +218,9 @@ namespace SnapFind
             ("th", "ก", "泰语", "Thai", "泰文与拉丁字母混排", "Thai with Latin mixed text"),
             ("el", "Ω", "希腊语", "Greek", "现代希腊文与常见符号", "Modern Greek and common symbols"),
             ("latin", "A", "拉丁语系增强", "Extended Latin", "西欧、北欧与中欧语言", "Western, Nordic and Central European languages"),
+            ("eslav", "Я", "东斯拉夫语系", "East Slavic", "俄语、乌克兰语、白俄罗斯语等的专项模型", "Russian, Ukrainian, Belarusian and more"),
+            ("ta", "அ", "泰米尔语", "Tamil", "泰米尔文（南印度、斯里兰卡）", "Tamil script (South India, Sri Lanka)"),
+            ("te", "అ", "泰卢固语", "Telugu", "泰卢固文（印度安得拉邦）", "Telugu script (Andhra Pradesh, India)"),
         };
 
         private sealed class ScriptPackRow
@@ -614,32 +629,44 @@ namespace SnapFind
                     }
                 }
 
-                OcrHelper.BaseModelStatus baseInfo = OcrHelper.GetBaseModelStatus();
+                // 传入当前选中的引擎：设置页切了引擎但还未保存时，卡片必须按“用户看到的引擎”说话
+                string selectedEngine = paddleSelected ? "PaddleOCR" : "RapidOCR";
+                OcrHelper.BaseModelStatus baseInfo = OcrHelper.GetBaseModelStatus(selectedEngine);
                 if (BasePackageTitleText != null && !string.IsNullOrWhiteSpace(baseInfo.Title))
                 {
-                    BasePackageTitleText.Text = baseInfo.Title;
+                    // Paddle 的 Title 就是配置标识（PP-OCRv6_tiny），直接显示显得像日志；
+                    // 换成可读档位名，Rapid 保持原有的 det+rec 描述。
+                    BasePackageTitleText.Text = paddleSelected
+                        ? Localization.BaseModelPaddleTitle(
+                            string.Equals(GetSelectedOcrModel(), "PP-OCRv6_tiny", StringComparison.OrdinalIgnoreCase) ? "tiny" : "small")
+                        : baseInfo.Title;
                 }
                 if (BasePackageMetaText != null)
                 {
-                    string dictPart = baseInfo.DictEntries > 0
-                        ? (Localization.IsEnglish ? $"{baseInfo.DictEntries:N0}-char dictionary" : $"{baseInfo.DictEntries:N0} 字符通用字典")
-                        : (Localization.IsEnglish ? "Bundled dictionary" : "内置通用字典");
-                    string sizePart = baseInfo.Bytes > 0 ? FormatSize(baseInfo.Bytes) : "—";
-                    string sourcePart = baseInfo.Source switch
+                    if (baseInfo.Source == OcrHelper.ModelPackSource.RuntimeMissing)
                     {
-                        OcrHelper.ModelPackSource.Bundled =>
-                            (Localization.IsEnglish ? "bundled" : "随包内置"),
-                        OcrHelper.ModelPackSource.Runtime =>
-                            (Localization.IsEnglish ? "downloaded runtime" : "已下载运行库"),
-                        OcrHelper.ModelPackSource.RuntimeMissing =>
-                            (Localization.IsEnglish ? "requires the PaddleOCR runtime download" : "需下载 PaddleOCR 运行库"),
-                        _ => (Localization.IsEnglish ? "" : "")
-                    };
-                    // 只显示"体积 + 来源"。字典字数对用户没有决策价值，
-                    // 而且中英混排后这一行太长，窄窗口会直接顶到卡片边上。
-                    BasePackageMetaText.Text = string.IsNullOrEmpty(sourcePart)
-                        ? sizePart
-                        : sizePart + " · " + sourcePart;
+                        // 与下方那行动作文案用同一个来源（PaddleRuntimeManager.GetStatusText），
+                        // 否则会出现卡片说“尚未下载”、动作行说“不完整 · 需要修复”的自相矛盾。
+                        BasePackageMetaText.Text = PaddleRuntimeManager.GetStatusText(GetSelectedOcrModel(), Localization.IsEnglish);
+                    }
+                    else
+                    {
+                        string sizePart = baseInfo.Bytes > 0 ? FormatSize(baseInfo.Bytes) : "—";
+                        string sourcePart = baseInfo.Source switch
+                        {
+                            OcrHelper.ModelPackSource.Bundled =>
+                                (Localization.IsEnglish ? "bundled" : "随包内置"),
+                            OcrHelper.ModelPackSource.Runtime =>
+                                (Localization.IsEnglish ? "downloaded runtime" : "已下载运行库"),
+                            _ => ""
+                        };
+                        // 只显示"体积 + 来源"。字典字数对用户没有决策价值，
+                        // 而且中英混排后这一行太长，窄窗口会直接顶到卡片边上。
+                        // 体积拿不到时不输出裸露的破折号（“— · 随包内置”读起来像字段坏了）。
+                        BasePackageMetaText.Text = sizePart == "—"
+                            ? sourcePart
+                            : (string.IsNullOrEmpty(sourcePart) ? sizePart : sizePart + " · " + sourcePart);
+                    }
                 }
 
                 var packEngine = paddleSelected ? ModelPackEngine.Paddle : ModelPackEngine.Rapid;
@@ -704,56 +731,12 @@ namespace SnapFind
                     TipPpOcrEngineText.Text = pluginSelected
                         ? Localization.PluginOcrEngineTip
                         : (Localization.IsEnglish
-                            ? "Built-in engine, works offline; model size applies to PaddleOCR only."
-                            : "内置引擎，开箱即用；模型规格仅对 PaddleOCR 生效。");
+                            ? "Built-in engine, works offline; the model tier applies to both OCR engines."
+                            : "内置引擎，开箱即用；模型规格对两个引擎同时生效。");
                 }
                 if (TipPaddleSourceText != null) TipPaddleSourceText.Text = Localization.LabelPaddleSourceDesc;
             }
             catch { }
-        }
-
-        private static string ResolvePackStatusText(OcrHelper.ScriptPackStatus pack)
-        {
-            bool en = Localization.IsEnglish;
-            if (pack.Source == OcrHelper.ModelPackSource.Unsupported)
-            {
-                return Localization.PackMissing;
-            }
-            if (pack.Source == OcrHelper.ModelPackSource.RuntimeMissing)
-            {
-                return en ? "Requires runtime download" : "需下载运行库";
-            }
-            if (pack.Source == OcrHelper.ModelPackSource.Runtime)
-            {
-                return pack.Ready
-                    ? (en ? "Installed with runtime" : "随运行库安装")
-                    : (en ? "Requires runtime download" : "需下载运行库");
-            }
-            return pack.Ready
-                ? (en ? "Bundled" : "随包内置")
-                : (en ? "Missing — repair install" : "文件缺失，需修复安装");
-        }
-
-        private static string ResolvePackMissingText(OcrHelper.ScriptPackStatus pack)
-        {
-            bool en = Localization.IsEnglish;
-            if (pack.Source == OcrHelper.ModelPackSource.Unsupported)
-            {
-                return en
-                    ? "The PaddleOCR runtime doesn't include script models. Switch to RapidOCR to use them."
-                    : "PaddleOCR 运行库不含语系模型；切换到 RapidOCR 即可使用。";
-            }
-            if (pack.Source == OcrHelper.ModelPackSource.Bundled && !pack.Ready)
-            {
-                return en
-                    ? "Missing: " + pack.MissingFile + " (reinstall recommended)"
-                    : "缺少文件：" + pack.MissingFile + "（建议重装）";
-            }
-            if (pack.Source == OcrHelper.ModelPackSource.RuntimeMissing)
-            {
-                return en ? "Download the PaddleOCR runtime first." : "请先下载 PaddleOCR 运行库。";
-            }
-            return "";
         }
 
         internal void BtnOpenModelsDir_Click(object sender, RoutedEventArgs e)
@@ -799,7 +782,6 @@ namespace SnapFind
 
             // 仅更新界面展示，实际引擎切换与运行时安装由“保存”按钮统一处理
             UpdateOcrModelDisplay();
-            UpdatePaddleRuntimeUi();
             MarkDirty();
         }
 
@@ -839,12 +821,53 @@ namespace SnapFind
             }
         }
 
-        internal void OcrModelComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        /// <summary>下载 RapidOCR 的 small 档（默认只随包 tiny）。</summary>
+        internal async void OcrSmallTierDownload_Click(object sender, RoutedEventArgs e)
         {
-            if (_isInitializing) return;
-            UpdatePaddleRuntimeUi();
-            UpdateOcrModelDisplay();
-            MarkDirty();
+            var button = OcrTab?.OcrSmallTierDownloadButton;
+            var progressText = OcrTab?.OcrSmallTierProgressText;
+            if (button == null) return;
+
+            button.IsEnabled = false;
+            if (progressText != null)
+            {
+                progressText.Visibility = Visibility.Visible;
+                progressText.Text = Localization.IsEnglish ? "Downloading…" : "正在下载…";
+            }
+
+            try
+            {
+                var progress = new Progress<double>(p =>
+                {
+                    if (progressText != null)
+                    {
+                        progressText.Text = Localization.IsEnglish ? $"Downloading… {p:P0}" : $"正在下载… {p:P0}";
+                    }
+                });
+
+                await RapidTierInstaller.InstallAsync("PP-OCRv6_small", progress, System.Threading.CancellationToken.None);
+
+                if (progressText != null)
+                {
+                    progressText.Text = Localization.IsEnglish ? "Installed" : "已安装";
+                }
+
+                // 装好后刷新可用性（small 项变为可选），并让引擎按新档位重载。
+                RefreshOcrCapabilityUi();
+                OcrHelper.StartInitialize();
+            }
+            catch (Exception ex)
+            {
+                if (progressText != null)
+                {
+                    progressText.Text = Localization.IsEnglish ? "Download failed" : "下载失败";
+                }
+                try { DiagLog.Error("OcrTier", ex.Message, ex); } catch { }
+                button.IsEnabled = true;
+                ModernDialog.Show(
+                    Localization.IsEnglish ? "Failed to download the model." : "模型下载失败。",
+                    Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Error, owner: this, details: ex.Message);
+            }
         }
 
         private static void SelectComboItemByTag(System.Windows.Controls.ComboBox combo, string tag)
@@ -950,11 +973,24 @@ namespace SnapFind
             }
         }
 
+        internal async void PaddleTierDownload_Click(object sender, RoutedEventArgs e)
+        {
+            string tier = GetSelectedOcrModel();
+            string source = (PaddleDownloadSourceComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "auto";
+            if (!await EnsurePaddleRuntimeAsync(tier, source, prompt: false))
+            {
+                ShowStatusError(Localization.MsgSettingsSaveFailed);
+                return;
+            }
+            RefreshOcrCapabilityUi();
+        }
         internal async void PaddleInstallButton_Click(object sender, RoutedEventArgs e)
         {
-            string model = NormalizeOcrModelTag((OcrModelComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString());
+            string model = GetSelectedOcrModel();
             string source = (PaddleDownloadSourceComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "auto";
-            if (await EnsurePaddleRuntimeAsync(model, source, prompt: true))
+            // 不再弹“下载源/确认”弹窗：用户在档位里选好后点这个按钮就是明确的下载意图，
+            // 直接走配置里的下载源，进度显示在行内；失败才弹错误。
+            if (await EnsurePaddleRuntimeAsync(model, source, prompt: false))
             {
                 // 安装成功后立刻把「PaddleOCR + 所选模型」落盘，避免重开设置又退回 RapidOCR
                 MarkDirty();
@@ -1021,7 +1057,7 @@ namespace SnapFind
         {
             if (!LegacyOcrMigration.TakePaddleRestoreRequest()) return;
 
-            string model = NormalizeOcrModelTag((OcrModelComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString());
+            string model = GetSelectedOcrModel();
             string source = ConfigManager.Current.PaddleDownloadSource;
             if (!await EnsurePaddleRuntimeAsync(model, source, prompt: false)) return;
 
