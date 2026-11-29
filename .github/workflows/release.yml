@@ -155,13 +155,15 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $tag = $env:GITHUB_REF_NAME
-          $tagNotes = git tag -l --format="%(contents)" $tag
+          # PowerShell 把多行输出拆成数组，直接传给 WriteAllText 会用空格拼接、丢光换行
+          $tagNotes = (git tag -l --format="%(contents)" $tag) -join "`n"
           if ($tagNotes -and $tagNotes.Trim()) {
             $notesFile = "${{ github.workspace }}/releases/release_notes.md"
-            [System.IO.File]::WriteAllText($notesFile, $tagNotes, [System.Text.Encoding]::UTF8)
-            gh release create $tag -F $notesFile 2>$null
+            # 不带 BOM：BOM 会让首行被当成标题的一部分
+            [System.IO.File]::WriteAllText($notesFile, $tagNotes, (New-Object System.Text.UTF8Encoding($false)))
+            gh release create $tag --title $tag -F $notesFile 2>$null
           } else {
-            gh release create $tag --generate-notes 2>$null
+            gh release create $tag --title $tag --generate-notes 2>$null
           }
           if ($LASTEXITCODE -ne 0) { Write-Host "Release already exists, uploading assets only" }
 
