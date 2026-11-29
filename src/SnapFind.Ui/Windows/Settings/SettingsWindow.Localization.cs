@@ -102,6 +102,8 @@ namespace SnapFind
             { "RapidOCR（内置）", "RapidOCR (built-in)" },
             { "PaddleOCR（可选）", "PaddleOCR (optional)" },
             { "PP-OCRv6_small 通用多语言", "PP-OCRv6_small multilingual" },
+            { "PP-OCRv6 tiny · 默认", "PP-OCRv6 tiny · Default" },
+            { "PP-OCRv6 tiny", "PP-OCRv6 tiny" },
             { "随包内置", "Bundled" },
             { "18,708 字符通用字典 · 约 120 MB · 内置", "18,708-character dictionary · ~120 MB · bundled" },
             { "繁体中文", "Chinese (Traditional)" },

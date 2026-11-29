@@ -80,12 +80,24 @@ namespace SnapFind
 
             if (info == null || (info.Hotkeys == null || info.Hotkeys.Count == 0)) return Localization.PluginsImportSuccess;
 
+            // 优先报「主热键」（open-translator / default）：那才是用户最常按、也最想知道的那个。
+            // 直接取第一个已注册的，会把划词翻译的键当成插件的主快捷键报出来。
             PluginHotkeyInfo? registered = null;
             PluginHotkeyInfo? declared = null;
             foreach (PluginHotkeyInfo hotkey in info.Hotkeys)
             {
                 if (declared == null) declared = hotkey;
-                if (hotkey.IsRegistered) { registered = hotkey; break; }
+                if (!hotkey.IsRegistered) continue;
+
+                bool primary = string.Equals(hotkey.Id, "open-translator", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(hotkey.Id, "default", StringComparison.OrdinalIgnoreCase);
+                if (primary)
+                {
+                    registered = hotkey;
+                    break;
+                }
+
+                registered ??= hotkey;
             }
 
             PluginHotkeyInfo target = registered ?? declared!;

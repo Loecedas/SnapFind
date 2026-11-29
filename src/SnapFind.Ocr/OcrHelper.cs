@@ -28,11 +28,85 @@ namespace SnapFind
         private static extern void mkl_free_buffers();
 
         private static object? _engine;
+
+        // 方向分类：PP-OCRv6 没有 cls 模型，官方（含 RapidOcrNet 的 v6 预设）都复用 v5 的 PP-LCNet。
+        internal const string RapidClsModelFile = "ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx";
+
+        internal static bool IsTinyModel(string? model) =>
+            string.Equals(model, "PP-OCRv6_tiny", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// 档位 → det / rec / 词典 文件名。
+        /// 随包只带默认档（tiny）；small 档不随包，文件缺失时自动回落 tiny，
+        /// 避免用户切到 small 后直接报“模型缺失”。
+        /// </summary>
+        internal static (string Det, string Rec, string Dict) RapidModelFiles(string? model) => IsTinyModel(model)
+            ? (TinyModelFiles.Det, TinyModelFiles.Rec, TinyModelFiles.Dict)
+            : SmallModelFiles;
+
+        private static readonly (string Det, string Rec, string Dict) TinyModelFiles =
+            ("PP-OCRv6_det_tiny.onnx", "PP-OCRv6_rec_tiny.onnx", "ppocrv6_tiny_dict.txt");
+
+        private static readonly (string Det, string Rec, string Dict) SmallModelFiles =
+            ("PP-OCRv6_det_small.onnx", "PP-OCRv6_rec_small.onnx", "ppocrv6_dict.txt");
+
+        /// <summary>按目录判断某档模型是否齐备（随包的只有 tiny）。</summary>
+        internal static bool RapidModelSetAvailable(string? model, string modelsDir)
+        {
+            var files = RapidModelFiles(model);
+            return File.Exists(Path.Combine(modelsDir, files.Det))
+                && File.Exists(Path.Combine(modelsDir, files.Rec))
+                && File.Exists(Path.Combine(modelsDir, files.Dict));
+        }
+
+        /// <summary>UI 用：当前安装里是否带了某个 Rapid 档位的模型文件。</summary>
+        public static bool IsRapidTierAvailable(string? model)
+        {
+            try
+            {
+                string? modelsDir = ResolveRapidModelsDir();
+                return modelsDir != null && RapidModelSetAvailable(model, modelsDir);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>下载档位模型时的落盘目录（目录不存在也可返回路径）。</summary>
+        public static string ResolveRapidModelsDirectoryForInstall()
+        {
+            try
+            {
+                string? existing = ResolveRapidModelsDir();
+                if (!string.IsNullOrWhiteSpace(existing)) return existing;
+            }
+            catch { }
+
+            return Path.Combine(AppContext.BaseDirectory, "libs", "rapid", "rapid_models");
+        }
+
+        /// <summary>
+        /// 组装 RapidOCR 的模型集合。
+        /// 必须走 ModelSet 重载：它带上了 v6 检测所需的 0.5 归一化；
+        /// 按路径的 InitModels 会沿用 v4/v5 的 ImageNet 归一化，v6 的 det 会漏检或框整体偏移。
+        /// </summary>
+        internal static RapidOcrModelSet CreateRapidModelSet(string? model, string detPath, string clsPath, string recPath, string keysPath) =>
+            (IsTinyModel(model) ? RapidOcrModelSet.PPOCRv6Tiny : RapidOcrModelSet.PPOCRv6Small) with
+            {
+                DetModelPath = detPath,
+                ClsModelPath = clsPath,
+                RecModelPath = recPath,
+                KeysPath = keysPath
+            };
         private static readonly RapidOcrOptions RapidOptions = RapidOcrOptions.Default with
         {
             DoAngle = false,
             MaxSideLen = 1600,
-            ImgResize = 1280
+            ImgResize = 1280,
+            // 多行并行识别：实测 2048px 屏摄 -30%、文档图 -9%（文本零变化）。
+            // 上限跟 CPU 核心取小，避免小机器线程争抢反而变慢。
+            RecMaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount)
         };
 
 
@@ -77,6 +151,12 @@ namespace SnapFind
             new() { Id = "el",         RapidRecFile = "el_PP-OCRv5_rec_mobile.onnx",         RapidDictFile = "ppocrv5_el_dict.txt",         PaddleRecDir = "el_PP-OCRv5_rec_infer",         PaddleDictFile = "ppocrv5_el_dict.txt" },
 
             new() { Id = "latin",      RapidRecFile = "latin_PP-OCRv5_rec_mobile.onnx",      RapidDictFile = "ppocrv5_latin_dict.txt",      PaddleRecDir = "latin_PP-OCRv5_rec_infer",      PaddleDictFile = "ppocrv5_latin_dict.txt" },
+
+            new() { Id = "eslav",      RapidRecFile = "eslav_PP-OCRv5_rec_mobile.onnx",      RapidDictFile = "ppocrv5_eslav_dict.txt",      PaddleRecDir = "eslav_PP-OCRv5_rec_infer",      PaddleDictFile = "ppocrv5_eslav_dict.txt" },
+
+            new() { Id = "ta",         RapidRecFile = "ta_PP-OCRv5_rec_mobile.onnx",         RapidDictFile = "ppocrv5_ta_dict.txt",         PaddleRecDir = "ta_PP-OCRv5_rec_infer",         PaddleDictFile = "ppocrv5_ta_dict.txt" },
+
+            new() { Id = "te",         RapidRecFile = "te_PP-OCRv5_rec_mobile.onnx",         RapidDictFile = "ppocrv5_te_dict.txt",         PaddleRecDir = "te_PP-OCRv5_rec_infer",         PaddleDictFile = "ppocrv5_te_dict.txt" },
 
         };
 
@@ -196,12 +276,23 @@ namespace SnapFind
 
         static OcrHelper()
         {
+            EnsureRapidNativeDirectory(ResolveRapidLibsDir());
+        }
+
+        /// <summary>
+        /// 只有当 libs\rapid 里真的带了原生库时才切 DLL 搜索目录。
+        /// 便携包把原生库内嵌在单文件里时，那个目录只有模型；这时调 SetDllDirectory
+        /// 会把默认探测路径挤掉，反而加载失败。
+        /// </summary>
+        private static void EnsureRapidNativeDirectory(string directory)
+        {
             try
             {
-                string rapidLibsDir = ResolveRapidLibsDir();
-                if (Directory.Exists(rapidLibsDir))
+                if (!string.IsNullOrWhiteSpace(directory)
+                    && Directory.Exists(directory)
+                    && File.Exists(Path.Combine(directory, "onnxruntime.dll")))
                 {
-                    SetDllDirectory(rapidLibsDir);
+                    SetDllDirectory(directory);
                 }
             }
             catch { }
@@ -485,14 +576,17 @@ namespace SnapFind
                 if (string.Equals(engineKind, "RapidOCR", StringComparison.OrdinalIgnoreCase))
                 {
                     string libsRapidDir = ResolveRapidLibsDir();
-                    SetDllDirectory(libsRapidDir);
+                    EnsureRapidNativeDirectory(libsRapidDir);
                     string modelsDir = ResolveRapidModelsDir()
                         ?? throw new DirectoryNotFoundException("libs\\rapid\\rapid_models");
 
-                    string det = Path.Combine(modelsDir, "ch_PP-OCRv4_det_mobile.onnx");
-                    string cls = Path.Combine(modelsDir, "ch_ppocr_mobile_v2.0_cls_mobile.onnx");
-                    string rec = Path.Combine(modelsDir, "PP-OCRv6_rec_small.onnx");
-                    string keys = Path.Combine(modelsDir, "ppocrv6_dict.txt");
+                    // 随包只带默认档（tiny）；配置里残留 small 且文件不在时回落 tiny。
+                    string rapidModel = RapidModelSetAvailable(model, modelsDir) ? model : "PP-OCRv6_tiny";
+                    var modelFiles = RapidModelFiles(rapidModel);
+                    string det = Path.Combine(modelsDir, modelFiles.Det);
+                    string cls = Path.Combine(modelsDir, RapidClsModelFile);
+                    string rec = Path.Combine(modelsDir, modelFiles.Rec);
+                    string keys = Path.Combine(modelsDir, modelFiles.Dict);
                     foreach (string required in new[] { det, cls, rec, keys })
                     {
                         if (!File.Exists(required))
@@ -505,7 +599,7 @@ namespace SnapFind
                     using var sessionOptions = RapidOcr.GetDefaultSessionOptions(Math.Min(4, Environment.ProcessorCount));
                     sessionOptions.EnableCpuMemArena = false;
                     sessionOptions.EnableMemoryPattern = false;
-                    rapidEngine.InitModels(det, cls, rec, keys, sessionOptions);
+                    rapidEngine.InitModels(CreateRapidModelSet(rapidModel, det, cls, rec, keys), sessionOptions);
 
                     lock (_lock)
                     {

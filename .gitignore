@@ -27,6 +27,8 @@ SnapFindSetup_*.exe
 
 /backup/
 /.agents/
+/.pi/
+/.work/
 examples
 
 # NuGet

@@ -190,7 +190,14 @@ namespace SnapFind
                 }
 
                 // lite 包已不再投放、代码也不再引用的旧 Rapid 模型与词典（旧版会残留约 10MB）。
-                foreach (string stale in new[] { "ch_PP-OCRv4_rec_mobile.onnx", "ppocr_keys.txt" })
+                // PP-OCRv4 的 det 已被 v6 取代，v2.0 方向分类被 v5 的 PP-LCNet 取代，升级后一并清掉。
+                foreach (string stale in new[]
+                {
+                    "ch_PP-OCRv4_rec_mobile.onnx",
+                    "ch_PP-OCRv4_det_mobile.onnx",
+                    "ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+                    "ppocr_keys.txt"
+                })
                 {
                     string path = Path.Combine(libs, "rapid", "rapid_models", stale);
                     if (File.Exists(path)) artifacts.Add(path);

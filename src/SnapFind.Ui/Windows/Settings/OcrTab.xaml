@@ -1,18 +1,18 @@
-<UserControl x:Class="SnapFind.OcrTab"
+﻿<UserControl x:Class="SnapFind.OcrTab"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:SnapFind;assembly=SnapFind.Infrastructure"
         xmlns:primitives="clr-namespace:SnapFind;assembly=SnapFind.Ui.Primitives">
     <UserControl.Resources>
-        <!-- 响应式文本：设置页里的说明文字一律"放得下就一行、放不下就换行"，
-             不再被容器硬裁掉。这是网页里默认的行为，WPF 的 TextBlock 默认是 NoWrap。 -->
-        <Style TargetType="TextBlock">
+        <!-- 说明文字默认换行（WPF TextBlock 默认 NoWrap）。BasedOn 必须写：否则会替换掉 App.xaml 的隐式
+             TextBlock 样式（Display 排版/像素对齐），文字会发虚。 -->
+        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
     </UserControl.Resources>
                         <Grid x:Name="PanelOcr">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" CanContentScroll="False">
-                                <StackPanel x:Name="PageRoot" Tag="36,24,36,24" Margin="36,28,36,40">
+                                <StackPanel x:Name="PageRoot" Tag="36,24,36,24" Margin="36,28,36,56">
                                     <!-- Page Header -->
                                     <Grid Margin="0,0,0,20">
                                         <StackPanel HorizontalAlignment="Left">
@@ -23,16 +23,16 @@
                                     </Grid>
 
                                     <!-- Section 1: Engine Selection -->
-                                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,14">
+                                    <Border x:Name="CardEngineBorder" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,14">
                                         <StackPanel>
-                                            <Border Padding="20,16,20,10">
+                                            <Border Padding="20,20,20,12">
                                                 <StackPanel>
                                                     <TextBlock x:Name="CardEngineTitleText" Text="识别引擎" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}"/>
                                                     <TextBlock x:Name="CardEngineDescText" Text="默认使用 RapidOCR；自动模式按内容路由已安装的语系包，不会静默下载缺失语言。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
                                                 </StackPanel>
                                             </Border>
                                             <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Margin="20,0"/>
-                                            <StackPanel Margin="20,12,20,18">
+                                            <StackPanel Margin="20,12,20,0">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
@@ -50,117 +50,150 @@
 
                                                 <!-- Base Model Info Card (#EDF5FC, Border #B9D9F3) -->
                                                 <Border Background="{DynamicResource BrandBlueSoft}" BorderBrush="{DynamicResource BrandBlueBorder}" BorderThickness="1" CornerRadius="10" Padding="14,13" Margin="0,14,0,0">
-                                                    <Grid>
+                                                        <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto"/>
                                                             <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0" Width="38" Height="38" CornerRadius="8" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" VerticalAlignment="Center">
+                                                        <Border Grid.Row="0" Grid.Column="0" Width="38" Height="38" CornerRadius="8" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" VerticalAlignment="Top">
                                                             <Viewbox Width="20" Height="20" Stretch="Uniform">
                                                                 <Canvas Width="24" Height="24">
                                                                     <Path Data="{StaticResource GeoCpu}" Stroke="{DynamicResource BrandBlue}" Style="{StaticResource IconGlyphStyle}"/>
                                                                 </Canvas>
                                                             </Viewbox>
                                                         </Border>
-                                                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <TextBlock x:Name="BasePackageTitleText" Text="PP-OCRv6 通用多语言" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextMain}" VerticalAlignment="Center"/>
-                                                            </StackPanel>
+                                                        <!-- 标题与元信息：与图标首行对齐 -->
+                                                        <StackPanel Grid.Row="0" Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
+                                                            <TextBlock x:Name="BasePackageTitleText" Text="PP-OCRv6 通用多语言" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextMain}" VerticalAlignment="Center"/>
                                                             <TextBlock x:Name="BasePackageMetaText" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap"/>
-                                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                                                <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,6,0"><TextBlock x:Name="ChipLangZhText" Text="简体中文" FontSize="11" Foreground="{DynamicResource TextSecondary}"/></Border>
-                                                                <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,6,0"><TextBlock x:Name="ChipLangZhHantText" Text="繁体中文" FontSize="11" Foreground="{DynamicResource TextSecondary}"/></Border>
-                                                                <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,6,0"><TextBlock x:Name="ChipLangEnText" Text="英语" FontSize="11" Foreground="{DynamicResource TextSecondary}"/></Border>
-                                                                <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,6,0"><TextBlock x:Name="ChipLangJaText" Text="日语" FontSize="11" Foreground="{DynamicResource TextSecondary}"/></Border>
-                                                                <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="5" Padding="8,2"><TextBlock x:Name="ChipLangLatinText" Text="拉丁语系" FontSize="11" Foreground="{DynamicResource TextSecondary}"/></Border>
+                                                        </StackPanel>
+                                                        <!-- 语言 chips：跨两列，从卡片左内边距开始，前面不留空白 -->
+                                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,10,0,0">
+                                                            <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,6,0"><TextBlock x:Name="ChipLangZhText" Text="简体中文" FontSize="11" Foreground="{DynamicResource TextSecondary}"/></Border>
+                                                            <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,6,0"><TextBlock x:Name="ChipLangZhHantText" Text="繁体中文" FontSize="11" Foreground="{DynamicResource TextSecondary}"/></Border>
+                                                            <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,6,0"><TextBlock x:Name="ChipLangEnText" Text="英语" FontSize="11" Foreground="{DynamicResource TextSecondary}"/></Border>
+                                                            <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,6,0"><TextBlock x:Name="ChipLangJaText" Text="日语" FontSize="11" Foreground="{DynamicResource TextSecondary}"/></Border>
+                                                            <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="5" Padding="8,2"><TextBlock x:Name="ChipLangLatinText" Text="拉丁语系" FontSize="11" Foreground="{DynamicResource TextSecondary}"/></Border>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+
+                                                <!-- ══ RapidOCR 专属区块（选 Paddle 时整块塌陷，不留任何残留） ══ -->
+                                                <StackPanel x:Name="PanelRapidModel" Visibility="Collapsed" Margin="0,0,0,4">
+                                                    <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,16,0,16">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                                <TextBlock TextWrapping="Wrap" x:Name="LabelOcrModelText" Text="识别模型" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                                <TextBlock x:Name="TipOcrModelSizeText" Text="tiny 更快，small 更准。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                                                             </StackPanel>
+                                                            <ComboBox x:Name="RapidModelComboBox" Grid.Column="1" Width="268" Height="32" HorizontalAlignment="Right" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}" SelectionChanged="RapidModelComboBox_SelectionChanged">
+                                                                <ComboBoxItem Content="PP-OCRv6 tiny · 默认" Tag="PP-OCRv6_tiny"/>
+                                                                <ComboBoxItem Content="PP-OCRv6 small" Tag="PP-OCRv6_small"/>
+                                                            </ComboBox>
+                                                        </Grid>
+                                                    </Border>
+
+                                                    <!-- 状态 + 下载：选定档位已就绪时整块塌陷 -->
+                                                    <Border x:Name="RapidModelActionRow" BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Padding="0,16,0,16" Visibility="Collapsed">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                                <TextBlock TextWrapping="Wrap" x:Name="RapidStatusTitleText" Text="PP-OCRv6 small 尚未下载" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                                <TextBlock TextWrapping="Wrap" x:Name="RapidStatusHintText" Text="约 28 MB" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                                <TextBlock x:Name="OcrSmallTierProgressText" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,10,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                                                <Button x:Name="OcrSmallTierDownloadButton" Style="{DynamicResource ModernButton}" Height="32" Padding="14,0" FontSize="12.5" VerticalAlignment="Center" Click="OcrSmallTierDownload_Click">
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <Viewbox Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                                            <Canvas Width="24" Height="24">
+                                                                                <Path Data="{StaticResource GeoDownload}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextMain}"/>
+                                                                            </Canvas>
+                                                                        </Viewbox>
+                                                                        <TextBlock x:Name="OcrSmallTierDownloadText" Text="下载" VerticalAlignment="Center"/>
+                                                                    </StackPanel>
+                                                                </Button>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                </StackPanel>
+
+                                                <!-- ══ PaddleOCR 专属区块（选 Rapid 时整块塌陷） ══ -->
+                                                <StackPanel x:Name="PaddleOptionsPanel" Visibility="Collapsed" Margin="0,0,0,20">
+                                                    <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,16,0,16">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                                <TextBlock TextWrapping="Wrap" x:Name="LabelPaddleModelText" Text="识别模型" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                                <TextBlock x:Name="TipPaddleModelText" Text="tiny 更快，small 更准。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                                            </StackPanel>
+                                                            <ComboBox x:Name="PaddleModelComboBox" Grid.Column="1" Width="268" Height="32" HorizontalAlignment="Right" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}" SelectionChanged="PaddleModelComboBox_SelectionChanged">
+                                                                <ComboBoxItem Content="PP-OCRv6 tiny · 默认" Tag="PP-OCRv6_tiny"/>
+                                                                <ComboBoxItem Content="PP-OCRv6 small" Tag="PP-OCRv6_small"/>
+                                                            </ComboBox>
+                                                        </Grid>
+                                                    </Border>
+
+                                                    <!-- 运行库状态 + 动作：始终可见（已就绪时还能移除） -->
+                                                    <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Padding="0,16,0,16">
+                                                        <StackPanel>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                                <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                                    <TextBlock TextWrapping="Wrap" x:Name="PaddleStatusTitleText" Text="PP-OCRv6 tiny" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                                    <TextBlock TextWrapping="Wrap" x:Name="PaddleStatusText" Text="尚未下载" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                                                                    <TextBlock TextWrapping="Wrap" x:Name="PaddleInstallProgressText" Visibility="Collapsed" FontSize="12" Foreground="{DynamicResource BrandBlue}" Margin="0,3,0,0"/>
+                                                                </StackPanel>
+                                                                <!-- 间距一律用“前导” Margin：任一按钮 Collapsed 时，最后一个可见按钮仍与卡片右内边距对齐 -->
+                                                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                                    <Button x:Name="PaddleInstallButton" Click="PaddleInstallButton_Click" Style="{StaticResource PrimaryButton}" Content="下载运行库"/>
+                                                                    <Button x:Name="PaddleCancelButton" Click="PaddleCancelButton_Click" Style="{StaticResource ModernButton}" Margin="8,0,0,0" Visibility="Collapsed" Content="取消"/>
+                                                                    <Button x:Name="PaddleRemoveButton" Click="PaddleRemoveButton_Click" Style="{StaticResource DangerButton}" Margin="8,0,0,0" Visibility="Collapsed" Content="移除"/>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                            <ProgressBar x:Name="PaddleDownloadProgressBar" Height="4" Margin="0,10,0,0" Visibility="Collapsed"/>
                                                         </StackPanel>
-                                                    </Grid>
-                                                </Border>
+                                                    </Border>
+
+                                                    <Border x:Name="PaddleSourceRow" BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Padding="0,16,0,16">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                                <TextBlock x:Name="LabelPaddleSourceText" Text="下载源" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                                <TextBlock x:Name="TipPaddleSourceText" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                                                            </StackPanel>
+                                                            <ComboBox x:Name="PaddleDownloadSourceComboBox" Grid.Column="1" Width="200" Height="32" HorizontalAlignment="Right" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}"/>
+                                                        </Grid>
+                                                    </Border>
+
+                                                    <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,0">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" x:Name="LabelPaddlePathText" Text="安装位置" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="1" x:Name="PaddlePathText" Text="SnapFind\libs\paddle" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </StackPanel>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
 
-                                    <!-- Section 2: PaddleOCR High Precision -->
-                                    <Border x:Name="PaddleOptionsPanel" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8">
-                                        <StackPanel>
-                                            <Border Padding="20,16,20,12">
-                                                <Grid>
-                                                    <StackPanel HorizontalAlignment="Left">
-                                                        <TextBlock Text="PaddleOCR 高精度引擎" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}"/>
-                                                        <TextBlock Text="可选推理引擎，运行库与模型单独管理，安装后可离线使用。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                            <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Margin="20,0"/>
-                                            <StackPanel Margin="20,12,20,18">
-                                                <!-- Download Source -->
-                                                <Border x:Name="PaddleSourceRow" BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,0,0,1" Padding="0,8,0,12">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
-                                                            <TextBlock x:Name="LabelPaddleSourceText" Text="下载源" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
-                                                            <TextBlock x:Name="TipPaddleSourceText" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
-                                                        </StackPanel>
-                                                        <ComboBox x:Name="PaddleDownloadSourceComboBox" Grid.Column="1" Width="200" Height="32" HorizontalAlignment="Right" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}"/>
-                                                    </Grid>
-                                                </Border>
-
-                                                <!-- Model spec selection -->
-                                                <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,0,0,1" Padding="0,12">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
-                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelOcrModelText" Text="模型规格" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
-                                                            <TextBlock x:Name="TipOcrModelSizeText" Text="tiny 更快，small 更准；两者都可离线运行。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap"/>
-                                                        </StackPanel>
-                                                        <ComboBox x:Name="OcrModelComboBox" Grid.Column="1" Width="268" Height="32" HorizontalAlignment="Right" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}" SelectionChanged="OcrModelComboBox_SelectionChanged">
-                                                            <ComboBoxItem x:Name="OcrModelItemTiny" Content="PP-OCRv6 tiny" Tag="PP-OCRv6_tiny"/>
-                                                            <ComboBoxItem x:Name="OcrModelItemSmall" Content="PP-OCRv6 small · 推荐" Tag="PP-OCRv6_small"/>
-                                                        </ComboBox>
-                                                    </Grid>
-                                                </Border>
-
-                                                <!-- Status & Actions -->
-                                                <Border x:Name="PaddleInstallRow" Padding="0,12,0,4">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
-                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelPaddleStatusText" Text="运行库状态" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
-                                                            <TextBlock TextWrapping="Wrap" x:Name="PaddleStatusText" Text="未安装" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
-                                                            <TextBlock TextWrapping="Wrap" x:Name="PaddleInstallProgressText" Visibility="Collapsed" FontSize="12" Foreground="{DynamicResource BrandBlue}" Margin="0,3,0,0"/>
-                                                        </StackPanel>
-                                                        <!-- 间距一律用「前导” Margin：任一按钮 Collapsed 时，最后一个可见按钮仍与卡片右内边距对齐 -->
-                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                            <Button x:Name="PaddleInstallButton" Click="PaddleInstallButton_Click" Style="{StaticResource PrimaryButton}" Content="下载运行库"/>
-                                                            <Button x:Name="PaddleCancelButton" Click="PaddleCancelButton_Click" Style="{StaticResource ModernButton}" Margin="8,0,0,0" Visibility="Collapsed" Content="取消"/>
-                                                            <Button x:Name="PaddleRemoveButton" Click="PaddleRemoveButton_Click" Style="{StaticResource DangerButton}" Margin="8,0,0,0" Content="移除"/>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Border>
-                                                <ProgressBar x:Name="PaddleDownloadProgressBar" Height="4" Margin="0,10,0,0" Visibility="Collapsed"/>
-                                                <!-- Local Path Line -->
-                                                <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,10,0,0">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" x:Name="LabelPaddlePathText" Text="安装位置" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Grid.Column="1" x:Name="PaddlePathText" Text="SnapFind\libs\paddle" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
-                                                    </Grid>
-                                                </Border>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Border>
 
                                     <!-- Section 3: Optional language packs -->
-                                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Margin="0,14,0,0">
+                                    <Border x:Name="CardScriptPacksBorder" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Margin="0,14,0,0">
                                         <StackPanel>
-                                            <Border Padding="20,16,20,12">
+                                            <Border Padding="20,20,20,12">
                                                 <Grid>
                                                     <Grid.RowDefinitions>
                                                         <RowDefinition Height="Auto"/>
@@ -191,7 +224,7 @@
                                                 </Grid>
                                             </Border>
                                             <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Margin="20,0"/>
-                                            <ItemsControl x:Name="OcrScriptPacksHost" Margin="20,2,20,18">
+                                            <ItemsControl x:Name="OcrScriptPacksHost" Margin="20,2,20,20">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,0,0,1" Padding="0,12"
@@ -216,7 +249,7 @@
                                                                     <TextBlock Text="{Binding Coverage}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                                                     <TextBlock Text="{Binding MissingText}" FontSize="11" Foreground="{DynamicResource WarningInk}" Margin="0,2,0,0" TextWrapping="Wrap">
                                                                         <TextBlock.Style>
-                                                                            <Style TargetType="TextBlock">
+                                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                                                                 <Setter Property="Visibility" Value="Collapsed"/>
                                                                                 <Style.Triggers>
                                                                                     <!-- 只有真的有缺失原因才占位；空字符串也会占一行 16px，把图标挤歪 -->
@@ -234,7 +267,7 @@
                                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                                         <TextBlock Text="{Binding StatusText}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource SuccessGreen}">
                                                                             <TextBlock.Style>
-                                                                                <Style TargetType="TextBlock">
+                                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                                                                     <Setter Property="Visibility" Value="Collapsed"/>
                                                                                     <Style.Triggers>
                                                                                         <DataTrigger Binding="{Binding Ready}" Value="True">
@@ -292,7 +325,7 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                            <TextBlock x:Name="PackSourceNoteText" Margin="20,0,20,14" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                                            <TextBlock x:Name="PackSourceNoteText" Margin="20,0,20,20" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>

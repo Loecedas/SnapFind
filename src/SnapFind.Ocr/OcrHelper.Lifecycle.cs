@@ -243,12 +243,27 @@ namespace SnapFind
 
 
 
-                    // 性能优化：不再每次识别后都做两次阻塞式全堆 GC。按时间节流（或显式 OptimizeMemory 强制）后仅做一次非阻塞回收，
-                    // 避免高频截图场景每次识别都全局停顿，也避免把热页换出导致后续识别缺页变慢。
+                    // 性能优化：节流后只做一次回收，避免高频截图时每次识别都全局停顿。
+                    const long TrimIntervalMs = 5000;
                     long _nowTicks = Environment.TickCount64;
                     bool _force = Interlocked.Exchange(ref _forceTrim, 0) == 1;
-                    if (!_force && _nowTicks - Interlocked.Read(ref _lastTrimTicks) < 30000)
+                    long sinceLast = _nowTicks - Interlocked.Read(ref _lastTrimTicks);
+                    if (!_force && sinceLast < TrimIntervalMs)
                     {
+                        // 刚整理过：不重复回收，但要保证"这一轮识别结束后"总会回收一次，
+                        // 否则连续截图后内存数字会一直停在峰值。
+                        long remaining = Math.Max(50, TrimIntervalMs - sinceLast);
+                        Volatile.Write(ref _trimScheduled, 0);
+                        // 显式丢弃：这里就是要"安排一次稍后的回收"，不等它完成。
+                        _ = Task.Run(async () =>
+                        {
+                            try
+                            {
+                                await Task.Delay((int)remaining).ConfigureAwait(false);
+                                RequestMemoryTrim(0);
+                            }
+                            catch { }
+                        });
                         return;
                     }
                     Interlocked.Exchange(ref _lastTrimTicks, _nowTicks);
@@ -261,7 +276,14 @@ namespace SnapFind
                         }
                     }
 
-                    GC.Collect(2, GCCollectionMode.Optimized, blocking: false, compacting: false);
+                    // 大对象堆只有 Gen2 压缩回收才会真正交还，不压缩就会留碎片：
+                    // 表现为“工作集只有几 MB，但提交内存一直涨”。识别时的大位图全在 LOH 里。
+                    // 这里只在无推理在跑（上面已确认）+ 5 秒节流之后才做，停顿控制在几十毫秒。
+                    // LOH 只有 Gen2 压缩回收才会真正交还：不压缩时表现为“工作集几 MB、提交内存一直涨”。
+                    // 识别时的大位图全在 LOH；这里已在无推理在跑 + 5 秒节流之后，停顿可控。
+                    System.Runtime.GCSettings.LargeObjectHeapCompactionMode =
+                        System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+                    GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
 
                     using var process = System.Diagnostics.Process.GetCurrentProcess();
 

@@ -12,7 +12,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="RapidOcrNet" Version="4.1.0" />
+    <PackageReference Include="RapidOcrNet" Version="4.2.0" />
+    <!-- ORT 原生库固定在 libs\rapid，托管层显式对齐同一版本，避免托管/原生版本错位 -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.32.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 代码/符号补充扫描的启发式需要单测覆盖（LooksLikeCode / MergeRescueBlocks）。 -->
+    <InternalsVisibleTo Include="SnapFind.Tests" />
   </ItemGroup>
 
   <ItemGroup>

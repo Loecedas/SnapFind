@@ -17,7 +17,7 @@ namespace SnapFind.Tests
             Assert.Equal("C", cfg.ControlPanelHotkeyKey);
             Assert.False(cfg.StartWithWindows);
             Assert.False(cfg.AutoCopyToClipboard);
-            Assert.Equal("PP-OCRv6_small", cfg.OcrModel);
+            Assert.Equal("PP-OCRv6_tiny", cfg.OcrModel);
         }
 
         [Fact]
@@ -64,39 +64,18 @@ namespace SnapFind.Tests
         }
 
         [Fact]
-        public void Config_LegacyConfigMigration_UpgradesTinyAndFontSize()
+        public void Config_LegacyConfigMigration_KeepsUserChosenTierAndFixesFontSize()
         {
             string legacyJson = "{ \"OcrModel\": \"PP-OCRv6_tiny\", \"ResultFontSize\": 13, \"ModelMigratedToV6Small\": false }";
             var config = JsonSerializer.Deserialize<AppConfig>(legacyJson);
             Assert.NotNull(config);
 
-            if (config!.ResultFontSize <= 0 || config.ResultFontSize == 13 || config.ResultFontSize == 14)
-            {
-                config.ResultFontSize = 15;
-            }
-            if (!config.ModelMigratedToV6Small)
-            {
-                if (string.Equals(config.OcrModel, "PP-OCRv6_tiny", StringComparison.OrdinalIgnoreCase))
-                {
-                    config.OcrModel = "PP-OCRv6_small";
-                }
-                config.ModelMigratedToV6Small = true;
-            }
+            ConfigMigrations.Apply(config!, hadModelMigrationFlag: true);
 
-            Assert.Equal(15, config.ResultFontSize);
-            Assert.Equal("PP-OCRv6_small", config.OcrModel);
-            Assert.True(config.ModelMigratedToV6Small);
-
-            // User explicitly picks tiny afterwards
-            config.OcrModel = "PP-OCRv6_tiny";
-            if (!config.ModelMigratedToV6Small)
-            {
-                if (string.Equals(config.OcrModel, "PP-OCRv6_tiny", StringComparison.OrdinalIgnoreCase))
-                {
-                    config.OcrModel = "PP-OCRv6_small";
-                }
-            }
+            Assert.Equal(15, config!.ResultFontSize);
+            // tiny 现在是默认档位，迁移不得再把用户的 tiny 改成 small。
             Assert.Equal("PP-OCRv6_tiny", config.OcrModel);
+            Assert.True(config.ModelMigratedToV6Small);
         }
     }
 }

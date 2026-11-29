@@ -53,7 +53,8 @@ namespace SnapFind
             Width = 580;
             Height = 540;
             MinWidth = 480;
-            MinHeight = 380;
+            // 短日志就出小窗口：不再用 380 的下限把内容撑出一大块空白
+            MinHeight = 200;
             SnapsToDevicePixels = true;
             UseLayoutRounding = true;
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
@@ -160,7 +161,7 @@ namespace SnapFind
             root.Children.Add(header);
 
             // ── 正文（独立滚动） ──
-            _bodyHost = new StackPanel { Margin = new Thickness(24, 18, 24, 14) };
+            _bodyHost = new StackPanel { Margin = new Thickness(24, 18, 24, 8) };
             var scroll = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -178,7 +179,8 @@ namespace SnapFind
             {
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
-                Padding = new Thickness(24, 8, 24, 10)
+                // 正文与页脚之间只要一段小间距（T6）：以前 14+8 叠起来会在最后一行下面留出一大片空白
+                Padding = new Thickness(24, 6, 24, 10)
             };
             var footerGrid = new Grid();
 
@@ -232,22 +234,43 @@ namespace SnapFind
             // 正文由调用方填充（复用关于页同一套 markdown 渲染）
             SettingsWindow.RenderChangelog(_bodyHost, markdown);
             _scroll = scroll;
+            _footer = footer;
 
-            // 高度按内容自适应：避免内容较短时底部留一大块空白（超过屏幕 85% 才出现滚动条）
-            ContentRendered += (_, _) => FitHeightToContent();
+            // 先量好高度再显示：否则窗口会先按默认尺寸出现、渲染完成后再跳高
+            ApplyContentHeight();
 
-            Motion.AnimateWindowIn(this, fromScale: 0.99);
+            Motion.DialogIn(this);
         }
 
-        private void FitHeightToContent()
+        private Border? _footer;
+
+        /// <summary>正文可用宽度（窗口宽 − 边框 − 左右内边距；不扣滚动条，宁可多换一行）。</summary>
+        private double BodyMeasureWidth => Math.Max(200, Width - 2 - 48);
+
+        /// <summary>把窗口高度设成 标题栏 + 正文 + 页脚（显示前也能算）。</summary>
+        private void ApplyContentHeight()
         {
             if (_scroll == null) return;
 
-            double chrome = Height - _scroll.ActualHeight;
-            double target = _bodyHost.DesiredSize.Height + chrome;
+            // 离屏测量，不计入布局
+            _bodyHost.Measure(new System.Windows.Size(BodyMeasureWidth, double.PositiveInfinity));
+            double bodyHeight = _bodyHost.DesiredSize.Height;
+
+            double footerHeight = 0;
+            if (_footer != null)
+            {
+                _footer.Measure(new System.Windows.Size(Width, double.PositiveInfinity));
+                footerHeight = _footer.DesiredSize.Height;
+            }
+
+            const double HeaderHeight = 44;
+            const double BorderHeight = 2;
+            double target = HeaderHeight + bodyHeight + footerHeight + BorderHeight;
             double max = Math.Max(MinHeight, SystemParameters.WorkArea.Height * 0.85);
             Height = Math.Clamp(target, MinHeight, max);
         }
+
+        private void FitHeightToContent() => ApplyContentHeight();
 
         /// <summary>供测试与外部填充正文。</summary>
         public Panel BodyHost => _bodyHost;
@@ -256,7 +279,7 @@ namespace SnapFind
         public void UpdateBody(string markdown)
         {
             SettingsWindow.RenderChangelog(_bodyHost, markdown);
-            FitHeightToContent();
+            ApplyContentHeight();
         }
 
         /// <summary>

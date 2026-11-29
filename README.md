@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 # SnapFind
 
@@ -25,7 +25,7 @@
 | 特性 / 指标 | 常见在线/云端 OCR | Electron 架构工具 | **SnapFind** |
 | :--- | :---: | :---: | :---: |
 | **数据隐私** | ⚠️ 截图需上传云端 | 视服务而定 | 🟢 **本地推理，截图不上传** |
-| **后台待机内存** | ~50MB - 100MB | 🔴 **200MB - 500MB** | 🟢 **< 10MB（智能内存回收）** |
+| **后台待机内存** | ~50MB - 100MB | 🔴 **200MB - 500MB** | 🟢 **~45MB（闲置 30 秒后 < 10MB）** |
 | **多界面连续暂存** | ❌ 不支持 | ❌ 多数不支持 | 🟢 **支持（多选区胶囊抽屉）** |
 | **启动/响应速度** | 受网络延迟影响 | 较慢 | 🟢 **毫秒级极速唤起** |
 | **Win11 原生契合** | 基础适配 | 网页渲染感 | 🟢 **Fluent 极细滚动条 / DWM 圆角** |
@@ -56,7 +56,7 @@
 ## ✨ 核心特性
 
 - 🔒 **100% 本地离线推理**：内置 RapidOCR 引擎开箱即用，覆盖中、英、日、韩、俄、阿拉伯、天城文、泰、希腊及拉丁系文本；PaddleOCR 作为可选引擎按需下载，推理全程本地，无需联网，隐私零外泄。
-- ⚡ **智能内存自动回收**：识别完成后闲置 5 分钟自动卸载推理引擎并调用 Windows `EmptyWorkingSet`，后台常驻内存从 ~40MB **骤降至 < 10MB**。
+- ⚡ **智能内存回收**：识别完成后主动回收大对象堆并调用 Windows `EmptyWorkingSet`（实测 4K 图峰值从 204 MB 降到 153 MB、连续识别的提交内存从 134 MB 降到 89 MB）；引擎闲置 30 秒自动卸载，后台常驻工作集回落至 **< 10 MB**。
 - 🌐 **多源智能翻译插件 (SnapFind.Plugin.Translation)**：
   - **同步翻译**：OCR 框选识别后自动同步翻译译文并在底部贴合展示（可设置开关，未勾选不触发）。
   - **独立翻译窗口**：支持全局热键随时唤起/关闭独立翻译浮窗，支持实时互译、简繁转换与智能网络代理。
@@ -76,29 +76,29 @@
 
 ```text
 SnapFind/
-├── src/                       # 核心源代码（WPF / C#）
-│   ├── App/                   # 主程序入口：启动、单实例、托盘、更新部署、服务装配
-│   ├── Assets/                # 图标、清单等资源
-│   ├── Resources/             # 内嵌资源（如 modelpacks.json）
-│   ├── SnapFind.Core/         # 纯逻辑（状态机、配置模型、排版、更新匹配；不引用 WPF）
-│   ├── SnapFind.Diagnostics/  # 诊断日志
-│   ├── SnapFind.Platform/     # Win32：热键、剪贴板
+├── src/                          # 源码（WPF / C#），按依赖方向分层
+│   ├── App/                      # 程序入口：启动、单实例、托盘、更新、服务装配
+│   ├── Assets/                   # 图标、清单等打包资源
+│   ├── Resources/                # 内嵌资源（modelpacks.json）
+│   ├── SnapFind.Core/            # 纯逻辑：配置模型、排版、更新匹配（不引用 WPF）
+│   ├── SnapFind.Diagnostics/     # 诊断日志
+│   ├── SnapFind.Platform/        # Win32：热键、剪贴板
 │   ├── SnapFind.Infrastructure/  # 配置、本地化、通知、运行时状态
 │   ├── SnapFind.Ui.Primitives/   # 共享对话框、动效、主题应用
-│   ├── SnapFind.Ocr/          # OCR：引擎管理、语系路由、模型包
-│   ├── SnapFind.Plugins/      # 插件加载、宿主服务、扩展点管线
-│   │   └── Templates/         # 插件模板：plugin-full(六能力完整示例) / plugin-starter(新建骨架)
-│   ├── SnapFind.Ui/           # 窗口、控件、主题、动效
+│   ├── SnapFind.Ocr/             # OCR：引擎管理、档位下载、语系包、推理子进程
+│   │   └── OcrWorker/            # OCR 子进程协议与宿主
+│   ├── SnapFind.Plugins/         # 插件加载、宿主服务、扩展点管线
 │   ├── SnapFind.Plugin.Abstractions/  # 插件契约（一个能力一个文件）
-│   └── SnapFind.csproj        # 主程序工程（另含 setup.iss 安装脚本）
-├── tests/      # 单元测试（xUnit）
-├── libs/       # 【不入库】RapidOCR / PaddleOCR 运行库与模型，按下方说明自行下载
-├── scripts/    # 构建脚本：fetch-libs.ps1(依赖) / build.ps1(打包发布)
-├── assets/     # 资源：screenshots/(README 演示动图)
-├── .agents/    # AI agent 配置：AGENTS.md(本地规范)、skills/(插件开发 Skill，本地软链/不入库)
-├── cache/      # 运行时用户偏好配置 (config.json，不入库)
-├── releases/   # 【不入库】发布归档：installers/(安装包) / portables/(便携包)
-└── tools/      # Inno Setup 等本地发布工具
+│   ├── SnapFind.Plugin.TestHost/ # 插件静态体检器（测试与 --verify-plugin 使用）
+│   ├── SnapFind.Ui/              # 窗口、控件、主题、动效
+│   └── SnapFind.csproj           # 主程序工程（setup.iss 安装脚本同目录）
+├── tests/                        # 单元测试（xUnit，按包分目录）
+├── scripts/                      # fetch-libs.ps1（依赖） / build.ps1（打包发布）
+├── assets/                       # 仓库资源：screenshots/ 演示图
+├── tools/                        # 打包工具：Inno Setup
+├── .github/                      # CI 与 Issue 模板
+├── SnapFind.sln
+└── README.md · README.en.md · LICENSE.md
 ```
 
 ## 🤖 OCR 引擎选择 (单版本，按需下载)
@@ -123,7 +123,19 @@ libs\
 ```
 
 > 源码目录中的 `libs/` 不入库，获取方式见上一节「获取运行时依赖 `libs/`」。
-用户选择 PaddleOCR 后会弹出下载确认，运行库与所选模型下载完成并校验后才允许切换。删除 PaddleOCR 运行库不会影响内置 RapidOCR。
+
+切换到 PaddleOCR 后，该区块会自己显示运行库状态与「下载运行库」按钮；运行库与所选模型下载并校验完成后才生效。删除运行库不会影响内置 RapidOCR。
+
+### 模型档位
+
+两个引擎共用同一套 `PP-OCRv6` 档位，在「OCR 与语言 → 识别模型」里选择：
+
+| 档位 | 体积 | 随包 | 说明 |
+| :--- | ---: | :---: | :--- |
+| `PP-OCRv6 tiny` | 6.3 MB | ✅ | 默认档位，更快 |
+| `PP-OCRv6 small` | 28 MB | ❌ | 更准，首次使用时下载 |
+
+未下载的档位仍可选中，选中后下方会出现对应的下载入口；Rapid 侧 small 缺失时自动回落 tiny 并在提示行说明。
 
 ## 🚀 快速上手
 
@@ -142,13 +154,23 @@ libs\
 
 ### 获取运行时依赖 `libs/`（源码编译必读）
 
-`libs/` 约 537 MB（原生 DLL + OCR 模型 + 词表），**不纳入 Git 仓库**，但它是编译与打包的必需输入：`src/Ocr/SnapFind.Ocr.csproj` 通过 `EmbeddedResource` 嵌入 `libs/paddle/inference/ppocrv6_dict.txt`、`ppocrv6_tiny_dict.txt` 两份词表（以及 `src/Resources/modelpacks.json`），这两份词表缺失会导致该工程编译失败；`libs/rapid/**` 作为运行库随包复制，缺失会导致运行期 `DllNotFoundException`。
+`libs/` **不纳入 Git 仓库**，但它是编译与打包的必需输入：`src/SnapFind.Ocr/SnapFind.Ocr.csproj` 通过 `EmbeddedResource` 嵌入 `libs/paddle/inference/ppocrv6_dict.txt`、`ppocrv6_tiny_dict.txt` 两份词表（以及 `src/Resources/modelpacks.json`），这两份词表缺失会导致该工程编译失败；`libs/rapid/**` 作为运行库随包复制，缺失会导致运行期 `DllNotFoundException`。
+
+体积按你拉取的范围分三档（实测值）：
+
+| 范围 | 体积 | 何时需要 |
+| :--- | ---: | :--- |
+| **最小**：默认 `fetch-libs.ps1` | **约 38 MB** | 编译、跑基础功能和打包基础包 |
+| **+ 语系模型**：`fetch-libs.ps1 -WithScriptModels` | **约 119 MB** | 本地回归多语系识别（线上由用户按需下载） |
+| **全量**：`fetch-libs.ps1 -Full -WithScriptModels` | **约 540 MB** | 打 `-Full` 离线包（含 PaddleOCR 运行库） |
+
+> 脚本不会拉取 `.lib` / `.pdb`：运行时只用 `.dll`，打包时也会被剔除。
 
 **首次 clone 后二选一：**
 
 - **方式 A（推荐）**：运行脚本自动从官方源拉取
   ```powershell
-  # 编译 / 打基础包所需（约 62 MB）
+  # 编译 / 打基础包所需（约 38 MB）
   powershell -ExecutionPolicy Bypass -File scripts\fetch-libs.ps1
 
   # 打 -Full 离线包所需（含 Paddle 原生库 + 语系模型，约 540 MB）
@@ -163,16 +185,14 @@ libs\
 
 | 目标路径 | 官方下载地址 | 校验 |
 | :--- | :--- | :--- |
-| `libs/rapid/onnxruntime.dll`<br>`libs/rapid/onnxruntime_providers_shared.dll` | NuGet [`microsoft.ml.onnxruntime` **1.29.0**](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.29.0) → 包内 `runtimes/win-x64/native/` | — |
-| `libs/rapid/libSkiaSharp.dll` | NuGet [`skiasharp.nativeassets.win32` **3.119.1**](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Win32/3.119.1) → 包内 `runtimes/win-x64/native/` | — |
-| `libs/rapid/rapid_models/PP-OCRv6_rec_small.onnx` | [PP-OCRv6_rec_small.onnx](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx) | 21,234,383 B |
-| `libs/rapid/rapid_models/ch_PP-OCRv4_det_mobile.onnx` | [ch_PP-OCRv4_det_mobile.onnx](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv4/det/ch_PP-OCRv4_det_mobile.onnx) | 4,745,517 B |
-| `libs/rapid/rapid_models/ch_PP-OCRv4_rec_mobile.onnx` | [ch_PP-OCRv4_rec_mobile.onnx](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv4/rec/ch_PP-OCRv4_rec_mobile.onnx) | 10,857,958 B |
-| `libs/rapid/rapid_models/ch_ppocr_mobile_v2.0_cls_mobile.onnx` | [ch_ppocr_mobile_v2.0_cls_mobile.onnx](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx) | 585,532 B |
-| `libs/rapid/rapid_models/ppocr_keys.txt` | [ppocr_keys_v1.txt](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv4/rec/ch_PP-OCRv4_rec_mobile/ppocr_keys_v1.txt) | 26,249 B · SHA256 `28B2362A…DC7F7` |
-| `libs/rapid/rapid_models/ppocrv6_dict.txt` | [ppocrv6_dict.txt](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt) | 18,708 行 |
-| `libs/paddle/inference/ppocrv6_dict.txt` | 同上（同一份，两处都要） | 18,708 行 |
-| `libs/paddle/inference/ppocrv6_tiny_dict.txt` | [ppocrv6_tiny_dict.txt](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt) | 27,156 B |
+| `libs/rapid/onnxruntime.dll`<br>`libs/rapid/onnxruntime_providers_shared.dll` | NuGet [`microsoft.ml.onnxruntime` **1.32.0**](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.32.0) → 包内 `runtimes/win-x64/native/` | 20,602,168 B |
+| `libs/rapid/libSkiaSharp.dll` | NuGet [`skiasharp.nativeassets.win32` **3.119.1**](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Win32/3.119.1) → 包内 `runtimes/win-x64/native/` | 11,391,008 B |
+| `libs/rapid/rapid_models/PP-OCRv6_det_tiny.onnx` | [PP-OCRv6_det_tiny.onnx](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_tiny.onnx) | 1,829,618 B |
+| `libs/rapid/rapid_models/PP-OCRv6_rec_tiny.onnx` | [PP-OCRv6_rec_tiny.onnx](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_tiny.onnx) | 4,489,813 B |
+| `libs/rapid/rapid_models/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx` | [方向分类模型](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx) | 1,018,508 B |
+| `libs/rapid/rapid_models/ppocrv6_tiny_dict.txt` | [ppocrv6_tiny_dict.txt](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt) | 27,156 B |
+| `libs/paddle/inference/ppocrv6_dict.txt` | [ppocrv6_dict.txt](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt) | 18,708 行 |
+| `libs/paddle/inference/ppocrv6_tiny_dict.txt` | 同上 tiny 词典（同一份，两处都要） | 27,156 B |
 
 > 下方多语系模型中 `…` = `https://www.modelscope.cn/models/RapidAI/RapidOCR`。模型版本必须锁 **v3.10.0**，与 `src/Resources/modelpacks.json` 保持一致。
 
