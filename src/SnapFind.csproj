@@ -39,18 +39,21 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**" />
-    <Page Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**" />
-    <Resource Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**" />
-    <None Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**" />
+    <!-- 新增一个 src 子工程，务必同时加进这四处 Remove：否则它的 .cs / .xaml 会被
+         编进宿主（SnapFind.csproj 在 src\ 根，默认 glob 会把所有子目录吞进来）。 -->
+    <Compile Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**;SnapFind.Plugin.TestHost\**" />
+    <Page Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**;SnapFind.Plugin.TestHost\**" />
+    <Resource Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**;SnapFind.Plugin.TestHost\**" />
+    <None Remove="SnapFind.Plugins\**;SnapFind.Ocr\**;SnapFind.Ui\**;SnapFind.Plugin.Abstractions\**;SnapFind.Core\**;SnapFind.Diagnostics\**;SnapFind.Infrastructure\**;SnapFind.Platform\**;SnapFind.Ui.Primitives\**;SnapFind.Plugin.TestHost\**" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\libs\rapid\**\*" Exclude="..\libs\rapid\rapid_models\*_PP-OCRv5_rec_mobile.onnx;..\libs\rapid\rapid_models\ppocrv5_*_dict.txt;..\libs\rapid\rapid_models\ch_PP-OCRv4_rec_mobile.onnx;..\libs\rapid\rapid_models\ppocr_keys.txt" Condition="'$(IncludeScriptModels)' != 'true'">
+    <!-- 静态导入库与调试符号不需要随包：.lib 单个就 21MB，运行时只用 .dll -->
+    <None Include="..\libs\rapid\**\*" Exclude="..\libs\rapid\**\*.lib;..\libs\rapid\**\*.pdb;..\libs\rapid\rapid_models\*_PP-OCRv5_rec_mobile.onnx;..\libs\rapid\rapid_models\ppocrv5_*_dict.txt;..\libs\rapid\rapid_models\ch_PP-OCRv4_rec_mobile.onnx;..\libs\rapid\rapid_models\ppocr_keys.txt" Condition="'$(IncludeScriptModels)' != 'true'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>libs\rapid\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </None>
-    <None Include="..\libs\rapid\**\*" Condition="'$(IncludeScriptModels)' == 'true'">
+    <None Include="..\libs\rapid\**\*" Exclude="..\libs\rapid\**\*.lib;..\libs\rapid\**\*.pdb" Condition="'$(IncludeScriptModels)' == 'true'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>libs\rapid\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </None>
@@ -60,5 +63,18 @@
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\app.png" />
   </ItemGroup>
+
+  <!-- NuGet 会带出 onnxruntime 的静态导入库（.lib）和符号，运行时完全用不到，
+       打进便携包只会白占 20+ MB。 -->
+  <Target Name="TrimUnusedNativeLibs" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.lib' or '%(Extension)' == '.pdb'" />
+      <!-- 原生库只需要 libs\rapid 下那一份（OcrHelper 通过 SetDllDirectory 加载）；
+           根目录那份是 NuGet 资产副本，打进包等于体积翻倍。 -->
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(RelativePath)' == 'onnxruntime.dll' or '%(RelativePath)' == 'onnxruntime_providers_shared.dll' or '%(RelativePath)' == 'libSkiaSharp.dll'" />
+      <!-- 运行期缓存/日志不进包 -->
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(RelativePath)').StartsWith('cache\')) or $([System.String]::Copy('%(RelativePath)').StartsWith('cache/'))" />
+    </ItemGroup>
+  </Target>
 
 </Project>

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    插件的测试宿主（PTH）：让插件作者（或 AI）在 `dotnet test` 里把真实插件
+    加载起来、驱动起来、渲染出来，并用几何断言代替"人眼看一眼"。
+
+    为什么不放进 tests/：它要被仓库外的插件工程引用，必须有稳定的程序集名与
+    公开 API。仓库内的插件测试项目直接 ProjectReference 本工程即可。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>SnapFind.Plugin.Testing</RootNamespace>
+    <AssemblyName>SnapFind.Plugin.TestHost</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 需要宿主真实的主题资源（Icons.xaml / SettingsResources.xaml）与 App.ApplyTheme()，
+         否则渲染出来的控件全是透明/黑色，几何断言没有意义。 -->
+    <ProjectReference Include="..\SnapFind.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 只要断言库（XunitException），不要 test SDK：本工程是被测试项目引用的库。 -->
+    <PackageReference Include="xunit.assert" Version="2.6.2" />
+  </ItemGroup>
+
+</Project>
