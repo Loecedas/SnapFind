@@ -1516,9 +1516,12 @@ namespace SnapFind
                      string.Equals(r.Gesture, gesture, StringComparison.OrdinalIgnoreCase)))
                     || binding?.IsRegistered == true;
 
-                // 主热键（open-translator）由宿主中央槽位托管，注册状态以 RuntimeStatus 为准；
-                // 第二条（划词翻译等）走插件自己注册的槽位，沿用上面 ①/② 的判断。
-                if (isTranslation && isPrimaryHotkey)
+                // 主热键（open-translator）历史上由宿主中央槽位托管，所以要以 RuntimeStatus 兼底；
+                // 但新版本插件会自己通过 RegisterHotkeyEx 注册并如实回报 IsRegistered，
+                // 这时必须采信插件自己的结果——否则插件明明注册成功（如 Alt+R），
+                // 却因为宿主那个 legacy 槽位是空的而被判成「未注册」，
+                // 卡片与导入提示就会退到第二条热键上（“已就绪，快捷键 Alt+G”就是这么来的）。
+                if (isTranslation && isPrimaryHotkey && binding?.IsRegistered != true)
                 {
                     isRegistered = RuntimeStatus.TranslationHotkeyRegistered;
                 }

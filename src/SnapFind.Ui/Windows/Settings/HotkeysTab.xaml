@@ -1,12 +1,10 @@
-<UserControl x:Class="SnapFind.HotkeysTab"
+﻿<UserControl x:Class="SnapFind.HotkeysTab"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:SnapFind;assembly=SnapFind.Infrastructure"
         xmlns:primitives="clr-namespace:SnapFind;assembly=SnapFind.Ui.Primitives">
     <UserControl.Resources>
-        <!-- 响应式文本：设置页里的说明文字一律"放得下就一行、放不下就换行"，
-             不再被容器硬裁掉。这是网页里默认的行为，WPF 的 TextBlock 默认是 NoWrap。 -->
-        <Style TargetType="TextBlock">
+        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
     </UserControl.Resources>

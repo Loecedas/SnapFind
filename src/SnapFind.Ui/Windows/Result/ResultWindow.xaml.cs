@@ -116,6 +116,7 @@ namespace SnapFind
             {
                 IsTransPanelVisible = false;
                 RestoreRow1Height();
+                ResetPanelSpaceSharing();
                 _panelExtraHeight = 0;
                 if (_lockedWindowHeight.HasValue)
                 {
@@ -126,9 +127,14 @@ namespace SnapFind
         }
 
         /// <summary>
-        /// 展开译文区后把窗口**加高**到刚好容纳面板：识别文本框的行高已经被 LockRow1Height 固定，
-        /// 加出来的高度全部给面板，所以文本框不会变高。面板自身仍限高 190，超长内容在面板内滚动。
-        /// 必须等一次布局后才知道面板真实高度，因此延到 Loaded 优先级再设置。
+        /// 展开译文区后的空间分配：
+        ///
+        ///   ① 都放得下（识别框原高 + 面板想要的高度 ≤ 可用高度）：识别框不动，窗口按需长高；
+        ///   ② 放不下（长识别文本）：窗口长到上限，然后**按比例分配**——识别框保底 35%、最多 60%，
+        ///      剩下的给译文区，两边各自滚动。
+        ///
+        /// 之前的写法在情形② 把识别框直接改成 <c>*</c>，结果 Auto 行的面板把空间吃干，
+        /// 识别框被压到只剩两行（用户看到的就是“输入区域高度很低”）。
         /// </summary>
         private void GrowWindowForPanel()
         {
@@ -138,16 +144,47 @@ namespace SnapFind
 
                 RootGrid.UpdateLayout();
 
-                double panelHeight = OcrTransPanelScroll.ActualHeight;
-                if (panelHeight <= 0) panelHeight = OcrTransPanelScroll.DesiredSize.Height;
-                if (panelHeight <= 0) panelHeight = 190;
+                double row1Natural = _row1LockedHeight ?? _naturalRow1Height ?? 0;
+                if (row1Natural <= 0) row1Natural = RootGrid.RowDefinitions[1].ActualHeight;
 
-                // 上下 Margin(6 + 0) 与底栏之间留 4px 呼吸位
-                double extra = panelHeight + 16;
-                _panelExtraHeight = extra;
-                double target = Math.Clamp(_lockedWindowHeight.Value + extra, MinWindowHeight, _maxWindowHeight);
-                Height = Math.Round(target);
+                // 窗口高度里不归 Row1/Row2 的部分：标题栏 + 底栏 + 边距
+                double chrome = Math.Max(0, _lockedWindowHeight.Value - row1Natural);
+                double available = Math.Max(MinWindowHeight, _maxWindowHeight - chrome);
+
+                // 先放开上限量一次“面板到底想要多高”
+                OcrTransPanelScroll.MaxHeight = double.PositiveInfinity;
+                RootGrid.UpdateLayout();
+                double panelWant = OcrTransPanelScroll.DesiredSize.Height;
+                if (panelWant <= 0) panelWant = 190;
+
+                if (row1Natural + panelWant <= available)
+                {
+                    // ① 都放得下
+                    OcrTransPanelScroll.MaxHeight = double.PositiveInfinity;
+                    _panelExtraHeight = panelWant + 16;
+                    double fit = chrome + row1Natural + _panelExtraHeight;
+                    Height = Math.Round(Math.Clamp(fit, MinWindowHeight, _maxWindowHeight));
+                    return;
+                }
+
+                // ② 放不下：按比例分，两边都能滚
+                // 面板行自带上下 Margin 16，预算里要先扣掉，否则总高会超出窗口上限。
+                const double panelRowMargin = 16;
+                double ocrShare = Math.Clamp(row1Natural, available * 0.35, available * 0.60);
+                double panelShare = Math.Max(120, available - ocrShare - panelRowMargin);
+
+                RootGrid.RowDefinitions[1].Height = new GridLength(ocrShare, GridUnitType.Pixel);
+                OcrTransPanelScroll.MaxHeight = panelShare;
+
+                _panelExtraHeight = panelShare + panelRowMargin;
+                Height = Math.Round(_maxWindowHeight);
             }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        /// <summary>收起面板时把识别框恢复成自适应，并清掉面板的高度上限。</summary>
+        private void ResetPanelSpaceSharing()
+        {
+            OcrTransPanelScroll.MaxHeight = double.PositiveInfinity;
         }
 
 

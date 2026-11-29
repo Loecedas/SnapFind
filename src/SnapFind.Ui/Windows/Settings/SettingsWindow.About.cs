@@ -193,8 +193,8 @@ namespace SnapFind
                     {
                         Height = 1,
                         Background = borderColor,
-                        Margin = new Thickness(0, 10, 0, 10),
-                        Opacity = 0.6
+                        Margin = new Thickness(0, 14, 0, 14),
+                        Opacity = 0.7
                     };
                     target.Children.Add(divider);
                     continue;
@@ -223,10 +223,10 @@ namespace SnapFind
                     };
                     Thickness margin = level switch
                     {
-                        1 => new Thickness(0, 10, 0, 4),
-                        2 => new Thickness(0, 8, 0, 4),
-                        3 => new Thickness(0, 6, 0, 3),
-                        _ => new Thickness(0, 4, 0, 2)
+                        1 => new Thickness(0, 16, 0, 6),
+                        2 => new Thickness(0, 16, 0, 6),
+                        3 => new Thickness(0, 12, 0, 4),
+                        _ => new Thickness(0, 8, 0, 3)
                     };
 
                     var tb = new TextBlock
@@ -235,11 +235,39 @@ namespace SnapFind
                         FontSize = fontSize,
                         FontWeight = FontWeights.Bold,
                         Foreground = textColor,
-                        Margin = margin,
-                        TextWrapping = TextWrapping.Wrap
+                        TextWrapping = TextWrapping.Wrap,
+                        VerticalAlignment = VerticalAlignment.Center
                     };
                     AppendInlineMarkdown(tb.Inlines, titleText, codeBgColor, codeFgColor, isDark);
-                    target.Children.Add(tb);
+
+                    // 分组标题带 3px 竖线：只靠字号差，滚动时难以区分标题与正文
+                    if (level <= 3)
+                    {
+                        var accent = (System.Windows.Media.Brush?)System.Windows.Application.Current.TryFindResource("BrandBlue")
+                                     ?? subTextColor;
+                        var bar = new Border
+                        {
+                            Width = 3,
+                            CornerRadius = new CornerRadius(1.5),
+                            Background = accent,
+                            Margin = new Thickness(0, 1, 9, 1),
+                            VerticalAlignment = VerticalAlignment.Stretch
+                        };
+
+                        var head = new System.Windows.Controls.Grid { Margin = margin };
+                        head.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = GridLength.Auto });
+                        head.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                        System.Windows.Controls.Grid.SetColumn(bar, 0);
+                        head.Children.Add(bar);
+                        System.Windows.Controls.Grid.SetColumn(tb, 1);
+                        head.Children.Add(tb);
+                        target.Children.Add(head);
+                    }
+                    else
+                    {
+                        tb.Margin = margin;
+                        target.Children.Add(tb);
+                    }
                     continue;
                 }
 
@@ -270,8 +298,10 @@ namespace SnapFind
                     var contentTb = new TextBlock
                     {
                         FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji, Segoe UI Variable Text, Microsoft YaHei UI, sans-serif"),
-                        FontSize = 12,
+                        FontSize = 12.5,
                         Foreground = textColor,
+                        LineHeight = 20,
+                        LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
                         TextWrapping = TextWrapping.Wrap
                     };
                     AppendInlineMarkdown(contentTb.Inlines, itemText, codeBgColor, codeFgColor, isDark);
@@ -285,9 +315,11 @@ namespace SnapFind
                 var paraTb = new TextBlock
                 {
                     FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji, Segoe UI Variable Text, Microsoft YaHei UI, sans-serif"),
-                    FontSize = 12,
+                    FontSize = 12.5,
                     Foreground = textColor,
-                    Margin = new Thickness(0, inList ? 2 : 3, 0, 3),
+                    LineHeight = 20,
+                    LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                    Margin = new Thickness(0, inList ? 3 : 4, 0, 4),
                     TextWrapping = TextWrapping.Wrap
                 };
                 AppendInlineMarkdown(paraTb.Inlines, trimmed, codeBgColor, codeFgColor, isDark);
@@ -432,34 +464,6 @@ namespace SnapFind
         private async Task<GitHubRelease?> GetLatestReleaseFromAllSourcesAsync()
         {
             return await FetchReleaseFromGitHubAsync();
-        }
-
-        private async void FetchLatestReleaseAsync()
-        {
-            RenderChangelog(ChangelogPanel, Localization.IsEnglish ? "Fetching latest release notes…" : "正在获取最新的更新日志…");
-            NotificationTitleText.Text = Localization.IsEnglish ? "Fetching latest version information…" : "正在获取最新版本信息…";
-
-            try
-            {
-                var release = await GetLatestReleaseFromAllSourcesAsync();
-                if (release != null)
-                {
-                    _releaseInfo = release;
-                    _ = LastReleaseCache.SaveAsync(release);
-                    try { DiagLog.Info("Update", $"Latest release {release.TagName} fetched in {release.DurationMs} ms from {release.Source}"); } catch { }
-                    DisplayReleaseInfo(_releaseInfo);
-                }
-                else
-                {
-                    try { DiagLog.Warn("Update", "All release sources failed, showing offline log"); } catch { }
-                    DisplayOfflineLog();
-                }
-            }
-            catch (Exception ex)
-            {
-                try { DiagLog.Error("Update", "Release check crashed", ex); } catch { }
-                DisplayOfflineLog();
-            }
         }
 
         private void DisplayReleaseInfo(GitHubRelease release)
