@@ -9,7 +9,29 @@ namespace SnapFind
         public string HotkeyModifiers { get; set; } = "Control,Alt"; // Comma-separated modifiers
         public string HotkeyKey { get; set; } = "S";                // Main key
         public bool StartWithWindows { get; set; } = false;
-        public string OcrModel { get; set; } = "PP-OCRv6_small";
+
+        /// <summary>
+        /// 引擎当前实际使用的模型档位（运行时唯一读这个字段）。
+        /// 由 UI 在保存时从 <see cref="RapidModel"/> / <see cref="PaddleModel"/> 同步过来，
+        /// 因此引擎层代码不需要知道“每个引擎各记一个档位”这回事。
+        /// </summary>
+        public string OcrModel { get; set; } = "PP-OCRv6_tiny";
+
+        /// <summary>RapidOCR 记住的档位（设置页切换引擎时互不影响）。空 = 未迁移，取 OcrModel。</summary>
+        public string RapidModel { get; set; } = "";
+
+        /// <summary>PaddleOCR 记住的档位（设置页切换引擎时互不影响）。空 = 未迁移，取 OcrModel。</summary>
+        public string PaddleModel { get; set; } = "";
+
+    /// <summary>
+    /// 把 OCR 推理放到子进程：主进程只留 WPF 基线（约 45–58 MB），
+    /// 推理峰值（引擎 + 激活张量 + 位图副本）转移到独立进程。
+    /// 子进程失败时自动回落进程内，不影响截图。
+    ///
+    /// 默认关闭：实测子进程本身（WPF 子进程 + 引擎）峰值 240 MB 级，
+    /// 主进程数字是小了，但整机内存反而是变大的。需要“主进程看起来必须小”时再打开。
+    /// </summary>
+    public bool OcrWorkerEnabled { get; set; } = false;
         public string OcrEngine { get; set; } = "RapidOCR";
 
         /// <summary>
