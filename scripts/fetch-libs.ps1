@@ -1,4 +1,4 @@
-﻿# SnapFind 运行时依赖（libs/）拉取脚本
+# SnapFind 运行时依赖（libs/）拉取脚本
 #
 # libs/ 约 537 MB，不入库，从官方源拉取：NuGet.org（原生库）+ ModelScope（RapidOCR 模型）。
 # 版本与下载地址的后备说明见 README「获取运行时依赖 libs/」。
@@ -52,6 +52,8 @@ function Expand-Selection([string]$archive, [string]$prefix, [string]$destRoot, 
             if ($name.EndsWith('/')) { continue }
             $rel = $name.Substring($prefix.Length)
             if ($onlyNames.Count -gt 0 -and ($onlyNames -notcontains $rel)) { continue }
+            # 跳过 import library（.lib）与符号（.pdb）：运行时只用 .dll，打包时 SnapFind.csproj 也会剔除
+            if ($rel -match '\.(lib|pdb)$') { continue }
             $target = Join-Path $destRoot $rel.Replace('/', '\')
             $tdir = Split-Path $target -Parent
             if (-not (Test-Path $tdir)) { New-Item -ItemType Directory -Path $tdir -Force | Out-Null }
@@ -86,7 +88,7 @@ Say "模式: $(if ($Full) { '完整（含 Paddle 原生库）' } else { '基础�
 # 1. ONNX Runtime + SkiaSharp 原生库
 # ─────────────────────────────────────────────
 Write-Host "`n[1/4] ONNX Runtime & SkiaSharp" -ForegroundColor Yellow
-$ort = Get-NuGet "microsoft.ml.onnxruntime" "1.29.0"
+$ort = Get-NuGet "microsoft.ml.onnxruntime" "1.32.0"
 Expand-Selection $ort "runtimes/win-x64/native/" $rapid
 $skia = Get-NuGet "skiasharp.nativeassets.win32" "3.119.1"
 Expand-Selection $skia "runtimes/win-x64/native/" $rapid
@@ -96,12 +98,10 @@ Expand-Selection $skia "runtimes/win-x64/native/" $rapid
 # ─────────────────────────────────────────────
 Write-Host "`n[2/4] RapidOCR 默认模型与词表" -ForegroundColor Yellow
 $mainModels = @(
-    @{ u = "onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx";                           f = "PP-OCRv6_rec_small.onnx";          size = 21234383 },
-    @{ u = "onnx/PP-OCRv4/det/ch_PP-OCRv4_det_mobile.onnx";                      f = "ch_PP-OCRv4_det_mobile.onnx";      size = 4745517 },
-    @{ u = "onnx/PP-OCRv4/rec/ch_PP-OCRv4_rec_mobile.onnx";                      f = "ch_PP-OCRv4_rec_mobile.onnx";      size = 10857958 },
-    @{ u = "onnx/PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx";             f = "ch_ppocr_mobile_v2.0_cls_mobile.onnx"; size = 585532 },
-    @{ u = "paddle/PP-OCRv4/rec/ch_PP-OCRv4_rec_mobile/ppocr_keys_v1.txt";       f = "ppocr_keys.txt";                    size = 26249 },
-    @{ u = "paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt";            f = "ppocrv6_dict.txt";                  size = 0 }
+    @{ u = "onnx/PP-OCRv6/det/PP-OCRv6_det_tiny.onnx";                        f = "PP-OCRv6_det_tiny.onnx";                     size = 1829618 },
+    @{ u = "onnx/PP-OCRv6/rec/PP-OCRv6_rec_tiny.onnx";                        f = "PP-OCRv6_rec_tiny.onnx";                     size = 4489813 },
+    @{ u = "onnx/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx"; f = "ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx"; size = 1018508 },
+    @{ u = "paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt";      f = "ppocrv6_tiny_dict.txt";                      size = 27156 }
 )
 foreach ($m in $mainModels) {
     $target = Join-Path $rapidModels $m.f
@@ -114,7 +114,7 @@ foreach ($m in $mainModels) {
 # 可选的 7 个语系模型（运行时也可由设置页按需下载）
 if ($WithScriptModels) {
     Write-Host "`n[2b]  语系模型（可选）" -ForegroundColor Yellow
-    foreach ($lang in @('arabic', 'cyrillic', 'devanagari', 'el', 'korean', 'latin', 'th')) {
+    foreach ($lang in @('arabic', 'cyrillic', 'devanagari', 'el', 'korean', 'latin', 'th', 'eslav', 'ta', 'te')) {
         Get-Model "onnx/PP-OCRv5/rec/${lang}_PP-OCRv5_rec_mobile.onnx" `
                   (Join-Path $rapidModels "${lang}_PP-OCRv5_rec_mobile.onnx")
         Get-Model "paddle/PP-OCRv5/rec/${lang}_PP-OCRv5_rec_mobile/ppocrv5_${lang}_dict.txt" `
@@ -128,14 +128,13 @@ if ($WithScriptModels) {
 Write-Host "`n[3/4] PaddleOCR 词表（编译必需）" -ForegroundColor Yellow
 Get-Model "paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt" (Join-Path $paddleInference "ppocrv6_dict.txt")
 Get-Model "paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt" (Join-Path $paddleInference "ppocrv6_tiny_dict.txt")
-Get-Model "paddle/PP-OCRv4/rec/ch_PP-OCRv4_rec_mobile/ppocr_keys_v1.txt" (Join-Path $paddleInference "ppocr_keys.txt")
 
 # ─────────────────────────────────────────────
 # 4. Paddle 运行库（仅 -Full）
 # ─────────────────────────────────────────────
 if ($Full) {
     Write-Host "`n[4/4] Paddle 运行库（约 310 MB）" -ForegroundColor Yellow
-    $prt = Get-NuGet "paddle.runtime.win_x64" "3.3.0.1"
+    $prt = Get-NuGet "paddle.runtime.win_x64" "3.4.0"
     Expand-Selection $prt "build/win_x64/" $paddle
 
     $pocr = Get-NuGet "paddleocrsharp" "6.2.0"
@@ -165,8 +164,9 @@ if ($Full) {
 $required = @(
     "libs\rapid\onnxruntime.dll",
     "libs\rapid\libSkiaSharp.dll",
-    "libs\rapid\rapid_models\PP-OCRv6_rec_small.onnx",
-    "libs\rapid\rapid_models\ppocr_keys.txt",
+    "libs\rapid\rapid_models\PP-OCRv6_det_tiny.onnx",
+    "libs\rapid\rapid_models\PP-OCRv6_rec_tiny.onnx",
+    "libs\rapid\rapid_models\ppocrv6_tiny_dict.txt",
     "libs\paddle\inference\ppocrv6_dict.txt",
     "libs\paddle\inference\ppocrv6_tiny_dict.txt"
 )
