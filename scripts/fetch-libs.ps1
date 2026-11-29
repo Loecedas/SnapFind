@@ -13,6 +13,7 @@ param(
     [switch]$Full,
     [switch]$WithScriptModels,
     [switch]$Force,
+    [switch]$VerifyOnly,
     [string]$ModelRevision = "v3.10.0"
 )
 
@@ -27,6 +28,34 @@ $rapidModels = Join-Path $rapid "rapid_models"
 $paddle = Join-Path $libs "paddle"
 $paddleInference = Join-Path $paddle "inference"
 $temp = Join-Path ([IO.Path]::GetTempPath()) "snapfind-libs"
+
+# 运行时必需文件：下载后的完整性校验与打包前校验共用同一份清单
+$required = @(
+    "libs\rapid\onnxruntime.dll",
+    "libs\rapid\onnxruntime_providers_shared.dll",
+    "libs\rapid\libSkiaSharp.dll",
+    "libs\rapid\rapid_models\PP-OCRv6_det_tiny.onnx",
+    "libs\rapid\rapid_models\PP-OCRv6_rec_tiny.onnx",
+    "libs\rapid\rapid_models\ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
+    "libs\rapid\rapid_models\ppocrv6_tiny_dict.txt",
+    "libs\paddle\inference\ppocrv6_dict.txt",
+    "libs\paddle\inference\ppocrv6_tiny_dict.txt"
+)
+
+# -VerifyOnly：只校验现有 libs/ 是否完整，不下载任何东西。
+# 打包链路用它兜住"缓存恢复了一份残缺 libs"的情况（见 #27）。
+if ($VerifyOnly) {
+    Write-Host "`n=== 校验 libs/ 完整性（不下载）===" -ForegroundColor Cyan
+    $missing = @($required | Where-Object { -not (Test-Path (Join-Path $root $_)) })
+    if ($missing.Count -gt 0) {
+        Write-Host "缺少以下必需文件：" -ForegroundColor Red
+        $missing | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+        exit 1
+    }
+    $sizeMb = [math]::Round(((Get-ChildItem $libs -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
+    Write-Host "libs/ 完整性校验通过（$sizeMb MB）" -ForegroundColor Green
+    exit 0
+}
 
 $NUGET = "https://api.nuget.org/v3-flatcontainer"
 $MS = "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/$ModelRevision"
@@ -161,15 +190,6 @@ if ($Full) {
 # ─────────────────────────────────────────────
 # 汇总
 # ─────────────────────────────────────────────
-$required = @(
-    "libs\rapid\onnxruntime.dll",
-    "libs\rapid\libSkiaSharp.dll",
-    "libs\rapid\rapid_models\PP-OCRv6_det_tiny.onnx",
-    "libs\rapid\rapid_models\PP-OCRv6_rec_tiny.onnx",
-    "libs\rapid\rapid_models\ppocrv6_tiny_dict.txt",
-    "libs\paddle\inference\ppocrv6_dict.txt",
-    "libs\paddle\inference\ppocrv6_tiny_dict.txt"
-)
 $missing = @()
 foreach ($r in $required) { if (-not (Test-Path (Join-Path $root $r))) { $missing += $r } }
 

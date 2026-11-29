@@ -88,6 +88,18 @@ if (-not (Test-Path $publishExe)) { throw "SnapFind.exe was not produced." }
 if (-not (Test-Path $rapidDir)) { throw "libs\rapid was not produced." }
 if (Test-Path "$buildDir\libs\paddle") { throw "Base package must not contain libs\paddle." }
 
+# libs/ 是外部拉取的产物，残缺时不能继续打包（见 #27）
+foreach ($requiredFile in @("libs\rapid\onnxruntime.dll",
+                            "libs\rapid\onnxruntime_providers_shared.dll",
+                            "libs\rapid\libSkiaSharp.dll")) {
+    if (-not (Test-Path (Join-Path $buildDir $requiredFile))) {
+        throw "打包目录缺少 $requiredFile，请先运行 scripts\fetch-libs.ps1。"
+    }
+}
+if (-not (Test-Path "$buildDir\libs\rapid\rapid_models")) {
+    throw "打包目录缺少 libs\rapid\rapid_models。"
+}
+
 if (-not $NoZip) {
     $zipDest = "$portablesDir\SnapFindPortable_v$nextVersion$suffix.zip"
     Compress-Archive -Path "$buildDir\SnapFind.exe", "$buildDir\libs" -DestinationPath $zipDest -CompressionLevel Optimal -Force
@@ -105,6 +117,16 @@ if (-not $NoZip) {
         })
         if ($invalid.Count -gt 0) {
             throw "Portable ZIP contains unexpected files: $($invalid.FullName -join ', ')"
+        }
+
+        # 反向校验：必需的运行库必须真的在 ZIP 里（见 #27）
+        $entryNames = @($archive.Entries | ForEach-Object { $_.FullName })
+        foreach ($requiredEntry in @("libs/rapid/onnxruntime.dll",
+                                     "libs/rapid/onnxruntime_providers_shared.dll",
+                                     "libs/rapid/libSkiaSharp.dll")) {
+            if ($entryNames -notcontains $requiredEntry) {
+                throw "Portable ZIP 缺少 $requiredEntry（见 #27）。"
+            }
         }
     } finally {
         $archive.Dispose()
