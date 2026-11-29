@@ -1,6 +1,6 @@
 ---
 name: Bug Report 🐛
-about: 报告一个 Bug 帮助我们改进
+description: 报告一个 Bug 帮助我们改进
 title: "[Bug] "
 labels: bug
 assignees: Loecedas
