@@ -361,6 +361,7 @@ namespace SnapFind
 
             // 窗口进场：只淡入、不缩放。大尺寸窗口缩放会让整页文字逐帧重绘，观感反而变差。
             Motion.AnimateWindowIn(this, fromScale: 1.0);
+            Motion.EnableAnimatedClose(this);
         }
 
         private static string NormalizeTab(string? tabName) => tabName switch

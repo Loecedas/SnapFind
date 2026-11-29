@@ -94,13 +94,16 @@ public static class Motion
     // ─────────────────────────────────────────────────────────────────────
 
     /// <summary>滚轮滚动动画时长（只作用于滚动，不影响页面切换/展开等 BaseMs 动画）。</summary>
-    private const int ScrollMs = 150;
+    private const int ScrollMs = 220;
+
+    /// <summary>每行滚轮对应的像素位移（系统只给“行数”，像素换算由应用决定）。</summary>
+    private const double PixelsPerWheelLine = 40.0;
 
     /// <summary>每格滚轮对应的像素位移（与系统“每次滚动行数”一致）。</summary>
     private static double WheelStep(ScrollViewer sv)
     {
         int lines = SystemParameters.WheelScrollLines;
-        if (lines > 0) return lines * 48.0;
+        if (lines > 0) return lines * PixelsPerWheelLine;
         // lines < 0 表示“整页滚动”
         return Math.Max(80.0, sv.ViewportHeight * 0.9);
     }
@@ -574,6 +577,42 @@ public static class Motion
 
         if (window.IsLoaded) Play(null, new RoutedEventArgs());
         else window.Loaded += Play;
+    }
+
+    private static readonly DependencyProperty AnimatedCloseEnabledProperty = DependencyProperty.RegisterAttached(
+        "AnimatedCloseEnabled", typeof(bool), typeof(Motion), new PropertyMetadata(false));
+
+    /// <summary>
+    /// 为自定义边框窗口（WindowStyle=None）补上关闭动画：首次 Close() 先淡出内容，
+    /// 动画结束后再真正关闭。系统"减少动画"或应用退出时直接放行。
+    /// </summary>
+    public static void EnableAnimatedClose(Window? window, int durationMs = ExitMs)
+    {
+        if (window == null) return;
+        // 幂等：重复调用只挂一次
+        if (window.GetValue(AnimatedCloseEnabledProperty) is true) return;
+        window.SetValue(AnimatedCloseEnabledProperty, true);
+
+        const int idle = 0, animating = 1, allowed = 2;
+        int state = idle;
+
+        window.Closing += (_, e) =>
+        {
+            if (state == allowed) return;              // 动画结束后的第二次 Close()
+            if (state == animating) { e.Cancel = true; return; }  // 动画期间重复关闭直接忽略
+            if (e.Cancel) return;                      // 其它处理器已取消
+            if (_reduceMotion || !window.IsVisible) return;
+            if (Application.Current is { } app && app.Dispatcher.HasShutdownStarted) return;
+            if (window.Content is not FrameworkElement host) return;
+
+            e.Cancel = true;
+            state = animating;
+            FadeOut(host, () =>
+            {
+                state = allowed;
+                window.Close();
+            }, durationMs);
+        };
     }
 
     /// <summary>

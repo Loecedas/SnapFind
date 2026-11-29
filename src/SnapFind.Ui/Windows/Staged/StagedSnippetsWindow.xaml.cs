@@ -59,6 +59,7 @@ namespace SnapFind
 
             // 窗口进场：内容层淡入 + 0.98→1
             Motion.AnimateWindowIn(this);
+            Motion.EnableAnimatedClose(this);
         }
 
         private ImageSource? BitmapToImageSource(Bitmap? bitmap)

@@ -1211,7 +1211,7 @@ namespace SnapFind
                 if (win is SettingsWindow active)
                 {
                     active.SetReleaseInfo(release);
-                    active.SelectTab("updates");
+                    active.SelectTab("about");
                     active.Activate();
                     return;
                 }

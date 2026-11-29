@@ -57,7 +57,7 @@ namespace SnapFind
                     if (Version.TryParse(cleanTag, out Version? latestVer) && latestVer > currentVer)
                     {
                         SetReleaseInfo(release);
-                        SelectTab("updates");
+                        SelectTab("about");
                         return;
                     }
                     else
@@ -327,61 +327,46 @@ namespace SnapFind
             }
         }
 
+        private const string RepoIssuesUrl = "https://github.com/Loecedas/SnapFind/issues/";
+
+        // 行内语法：**粗体**、`代码`、[文字](链接)、#123（GitHub issue 引用）
+        private static readonly Regex InlineTokenRegex = new Regex(
+            @"(?<bold>\*\*(?<boldText>.+?)\*\*)"
+            + @"|(?<code>`(?<codeText>[^`]+)`)"
+            + @"|(?<link>\[(?<linkText>[^\]]+)\]\((?<linkUrl>[^)\s]+)\))"
+            + @"|(?<issue>(?<![\w/#])#(?<issueNum>\d+))",
+            RegexOptions.Compiled);
+
         private static void AppendInlineMarkdown(InlineCollection inlines, string text, System.Windows.Media.Brush codeBg, System.Windows.Media.Brush codeFg, bool isDark)
         {
             if (string.IsNullOrEmpty(text)) return;
 
-            var regex = new Regex(@"(\*\*(.+?)\*\*|`([^`]+)`)");
             int lastIndex = 0;
-
-            foreach (Match match in regex.Matches(text))
+            foreach (Match match in InlineTokenRegex.Matches(text))
             {
                 if (match.Index > lastIndex)
                 {
-                    string normalText = text.Substring(lastIndex, match.Index - lastIndex);
-                    inlines.Add(new Run(normalText));
+                    inlines.Add(new Run(text.Substring(lastIndex, match.Index - lastIndex)));
                 }
 
-                string value = match.Value;
-                if (value.StartsWith("**") && value.EndsWith("**") && value.Length >= 4)
+                if (match.Groups["bold"].Success)
                 {
-                    string boldContent = value.Substring(2, value.Length - 4);
                     var boldRun = new Bold();
-                    if (boldContent.Contains('`'))
-                    {
-                        AppendInlineMarkdown(boldRun.Inlines, boldContent, codeBg, codeFg, isDark);
-                    }
-                    else
-                    {
-                        boldRun.Inlines.Add(new Run(boldContent));
-                    }
+                    AppendInlineMarkdown(boldRun.Inlines, match.Groups["boldText"].Value, codeBg, codeFg, isDark);
                     inlines.Add(boldRun);
                 }
-                else if (value.StartsWith("`") && value.EndsWith("`") && value.Length >= 2)
+                else if (match.Groups["code"].Success)
                 {
-                    string codeContent = value.Substring(1, value.Length - 2);
-
-                    var border = new Border
-                    {
-                        Background = codeBg,
-                        CornerRadius = new CornerRadius(3),
-                        Padding = new Thickness(5, 1, 5, 2),
-                        Margin = new Thickness(2, 0, 2, 0),
-                        Child = new TextBlock
-                        {
-                            Text = codeContent,
-                            FontFamily = new System.Windows.Media.FontFamily("Cascadia Code, Consolas, Courier New, monospace"),
-                            FontSize = 11,
-                            Foreground = codeFg,
-                            LineHeight = double.NaN
-                        }
-                    };
-
-                    var container = new InlineUIContainer(border)
-                    {
-                        BaselineAlignment = BaselineAlignment.Center
-                    };
-                    inlines.Add(container);
+                    inlines.Add(BuildInlineCode(match.Groups["codeText"].Value, codeBg, codeFg));
+                }
+                else if (match.Groups["link"].Success)
+                {
+                    inlines.Add(BuildHyperlink(match.Groups["linkText"].Value, match.Groups["linkUrl"].Value));
+                }
+                else if (match.Groups["issue"].Success)
+                {
+                    string issueNumber = match.Groups["issueNum"].Value;
+                    inlines.Add(BuildHyperlink("#" + issueNumber, RepoIssuesUrl + issueNumber));
                 }
 
                 lastIndex = match.Index + match.Length;
@@ -391,6 +376,53 @@ namespace SnapFind
             {
                 inlines.Add(new Run(text.Substring(lastIndex)));
             }
+        }
+
+        private static InlineUIContainer BuildInlineCode(string code, System.Windows.Media.Brush codeBg, System.Windows.Media.Brush codeFg)
+        {
+            var border = new Border
+            {
+                Background = codeBg,
+                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(5, 1, 5, 2),
+                Margin = new Thickness(2, 0, 2, 0),
+                // InlineUIContainer 按基线对齐，整体下移 2px 才和正文视觉居中。
+                RenderTransform = new System.Windows.Media.TranslateTransform(0, 2),
+                Child = new TextBlock
+                {
+                    Text = code,
+                    FontFamily = new System.Windows.Media.FontFamily("Cascadia Code, Consolas, Courier New, monospace"),
+                    FontSize = 11,
+                    Foreground = codeFg,
+                    LineHeight = double.NaN
+                }
+            };
+
+            return new InlineUIContainer(border)
+            {
+                BaselineAlignment = BaselineAlignment.Center
+            };
+        }
+
+        private static Hyperlink BuildHyperlink(string text, string url)
+        {
+            Uri? uri = Uri.TryCreate(url, UriKind.Absolute, out Uri? parsed) ? parsed : null;
+            var link = new Hyperlink(new Run(text))
+            {
+                NavigateUri = uri,
+                ToolTip = url,
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            link.RequestNavigate += (_, e) =>
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+                }
+                catch { }
+                e.Handled = true;
+            };
+            return link;
         }
 
         private async Task<GitHubRelease?> FetchReleaseFromGitHubAsync()
