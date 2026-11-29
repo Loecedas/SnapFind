@@ -4,7 +4,7 @@
 
 | 脚本 | 作用 | 是否需要手动执行 |
 |---|---|---|
-| `fetch-libs.ps1` | 把 OCR 运行库与模型拉取到 `libs/`（不入库，约 537 MB） | 首次编译前 / `build.ps1` 会自动调用 |
+| `fetch-libs.ps1` | 把 OCR 运行库与模型拉取到 `libs/`（不入库）：默认约 38 MB；`-WithScriptModels` 约 119 MB；`-Full -WithScriptModels` 约 540 MB（含 Paddle 运行库）。不会拉 `.lib` / `.pdb` | 首次编译前 / `build.ps1` 会自动调用 |
 | `build.ps1` | 发布打包：`dotnet publish` → 便携 ZIP → Inno Setup 安装包 → `SHA256SUMS.txt` | 本地出包时 |
 
 > `libs/` 不入库；`releases/` 是产物目录（也已忽略）。

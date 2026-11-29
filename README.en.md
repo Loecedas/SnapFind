@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 # SnapFind
 
@@ -56,7 +56,7 @@ Seamlessly capture screenshots across different applications and windows. Select
 ## ✨ Core Features
 
 - 🔒 **100% Offline Local Inference**: Built-in RapidOCR supports Chinese, English, Japanese, Korean, Russian, Arabic, Devanagari, Thai, Greek, and Latin-script text. PaddleOCR remains available as an optional on-demand engine for local inference.
-- ⚡ **Smart Idle Memory Reclamation**: Automatically disposes of the inference engine and invokes Windows `EmptyWorkingSet` after 5 minutes of inactivity, reducing standby memory from ~40MB to **< 10MB**.
+- ⚡ **Smart memory reclamation**: after each recognition it compacts the large object heap and calls Windows `EmptyWorkingSet` (measured on a 4K image: peak 204 MB → 153 MB, committed memory across repeated runs 134 MB → 89 MB). The engine is disposed after 30 seconds idle, dropping background memory below **10MB**.
 - 🌐 **Intelligent Translation Plugin (`SnapFind.Plugin.Translation`)**:
   - **Synchronous Translation**: Automatically translates extracted text below the OCR results (toggleable in settings; zero overhead when disabled).
   - **Standalone Translation Window**: Press a customizable global hotkey to summon an instant lookup/translation float window supporting multi-lingual translation and proxy options.
@@ -76,30 +76,32 @@ Seamlessly capture screenshots across different applications and windows. Select
 
 ```text
 SnapFind/
-├── src/                       # Core source (WPF / C#)
-│   ├── App/                   # Entry: startup, single instance, tray, update deployment, service wiring
-│   ├── Assets/                # Icons, manifest and other assets
-│   ├── Resources/             # Embedded resources (e.g. modelpacks.json)
-│   ├── SnapFind.Core/         # Pure logic (state machines, config model, layout, update matching; no WPF)
-│   ├── SnapFind.Diagnostics/  # Diagnostic log
-│   ├── SnapFind.Platform/     # Win32: hotkeys, clipboard
+├── src/                          # Source (WPF / C#), layered by dependency direction
+│   ├── App/                      # Entry: startup, single instance, tray, update, service wiring
+│   ├── Assets/                   # Icons, manifest and other packaged assets
+│   ├── Resources/                # Embedded resources (modelpacks.json)
+│   ├── SnapFind.Core/            # Pure logic: config model, layout, update matching (no WPF)
+│   ├── SnapFind.Diagnostics/     # Diagnostic log
+│   ├── SnapFind.Platform/        # Win32: hotkeys, clipboard
 │   ├── SnapFind.Infrastructure/  # Config, localization, notifications, runtime status
 │   ├── SnapFind.Ui.Primitives/   # Shared dialogs, motion, theme application
-│   ├── SnapFind.Ocr/          # OCR: engine manager, script routing, model packs
-│   ├── SnapFind.Plugins/      # Plugin loader, host services, extension pipeline
-│   │   └── Templates/         # Plugin templates: plugin-full (6 capabilities) / plugin-starter (scaffold)
-│   ├── SnapFind.Ui/           # Windows, controls, theme, motion
+│   ├── SnapFind.Ocr/             # OCR: engine manager, tier downloads, script packs, inference worker
+│   │   └── OcrWorker/            # OCR child-process protocol and host
+│   ├── SnapFind.Plugins/         # Plugin loader, host services, extension pipeline
 │   ├── SnapFind.Plugin.Abstractions/  # Plugin contract (one capability per file)
-│   └── SnapFind.csproj        # Main project (setup.iss lives here too)
-├── tests/      # Unit tests (xUnit)
-├── libs/       # [not in git] RapidOCR / PaddleOCR runtime & models; fetched via scripts
-├── scripts/    # Build scripts: fetch-libs.ps1 / build.ps1
-├── assets/     # Assets: screenshots/ (demo images used by this README)
-├── .agents/    # AI agent config: AGENTS.md (local rules), skills/ (plugin-dev skill, local only)
-├── cache/      # Runtime user config (config.json, not in git)
-├── releases/   # [not in git] Release archive: installers/ / portables/
-└── tools/      # Inno Setup and local release tooling
+│   ├── SnapFind.Plugin.TestHost/ # Plugin static checker (used by tests and --verify-plugin)
+│   ├── SnapFind.Ui/              # Windows, controls, theme, motion
+│   └── SnapFind.csproj           # Main project (setup.iss lives next to it)
+├── tests/                        # Unit tests (xUnit, grouped per package)
+├── scripts/                      # fetch-libs.ps1 (deps) / build.ps1 (packaging)
+├── assets/                       # Repo assets: screenshots/ used by this README
+├── tools/                        # Packaging tools: Inno Setup
+├── .github/                      # CI and issue templates
+├── SnapFind.sln
+└── README.md · README.en.md · LICENSE.md
 ```
+
+> These are the directories that actually live in the repository. Local folders such as `libs/`, `releases/` and `examples/` are not tracked; see `.gitignore` for the full list.
 
 ## 🤖 OCR Engine Selection (Single Build, On-Demand Models)
 
@@ -122,7 +124,18 @@ libs\
   rapid\
 ```
 
-Selecting PaddleOCR opens a download confirmation. The app verifies and installs the runtime and selected model before switching engines. Removing PaddleOCR does not affect the built-in RapidOCR engine.
+Selecting PaddleOCR reveals its own block (runtime status + **Download runtime**); the engine takes effect once the runtime and the selected model are downloaded and verified. Removing the runtime does not affect the built-in RapidOCR engine.
+
+### Model Tiers
+
+Both engines share the same `PP-OCRv6` tiers, chosen under **OCR & Language → OCR model**:
+
+| Tier | Size | Bundled | Notes |
+| :--- | ---: | :---: | :--- |
+| `PP-OCRv6 tiny` | 6.3 MB | ✅ | Default, faster |
+| `PP-OCRv6 small` | 28 MB | ❌ | More accurate, downloaded on first use |
+
+A tier that is not downloaded can still be selected; the matching download row appears below it. If the Rapid `small` files are missing, recognition falls back to `tiny` and the hint line says so.
 
 ## 🚀 Quick Start
 
@@ -141,13 +154,23 @@ Selecting PaddleOCR opens a download confirmation. The app verifies and installs
 
 ### Getting runtime dependencies (`libs/`)
 
-`libs/` (~537 MB: native DLLs + OCR models + dictionaries) is **not committed to Git**, but it is required to build and package. `src/Ocr/SnapFind.Ocr.csproj` embeds two Paddle dictionaries (`libs/paddle/inference/ppocrv6_dict.txt`, `ppocrv6_tiny_dict.txt`) plus `src/Resources/modelpacks.json` via `EmbeddedResource` — if the two dictionaries are missing, the Ocr project fails to compile; `libs/rapid/**` is copied next to the app, and if it is missing you get `DllNotFoundException` at runtime.
+`libs/` is **not committed to Git**, but it is required to build and package. `src/SnapFind.Ocr/SnapFind.Ocr.csproj` embeds two Paddle dictionaries (`libs/paddle/inference/ppocrv6_dict.txt`, `ppocrv6_tiny_dict.txt`) plus `src/Resources/modelpacks.json` via `EmbeddedResource` — if the two dictionaries are missing, the Ocr project fails to compile; `libs/rapid/**` is copied next to the app, and if it is missing you get `DllNotFoundException` at runtime.
+
+Size depends on how much you fetch (measured):
+
+| Scope | Size | When you need it |
+| :--- | ---: | :--- |
+| **Minimal** — default `fetch-libs.ps1` | **~38 MB** | Building, basic features, base package |
+| **+ script models** — `fetch-libs.ps1 -WithScriptModels` | **~119 MB** | Local testing of multilingual recognition (users download these on demand) |
+| **Full** — `fetch-libs.ps1 -Full -WithScriptModels` | **~540 MB** | Building the `-Full` offline package (includes the PaddleOCR runtime) |
+
+> The script skips `.lib` / `.pdb` files: only `.dll` is used at runtime, and packaging strips the rest.
 
 **After the first clone, pick one:**
 
 - **Option A (recommended)** — fetch automatically from the official sources:
   ```powershell
-  # Required to build / package the base build (~62 MB)
+  # Required to build / package the base build (~38 MB)
   powershell -ExecutionPolicy Bypass -File scripts\fetch-libs.ps1
 
   # Required for the -Full offline build (Paddle native libs + script models, ~540 MB)
