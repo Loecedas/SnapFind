@@ -240,6 +240,7 @@ namespace SnapFind
             SettingsWindow.RenderChangelog(_bodyHost, markdown);
 
             Motion.DialogIn(this);
+            Motion.EnableAnimatedClose(this);
         }
 
         /// <summary>正文滚动区上限；窗口整体约 600 DIP。</summary>

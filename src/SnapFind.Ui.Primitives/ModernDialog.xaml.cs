@@ -71,6 +71,7 @@ namespace SnapFind
 
             // 弹窗入场：淡入 + 轻微缩放
             Motion.AnimateWindowIn(this);
+            Motion.EnableAnimatedClose(this);
         }
 
         /// <summary>
