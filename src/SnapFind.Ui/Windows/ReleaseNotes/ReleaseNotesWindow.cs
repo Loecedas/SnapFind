@@ -51,10 +51,12 @@ namespace SnapFind
             ShowInTaskbar = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Width = 580;
-            Height = 540;
             MinWidth = 480;
             // 短日志就出小窗口：不再用 380 的下限把内容撑出一大块空白
             MinHeight = 200;
+            // 高度按内容自适应，超过固定上限时正文区滚动。
+            SizeToContent = SizeToContent.Height;
+            MaxHeight = BodyMaxHeight + 96;
             SnapsToDevicePixels = true;
             UseLayoutRounding = true;
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
@@ -92,7 +94,8 @@ namespace SnapFind
 
             var root = new Grid();
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(44) });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            // Star 行在 SizeToContent 下会填满上限，短日志也会被撑高，这里必须用 Auto。
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             // ── 标题栏 ──
@@ -172,6 +175,8 @@ namespace SnapFind
                 Background = Brush("ThemeWindowBg", Color.FromRgb(0xFF, 0xFF, 0xFF))
             };
             Grid.SetRow(scroll, 1);
+            scroll.MaxHeight = BodyMaxHeight;
+            _scroll = scroll;
             root.Children.Add(scroll);
 
             // ── 底栏：不再做成一条带边框和底色的"盒子"，只留一行注释 + 右侧操作 ──
@@ -233,44 +238,12 @@ namespace SnapFind
 
             // 正文由调用方填充（复用关于页同一套 markdown 渲染）
             SettingsWindow.RenderChangelog(_bodyHost, markdown);
-            _scroll = scroll;
-            _footer = footer;
-
-            // 先量好高度再显示：否则窗口会先按默认尺寸出现、渲染完成后再跳高
-            ApplyContentHeight();
 
             Motion.DialogIn(this);
         }
 
-        private Border? _footer;
-
-        /// <summary>正文可用宽度（窗口宽 − 边框 − 左右内边距；不扣滚动条，宁可多换一行）。</summary>
-        private double BodyMeasureWidth => Math.Max(200, Width - 2 - 48);
-
-        /// <summary>把窗口高度设成 标题栏 + 正文 + 页脚（显示前也能算）。</summary>
-        private void ApplyContentHeight()
-        {
-            if (_scroll == null) return;
-
-            // 离屏测量，不计入布局
-            _bodyHost.Measure(new System.Windows.Size(BodyMeasureWidth, double.PositiveInfinity));
-            double bodyHeight = _bodyHost.DesiredSize.Height;
-
-            double footerHeight = 0;
-            if (_footer != null)
-            {
-                _footer.Measure(new System.Windows.Size(Width, double.PositiveInfinity));
-                footerHeight = _footer.DesiredSize.Height;
-            }
-
-            const double HeaderHeight = 44;
-            const double BorderHeight = 2;
-            double target = HeaderHeight + bodyHeight + footerHeight + BorderHeight;
-            double max = Math.Max(MinHeight, SystemParameters.WorkArea.Height * 0.85);
-            Height = Math.Clamp(target, MinHeight, max);
-        }
-
-        private void FitHeightToContent() => ApplyContentHeight();
+        /// <summary>正文滚动区上限；窗口整体约 600 DIP。</summary>
+        private const double BodyMaxHeight = 500;
 
         /// <summary>供测试与外部填充正文。</summary>
         public Panel BodyHost => _bodyHost;
@@ -279,7 +252,6 @@ namespace SnapFind
         public void UpdateBody(string markdown)
         {
             SettingsWindow.RenderChangelog(_bodyHost, markdown);
-            ApplyContentHeight();
         }
 
         /// <summary>

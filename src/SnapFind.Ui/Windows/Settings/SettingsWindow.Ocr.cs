@@ -1165,10 +1165,8 @@ namespace SnapFind
         public void SetReleaseInfo(GitHubRelease releaseInfo)
         {
             _releaseInfo = releaseInfo;
-            if (_currentActiveTab == "updates")
-            {
-                DisplayReleaseInfo(_releaseInfo);
-            }
+            // 「更新」页已并入「关于」，不能再以已移除的 updates 标签作为刷新条件。
+            try { DisplayReleaseInfo(_releaseInfo); } catch { }
         }
 
         private void Sidebar_Click(object sender, RoutedEventArgs e)

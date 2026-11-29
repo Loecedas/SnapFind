@@ -375,8 +375,8 @@ public static class Localization
     public static string TrayMenuExit => IsEnglish ? "Exit" : "退出";
 
     public static string UpdateAvailableNotice(string tag) => IsEnglish
-        ? $"Version {tag} is available. Open Settings → Updates to download."
-        : $"发现新版本 {tag}，打开设置 → 更新即可下载。";
+        ? $"Version {tag} is available. Open Settings → About to download."
+        : $"发现新版本 {tag}，打开设置 → 关于即可下载。";
     public static string UpdateCheckFailedNotice => IsEnglish
         ? "Couldn't reach any update source. Check your connection and try again."
         : "无法访问任何更新源，请检查网络后重试。";
