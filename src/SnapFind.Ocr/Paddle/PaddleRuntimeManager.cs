@@ -16,9 +16,9 @@ namespace SnapFind
     public static class PaddleRuntimeManager
     {
         private const string PaddleOcrVersion = "6.2.0";
-        private const string PaddleRuntimeVersion = "3.3.0.1";
+        private const string PaddleRuntimeVersion = "3.4.0";
         private const string PaddleOcrSha256 = "6D4EFD3D7B63579A0B728EAE45E7EC45FB41415688FE58DAE10BF332C5E82FF2";
-        private const string PaddleRuntimeSha256 = "2198A0D8E48E1DFE8B5AD55DC4F16A109D5CE6DC1188C048C75A19E52B4F255A";
+        private const string PaddleRuntimeSha256 = "3F0FA981B3C915231614172E07B8EC478E671BE587A42F5461C038292933681E";
 
         private static readonly HttpClient Http = CreateHttpClient();
 

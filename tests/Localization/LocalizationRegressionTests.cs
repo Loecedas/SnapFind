@@ -112,9 +112,8 @@ namespace SnapFind.Tests
                     Assert.Equal("Extensions", GetTextBlock(window, "LabelRadioPlugins")?.Text);
                     Assert.Equal("About", GetTextBlock(window, "LabelRadioAbout")?.Text);
                     Assert.Equal("OCR engine", GetTextBlock(window, "LabelOcrEngineText")?.Text);
-                    Assert.Equal("PaddleOCR model", GetTextBlock(window, "LabelOcrModelText")?.Text);
+                    Assert.Equal("OCR model", GetTextBlock(window, "LabelOcrModelText")?.Text);
                     Assert.Equal("Download source", GetTextBlock(window, "LabelPaddleSourceText")?.Text);
-                    Assert.Equal("Runtime status", GetTextBlock(window, "LabelPaddleStatusText")?.Text);
                     Assert.Equal("Install location", GetTextBlock(window, "LabelPaddlePathText")?.Text);
 
                     foreach (string name in new[]
@@ -123,7 +122,7 @@ namespace SnapFind.Tests
                         "LabelRadioAbout", "CardEngineTitleText",
                         "CardEngineDescText", "CardHotkeysTitleText", "CardHotkeysDescText", "PluginsTitleText",
                         "PluginsDescText", "AboutBrandTitleText", "LabelOcrEngineText", "LabelOcrModelText",
-                        "LabelPaddleSourceText", "LabelPaddleStatusText", "LabelPaddlePathText",
+                        "LabelPaddleSourceText", "LabelPaddlePathText",
                         "LabelLanguageText", "LabelSearchEngineText", "LabelResultFontSizeText"
                     })
                     {
@@ -145,7 +144,7 @@ namespace SnapFind.Tests
                     Assert.Equal("扩展插件", GetTextBlock(window, "LabelRadioPlugins")?.Text);
                     Assert.Equal("关于", GetTextBlock(window, "LabelRadioAbout")?.Text);
                     Assert.Equal("OCR 引擎", GetTextBlock(window, "LabelOcrEngineText")?.Text);
-                    Assert.Equal("PaddleOCR 模型", GetTextBlock(window, "LabelOcrModelText")?.Text);
+                    Assert.Equal("识别模型", GetTextBlock(window, "LabelOcrModelText")?.Text);
                 }
                 finally
                 {
@@ -216,7 +215,8 @@ namespace SnapFind.Tests
                 Assert.NotNull(ocrPanel);
                 Assert.Equal(Visibility.Visible, ocrTab!.Visibility);
                 Assert.NotNull(ocrTab!.FindName("OcrEngineComboBox"));
-                Assert.NotNull(ocrTab.FindName("OcrModelComboBox"));
+                Assert.NotNull(ocrTab.FindName("RapidModelComboBox"));
+                Assert.NotNull(ocrTab.FindName("PaddleModelComboBox"));
             });
         }
 

@@ -318,5 +318,31 @@ namespace SnapFind.Tests
             Assert.True(typeof(SnapFind.Core.Services.IPluginCatalogService).IsAssignableFrom(typeof(PluginCatalogService)));
             Assert.True(typeof(SnapFind.Core.Services.IOcrMemoryService).IsAssignableFrom(typeof(OcrMemoryService)));
         }
+
+        /// <summary>
+        /// SnapFind.csproj 在 src\ 根，它的默认 glob 会把所有子目录都吞进来，所以每个子工程目录
+        /// 都必须同时出现在 Compile/Page/Resource/None 的 Remove 里。漏一个的后果是那个子工程的
+        /// .cs 被编进宿主（表现为宿主里多出重复类型、或引用了只有子工程才有的包而编不过）。
+        /// 新增 src 子工程时这条会直接告诉你少了哪一段。
+        /// </summary>
+        [Fact]
+        public void EverySrcSubprojectIsExcludedFromTheHost()
+        {
+            string src = Path.Combine(Root, "src");
+            string csproj = File.ReadAllText(Path.Combine(src, "SnapFind.csproj"));
+
+            string[] subprojects = Directory.GetDirectories(src)
+                .Where(dir => Directory.EnumerateFiles(dir, "*.csproj").Any())
+                .Select(Path.GetFileName)
+                .Where(name => name != null)
+                .ToArray()!;
+
+            Assert.NotEmpty(subprojects);
+            foreach (string project in subprojects)
+            {
+                Assert.True(csproj.Contains(project + @"\**", StringComparison.OrdinalIgnoreCase),
+                    $"src/{project} 未加入 src/SnapFind.csproj 的 <Compile Remove>，它的源码会被编进宿主。");
+            }
+        }
     }
 }

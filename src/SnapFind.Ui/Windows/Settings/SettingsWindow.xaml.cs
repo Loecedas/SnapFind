@@ -90,26 +90,6 @@ namespace SnapFind
             ("泰语", "th")
         };
 
-        private static string GetTargetLanguageDisplayName(string code) => code switch
-        {
-            "auto" => Localization.IsEnglish ? "Auto Detect" : "自动检测",
-            "zh-CN" => Localization.IsEnglish ? "Simplified Chinese" : "简体中文",
-            "zh-TW" => Localization.IsEnglish ? "Traditional Chinese" : "繁体中文",
-            "en" => Localization.IsEnglish ? "English" : "英语",
-            "ja" => Localization.IsEnglish ? "Japanese" : "日语",
-            "ko" => Localization.IsEnglish ? "Korean" : "韩语",
-            "fr" => Localization.IsEnglish ? "French" : "法语",
-            "de" => Localization.IsEnglish ? "German" : "德语",
-            "ru" => Localization.IsEnglish ? "Russian" : "俄语",
-            "es" => Localization.IsEnglish ? "Spanish" : "西班牙语",
-            "it" => Localization.IsEnglish ? "Italian" : "意大利语",
-            "pt" => Localization.IsEnglish ? "Portuguese" : "葡萄牙语",
-            "ar" => Localization.IsEnglish ? "Arabic" : "阿拉伯语",
-            "vi" => Localization.IsEnglish ? "Vietnamese" : "越南语",
-            "th" => Localization.IsEnglish ? "Thai" : "泰语",
-            _ => code
-        };
-
         private static System.Windows.Media.Brush FreezeBrush(System.Windows.Media.Brush b)
         {
             if (b.CanFreeze) b.Freeze();
@@ -261,8 +241,7 @@ namespace SnapFind
         private System.Windows.Controls.TextBlock SampleSelectedText => CaptureTab.SampleSelectedText;
         private System.Windows.Controls.TextBlock SampleRecognizedText => CaptureTab.SampleRecognizedText;
         private System.Windows.Controls.Button BtnOpenModelsDir => OcrTab.BtnOpenModelsDir;
-        private System.Windows.Controls.TextBlock TipOcrModelSizeText => OcrTab.TipOcrModelSizeText;
-        private System.Windows.Controls.Button BtnOpenReleaseNotes => AboutTab.BtnOpenReleaseNotes;
+        private System.Windows.Controls.TextBlock TipOcrModelSizeText => OcrTab.TipOcrModelSizeText;        private System.Windows.Controls.Button BtnOpenReleaseNotes => AboutTab.BtnOpenReleaseNotes;
         private System.Windows.Controls.TextBlock LabelAutoTranslateOcrDescText => CaptureTab.LabelAutoTranslateOcrDescText;
         private System.Windows.Controls.TextBlock LabelAutoTranslateOcrTitleText => CaptureTab.LabelAutoTranslateOcrTitleText;
         private System.Windows.Controls.CheckBox DoNotOpenEditWindowCheckBox => CaptureTab.DoNotOpenEditWindowCheckBox;
@@ -285,7 +264,7 @@ namespace SnapFind
         private System.Windows.Controls.TextBlock LangPacksSummaryText => OcrTab.LangPacksSummaryText;
         private System.Windows.Controls.ProgressBar PaddleDownloadProgressBar => OcrTab.PaddleDownloadProgressBar;
         private System.Windows.Controls.TextBlock TipPpOcrEngineText => OcrTab.TipPpOcrEngineText;
-        private System.Windows.Controls.Border PaddleInstallRow => OcrTab.PaddleInstallRow;
+        private System.Windows.Controls.Border RapidModelActionRow => OcrTab.RapidModelActionRow;
         private System.Windows.Controls.TextBlock ChipLangEnText => OcrTab.ChipLangEnText;
         private System.Windows.Controls.TextBlock BasePackageMetaText => OcrTab.BasePackageMetaText;
         private System.Windows.Controls.ComboBox OcrEngineComboBox => OcrTab.OcrEngineComboBox;
@@ -293,20 +272,23 @@ namespace SnapFind
         private System.Windows.Controls.ComboBoxItem OcrEngineItemRapid => OcrTab.OcrEngineItemRapid;
         private System.Windows.Controls.ComboBoxItem OcrEngineItemPaddle => OcrTab.OcrEngineItemPaddle;
         private System.Windows.Controls.TextBlock LabelOcrModelText => OcrTab.LabelOcrModelText;
+        private System.Windows.Controls.TextBlock LabelPaddleModelText => OcrTab.LabelPaddleModelText;
+        private System.Windows.Controls.TextBlock TipPaddleModelText => OcrTab.TipPaddleModelText;
         private System.Windows.Controls.TextBlock ChipLangZhText => OcrTab.ChipLangZhText;
         private System.Windows.Controls.ItemsControl OcrScriptPacksHost => OcrTab.OcrScriptPacksHost;
         private System.Windows.Controls.TextBlock LangPacksDescText => OcrTab.LangPacksDescText;
         private System.Windows.Controls.TextBlock ChipLangZhHantText => OcrTab.ChipLangZhHantText;
-        private System.Windows.Controls.TextBlock PaddleStatusText => OcrTab.PaddleStatusText;
+        private System.Windows.Controls.ComboBox RapidModelComboBox => OcrTab.RapidModelComboBox;
+        private System.Windows.Controls.ComboBox PaddleModelComboBox => OcrTab.PaddleModelComboBox;
         private System.Windows.Controls.Button PaddleInstallButton => OcrTab.PaddleInstallButton;
         private System.Windows.Controls.Button PaddleRemoveButton => OcrTab.PaddleRemoveButton;
-        private System.Windows.Controls.TextBlock LabelPaddleStatusText => OcrTab.LabelPaddleStatusText;
-        private System.Windows.Controls.Border PaddleOptionsPanel => OcrTab.PaddleOptionsPanel;
+        private System.Windows.Controls.TextBlock PaddleStatusTitleText => OcrTab.PaddleStatusTitleText;
+        private System.Windows.Controls.StackPanel PaddleOptionsPanel => OcrTab.PaddleOptionsPanel;
         private System.Windows.Controls.TextBlock CardEngineTitleText => OcrTab.CardEngineTitleText;
         private System.Windows.Controls.TextBlock PaddlePathText => OcrTab.PaddlePathText;
         private System.Windows.Controls.Button PaddleCancelButton => OcrTab.PaddleCancelButton;
         private System.Windows.Controls.Button BtnChangePackStorage => OcrTab.BtnChangePackStorage;
-        private System.Windows.Controls.ComboBox OcrModelComboBox => OcrTab.OcrModelComboBox;
+        private System.Windows.Controls.StackPanel PanelRapidModel => OcrTab.PanelRapidModel;
         private System.Windows.Controls.TextBlock PaddleInstallProgressText => OcrTab.PaddleInstallProgressText;
         private System.Windows.Controls.Button BtnOpenPluginFolder => PluginsTab.BtnOpenPluginFolder;
         private System.Windows.Controls.TextBlock PluginsDescText => PluginsTab.PluginsDescText;
@@ -651,7 +633,7 @@ namespace SnapFind
                 if (SearchEngineComboBox != null) SearchEngineComboBox.SelectionChanged += (s, e) => MarkDirty();
                 if (ResultFontSizeComboBox != null) ResultFontSizeComboBox.SelectionChanged += (s, e) => MarkDirty();
                 if (OcrEngineComboBox != null) OcrEngineComboBox.SelectionChanged += (s, e) => MarkDirty();
-                if (OcrModelComboBox != null) OcrModelComboBox.SelectionChanged += (s, e) => MarkDirty();
+                // 两个引擎的档位下拉各自有自己的 SelectionChanged（要刷新本区块的状态行）
                 if (PaddleDownloadSourceComboBox != null) PaddleDownloadSourceComboBox.SelectionChanged += (s, e) => MarkDirty();
                 if (AutoStartCheckBox != null) AutoStartCheckBox.Click += (s, e) => MarkDirty();
                 if (AutoCheckUpdateCheckBox != null) AutoCheckUpdateCheckBox.Click += (s, e) => MarkDirty();
@@ -698,42 +680,6 @@ namespace SnapFind
             _autoSaveDebounce.Start();
         }
 
-        private void ShowStatusDefault()
-        {
-            if (TipSaveConfigPromptText == null) return;
-            TipSaveConfigPromptText.Text = Localization.TipAutoSaveDefault;
-            TipSaveConfigPromptText.Foreground = TryFindResource("TextSecondary") as System.Windows.Media.Brush
-                ?? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139));
-        }
-
-        private void ShowSavedStatus()
-        {
-            if (TipSaveConfigPromptText == null) return;
-            int currentVersion = ++_saveFeedbackVersion;
-            TipSaveConfigPromptText.Text = Localization.TipSavedTransient;
-            TipSaveConfigPromptText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(16, 185, 129));
-            _ = Task.Run(async () =>
-            {
-                await Task.Delay(1500);
-                Dispatcher.Invoke(() =>
-                {
-                    if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished && _saveFeedbackVersion == currentVersion)
-                    {
-                        ShowStatusDefault();
-                    }
-                });
-            });
-        }
-
-        private void ShowStatusError(string message)
-        {
-            if (TipSaveConfigPromptText == null) return;
-            _saveFeedbackVersion++;
-            TipSaveConfigPromptText.Text = message;
-            TipSaveConfigPromptText.Foreground = (TryFindResource("ThemeDanger") as System.Windows.Media.Brush)
-                ?? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(185, 28, 28));
-        }
-
         /// <summary>读取全部设置、落盘并立即应用；失败时在状态栏显示原因而不是弹窗。</summary>
         private async Task ApplyAndSaveSettingsAsync()
         {
@@ -757,7 +703,7 @@ namespace SnapFind
                 string previousModel = ConfigManager.Current.OcrModel;
 
                 string engine = (OcrEngineComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "RapidOCR";
-                string model = NormalizeOcrModelTag((OcrModelComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString());
+                string model = GetModelFromCombo(engine);
                 string paddleSource = (PaddleDownloadSourceComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "auto";
                 bool runtimeChanged = !string.Equals(previousModel, model, StringComparison.OrdinalIgnoreCase) ||
                                       !string.Equals(previousEngine, engine, StringComparison.OrdinalIgnoreCase);
@@ -765,33 +711,6 @@ namespace SnapFind
                 bool paddleRuntimeReady = string.Equals(engine, "PaddleOCR", StringComparison.OrdinalIgnoreCase)
                     && PaddleRuntimeManager.IsInstalledFor(model);
 
-                if (string.Equals(engine, "PaddleOCR", StringComparison.OrdinalIgnoreCase) &&
-                    !PaddleRuntimeManager.IsInstalledFor(model) &&
-                    !await EnsurePaddleRuntimeAsync(model, paddleSource, prompt: true))
-                {
-                    // 取消或失败：只还原引擎/模型选择，不整页 LoadSettingsConfig（那会连带回滚其他已改项）
-                    // 这里以前是静默回退，用户只会看到"选了 PaddleOCR 又跳回 RapidOCR"，
-                    // 完全不知道原因，所以必须显式说明。
-                    try
-                    {
-                        DiagLog.Warn("Settings",
-                            $"PaddleOCR 引擎切换被回退：engine={engine}, model={model}, " +
-                            $"IsInstalledFor(model)={PaddleRuntimeManager.IsInstalledFor(model)}, " +
-                            $"previousEngine={previousEngine}, cancelled={_paddleInstallCancelled}");
-                    }
-                    catch { }
-
-                    RestoreOcrEngineSelectionFromConfig();
-                    if (_paddleInstallCancelled)
-                    {
-                        ShowStatusError(Localization.MsgPaddleEngineNotReady);
-                    }
-                    else
-                    {
-                        ShowStatusError(Localization.MsgSettingsSaveFailed);
-                    }
-                    return;
-                }
 
                 try
                 {
@@ -921,14 +840,29 @@ namespace SnapFind
             {
                 cfg.OcrEngine = ConfigManager.NormalizeOcrEngine(engineChoice.Tag?.ToString());
             }
-            if (OcrModelComboBox != null && OcrModelComboBox.SelectedItem is ComboBoxItem modelChoice)
+            // 两个引擎各记各的档位；OcrModel 保留为“当前引擎实际使用的值”，运行时只读它。
+            if (RapidModelComboBox?.SelectedItem is ComboBoxItem rapidChoice)
             {
-                cfg.OcrModel = NormalizeOcrModelTag(modelChoice.Tag?.ToString());
+                cfg.RapidModel = NormalizeOcrModelTag(rapidChoice.Tag?.ToString());
             }
+            if (PaddleModelComboBox?.SelectedItem is ComboBoxItem paddleChoice)
+            {
+                cfg.PaddleModel = NormalizeOcrModelTag(paddleChoice.Tag?.ToString());
+            }
+            cfg.OcrModel = ConfigManager.GetModelForEngine(cfg.OcrEngine, cfg);
             if (PaddleDownloadSourceComboBox != null && PaddleDownloadSourceComboBox.SelectedItem is ComboBoxItem sourceChoice)
             {
                 cfg.PaddleDownloadSource = ConfigManager.NormalizePaddleDownloadSource(sourceChoice.Tag?.ToString());
             }
+        }
+
+        /// <summary>档位选项文字：已下载只显示名称，未下载追加轻量后缀，避免“能点但不知道装没装”。</summary>
+        private static object BuildTierLabel(string tag, string? stateSuffix)
+        {
+            string name = string.Equals(tag, "PP-OCRv6_tiny", StringComparison.OrdinalIgnoreCase)
+                ? Localization.OcrModelTiny
+                : Localization.OcrModelSmall;
+            return string.IsNullOrEmpty(stateSuffix) ? name : $"{name} · {stateSuffix}";
         }
 
         /// <summary>模型规格只接受 PP-OCRv6_tiny / PP-OCRv6_small，其余值（空串、旧配置残留）回落 small。</summary>
@@ -953,9 +887,13 @@ namespace SnapFind
                     SelectComboItemByTag(OcrEngineComboBox, ConfigManager.NormalizeOcrEngine(ConfigManager.Current.OcrEngine));
                     if (OcrEngineComboBox.SelectedItem == null) OcrEngineComboBox.SelectedIndex = 0;
                 }
-                if (OcrModelComboBox != null && !string.IsNullOrWhiteSpace(ConfigManager.Current.OcrModel))
+                if (RapidModelComboBox != null)
                 {
-                    SelectComboItemByTag(OcrModelComboBox, NormalizeOcrModelTag(ConfigManager.Current.OcrModel));
+                    SelectComboItemByTag(RapidModelComboBox, ConfigManager.GetModelForEngine("RapidOCR"));
+                }
+                if (PaddleModelComboBox != null)
+                {
+                    SelectComboItemByTag(PaddleModelComboBox, ConfigManager.GetModelForEngine("PaddleOCR"));
                 }
             }
             finally
@@ -965,34 +903,23 @@ namespace SnapFind
             UpdateOcrModelDisplay();
         }
 
-        /// <summary>当前选中的 Paddle 模型规格（非法值回落 PP-OCRv6_small）。</summary>
+        /// <summary>当前引擎下选中的档位（读对应区块的下拉；未初始化时回落配置值）。</summary>
         private string GetSelectedOcrModel()
         {
-            return NormalizeOcrModelTag(
-                (OcrModelComboBox?.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? ConfigManager.Current.OcrModel);
+            string engine = (OcrEngineComboBox?.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? ConfigManager.Current.OcrEngine;
+            return GetModelFromCombo(engine);
         }
 
-        /// <summary>
-        /// 模型规格下拉的可用性：引擎为 PaddleOCR 时启用（未装运行库也允许先选，由下载提示兜底）；
-        /// RapidOCR 下无意义，禁用。安装状态复用 PaddleRuntimeManager 既有本地化文案作为 ToolTip。
-        /// </summary>
-        private void ApplyOcrModelAvailability(bool paddleSelected)
+        /// <summary>按引擎取它自己那个下拉的选择（插件引擎 / 未选时回落配置）。</summary>
+        private string GetModelFromCombo(string? engineTag)
         {
-            if (OcrModelComboBox == null) return;
-
-            OcrModelComboBox.IsEnabled = paddleSelected;
-            if (!paddleSelected)
-            {
-                OcrModelComboBox.ToolTip = null;
-                foreach (ComboBoxItem item in OcrModelComboBox.Items) item.ToolTip = null;
-                return;
-            }
-
-            OcrModelComboBox.ToolTip = PaddleRuntimeManager.GetStatusText(GetSelectedOcrModel(), Localization.IsEnglish);
-            foreach (ComboBoxItem item in OcrModelComboBox.Items)
-            {
-                item.ToolTip = PaddleRuntimeManager.GetStatusText(NormalizeOcrModelTag(item.Tag?.ToString()), Localization.IsEnglish);
-            }
+            var combo = string.Equals(engineTag, "PaddleOCR", StringComparison.OrdinalIgnoreCase)
+                ? PaddleModelComboBox
+                : RapidModelComboBox;
+            string? tag = (combo?.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+            return string.IsNullOrWhiteSpace(tag)
+                ? ConfigManager.GetModelForEngine(engineTag)
+                : NormalizeOcrModelTag(tag);
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -1129,20 +1056,11 @@ namespace SnapFind
                 OcrEngineComboBox.SelectedIndex = 0;
             }
 
-            string currentModel = ConfigManager.Current.OcrModel;
-            foreach (ComboBoxItem item in OcrModelComboBox.Items)
-            {
-                if (string.Equals(item.Tag?.ToString(), currentModel, StringComparison.OrdinalIgnoreCase))
-                {
-                    OcrModelComboBox.SelectedItem = item;
-                    break;
-                }
-            }
-            if (OcrModelComboBox.SelectedItem == null)
-            {
-                // 配置里的模型名不可识别时回落到配置默认 PP-OCRv6_small；不能用 SelectedIndex=0（首项是 tiny）
-                SelectComboItemByTag(OcrModelComboBox, "PP-OCRv6_small");
-            }
+            // 两个引擎各自的档位下拉从各自记住的值初始化（新字段为空时由 GetModelForEngine 回落 OcrModel）。
+            SelectComboItemByTag(RapidModelComboBox, ConfigManager.GetModelForEngine("RapidOCR"));
+            SelectComboItemByTag(PaddleModelComboBox, ConfigManager.GetModelForEngine("PaddleOCR"));
+            if (RapidModelComboBox.SelectedItem == null) SelectComboItemByTag(RapidModelComboBox, "PP-OCRv6_tiny");
+            if (PaddleModelComboBox.SelectedItem == null) SelectComboItemByTag(PaddleModelComboBox, "PP-OCRv6_tiny");
 
             EnsurePaddleSourceItems();
             string currentSource = ConfigManager.NormalizePaddleDownloadSource(ConfigManager.Current.PaddleDownloadSource);
@@ -1247,9 +1165,10 @@ namespace SnapFind
             LabelLanguageText.Text = Localization.LabelLanguage;
             LabelSearchEngineText.Text = Localization.LabelSearchEngineNav;
             if (LabelOcrEngineText != null) LabelOcrEngineText.Text = Localization.LabelOcrEngine;
-            if (LabelOcrModelText != null) LabelOcrModelText.Text = Localization.LabelPaddleModel;
+            if (LabelOcrModelText != null) LabelOcrModelText.Text = Localization.LabelOcrModel;
+            if (LabelPaddleModelText != null) LabelPaddleModelText.Text = Localization.LabelOcrModel;
+            if (TipPaddleModelText != null) TipPaddleModelText.Text = Localization.OcrModelSizeHint;
             if (LabelPaddleSourceText != null) LabelPaddleSourceText.Text = Localization.LabelPaddleSource;
-            if (LabelPaddleStatusText != null) LabelPaddleStatusText.Text = Localization.LabelPaddleStatus;
             if (LabelPaddlePathText != null) LabelPaddlePathText.Text = Localization.LabelPaddlePath;
             // 引擎下拉项：之前这里是写死的中文括号，英文模式下依然是中文
             if (OcrEngineItemRapid != null) OcrEngineItemRapid.Content = Localization.OcrEngineOptionRapid;
@@ -1411,26 +1330,15 @@ namespace SnapFind
 
         public void UpdateOcrModelDisplay()
         {
-            foreach (ComboBoxItem item in OcrModelComboBox.Items)
-            {
-                string tag = item.Tag?.ToString() ?? "";
-                if (tag == "PP-OCRv6_tiny") item.Content = Localization.OcrModelTiny;
-                else if (tag == "PP-OCRv6_small") item.Content = Localization.OcrModelSmall;
-            }
-
             string engineTag = (OcrEngineComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "";
             bool paddleSelected = string.Equals(engineTag, "PaddleOCR", StringComparison.OrdinalIgnoreCase);
             bool pluginSelected = engineTag.StartsWith("plugin:", StringComparison.OrdinalIgnoreCase);
-            Visibility paddleVisibility = paddleSelected ? Visibility.Visible : Visibility.Collapsed;
-            if (PaddleOptionsPanel != null) PaddleOptionsPanel.Visibility = paddleVisibility;
-            if (PaddleSourceRow != null) PaddleSourceRow.Visibility = paddleVisibility;
-            if (PaddleInstallRow != null) PaddleInstallRow.Visibility = paddleVisibility;
             if (TipPpOcrEngineText != null)
             {
                 TipPpOcrEngineText.Visibility = paddleSelected ? Visibility.Collapsed : Visibility.Visible;
                 if (pluginSelected) TipPpOcrEngineText.Text = Localization.PluginOcrEngineTip;
             }
-            UpdatePaddleRuntimeUi();
+            // 引擎区块（Rapid / Paddle 各一块）的显隐、复位与文案由 RefreshEnginePanels 统一决定
             RefreshOcrCapabilityUi();
         }
 

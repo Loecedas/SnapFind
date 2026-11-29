@@ -28,10 +28,8 @@ namespace SnapFind
 
             if (hadModelMigrationFlag && config.ModelMigratedToV6Small) return;
 
-            if (string.Equals(config.OcrModel, TinyModel, StringComparison.OrdinalIgnoreCase))
-            {
-                config.OcrModel = SmallModel;
-            }
+            // 曾经的 v2.5.x 迁移会把用户选的 tiny 强行改回 small。tiny 现在是默认档位，
+            // 这一步必须丢掉，否则用户切到 tiny 后下次启动会被静默改回去。
             config.ModelMigratedToV6Small = true;
         }
 

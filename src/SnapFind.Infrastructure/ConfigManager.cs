@@ -71,6 +71,7 @@ namespace SnapFind
 
                             ConfigMigrations.Apply(config, hadModelMigrationFlag);
                             config.OcrEngine = NormalizeOcrEngine(config.OcrEngine);
+                            ApplyOcrModelMigration(config);
                             config.PaddleDownloadSource = NormalizePaddleDownloadSource(config.PaddleDownloadSource);
                             config.ModelPackStorageRoot = (config.ModelPackStorageRoot ?? "").Trim();
                             config.HotkeyModifiers = (config.HotkeyModifiers ?? "").Trim();
@@ -101,10 +102,46 @@ namespace SnapFind
                     // Fallback to default config on error
                 }
                 Current = new AppConfig();
+                ApplyOcrModelMigration(Current);
                 LastLoadHadOcrEngineField = true;
                 LastLoadHadConfigFile = File.Exists(ConfigPath);
                 Current.StartWithWindows = CheckRegistryAutoStart();
             }
+        }
+
+        /// <summary>档位只接受两个值，非法值（空串、旧配置残留）回落 small。</summary>
+        public static string NormalizeOcrModel(string? value)
+        {
+            return string.Equals(value, ConfigMigrations.TinyModel, StringComparison.OrdinalIgnoreCase)
+                ? ConfigMigrations.TinyModel
+                : ConfigMigrations.SmallModel;
+        }
+
+        /// <summary>
+        /// 档位迁移：新字段 RapidModel / PaddleModel 为空时，两边都取旧的 OcrModel，
+        /// 保证升级后不丢用户原来的选择（两边都等于原值，与“一份设置两个引擎共用”的旧行为一致）。
+        /// </summary>
+        private static void ApplyOcrModelMigration(AppConfig config)
+        {
+            string fallback = NormalizeOcrModel(config.OcrModel);
+            config.OcrModel = fallback;
+            config.RapidModel = string.IsNullOrWhiteSpace(config.RapidModel) ? fallback : NormalizeOcrModel(config.RapidModel);
+            config.PaddleModel = string.IsNullOrWhiteSpace(config.PaddleModel) ? fallback : NormalizeOcrModel(config.PaddleModel);
+        }
+
+        /// <summary>按引擎取它记住的档位（插件引擎共用当前 OcrModel）。</summary>
+        public static string GetModelForEngine(string? engine, AppConfig? config = null)
+        {
+            AppConfig cfg = config ?? Current;
+            if (string.Equals(engine, "PaddleOCR", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.IsNullOrWhiteSpace(cfg.PaddleModel) ? NormalizeOcrModel(cfg.OcrModel) : NormalizeOcrModel(cfg.PaddleModel);
+            }
+            if (string.Equals(engine, "RapidOCR", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.IsNullOrWhiteSpace(cfg.RapidModel) ? NormalizeOcrModel(cfg.OcrModel) : NormalizeOcrModel(cfg.RapidModel);
+            }
+            return NormalizeOcrModel(cfg.OcrModel);
         }
 
         public static string NormalizeOcrEngine(string? value)
