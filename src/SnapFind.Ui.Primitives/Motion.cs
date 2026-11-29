@@ -119,7 +119,13 @@ public static class Motion
     {
         if (d is ScrollViewer sv)
         {
-            sv.ScrollToVerticalOffset((double)e.NewValue);
+            double value = (double)e.NewValue;
+
+            // 吸附到整设备像素：亚像素偏移会让文字每帧重算抗锯齿，看起来在闪
+            double scale = VisualTreeHelper.GetDpi(sv).DpiScaleY;
+            if (scale > 0.01) value = Math.Round(value * scale) / scale;
+
+            sv.ScrollToVerticalOffset(value);
         }
     }
 
@@ -562,6 +568,49 @@ public static class Motion
 
             host.Opacity = 1;
             var fade = new DoubleAnimation(0, 1, Ms(durationMs)) { EasingFunction = EaseInOut() };
+            fade.Completed += (_, _) => SettleOpacity(host);
+            host.BeginAnimation(UIElement.OpacityProperty, fade);
+        }
+
+        if (window.IsLoaded) Play(null, new RoutedEventArgs());
+        else window.Loaded += Play;
+    }
+
+    /// <summary>
+    /// 弹窗进场：内容层上浮 12px + 淡入（160 ms）。
+    /// 不缩放（正文密集，缩放期文字发虚）；先置 opacity 0 再在 Loaded 播，
+    /// 所以 Show() 与 ShowDialog() 都能看到完整动画。
+    /// </summary>
+    public static void DialogIn(Window? window, double fromOffsetY = 12, int durationMs = BaseMs)
+    {
+        if (window?.Content is not FrameworkElement host) return;
+
+        if (_reduceMotion)
+        {
+            host.Opacity = 1;
+            return;
+        }
+
+        // 首帧前就把内容藏起来
+        host.Opacity = 0;
+
+        void Play(object? s, RoutedEventArgs e)
+        {
+            window.Loaded -= Play;
+
+            var translate = host.RenderTransform as TranslateTransform ?? new TranslateTransform(0, fromOffsetY);
+            host.RenderTransform = translate;
+            translate.Y = fromOffsetY;
+
+            var slide = new DoubleAnimation(fromOffsetY, 0, Ms(durationMs)) { EasingFunction = EaseOut() };
+            slide.Completed += (_, _) =>
+            {
+                translate.BeginAnimation(TranslateTransform.YProperty, null);
+                translate.Y = 0;
+            };
+            translate.BeginAnimation(TranslateTransform.YProperty, slide);
+
+            var fade = new DoubleAnimation(0, 1, Ms(durationMs)) { EasingFunction = EaseOut() };
             fade.Completed += (_, _) => SettleOpacity(host);
             host.BeginAnimation(UIElement.OpacityProperty, fade);
         }
