@@ -142,7 +142,8 @@ namespace SnapFind
             // 之前无条件拼接翻译热键，会给"智能段落整理"这类插件谎报一个它根本没有的快捷键。
             // 导入结果走页内提示（自动淡出），不再弹 ModalDialog：
             // 弹窗既打断操作，又会和热键冲突通知打架（一条说「已就绪」一条说「未生效」）。
-            ShowPluginsNotice(BuildPluginImportMessage(targetPluginDir, detectedPluginName));
+            (string noticeText, string noticeHotkey) = BuildPluginImportMessage(targetPluginDir, detectedPluginName);
+            ShowPluginsNotice(noticeText, noticeHotkey);
         }
 
         private System.Windows.Threading.DispatcherTimer? _pluginsNoticeTimer;
@@ -150,14 +151,21 @@ namespace SnapFind
         /// <summary>
         /// 导入结果提示：左下角浮层，淡入 → 停 4 秒 → 淡出。
         /// 曾经是列表上方的一条流内提示，出现/消失会把整张列表上下顶一下。
+        /// <paramref name="hotkey"/> 非空时在右侧显示一枚键帽；文案与键帽分列，
+        /// 键帽不会被压缩，三个 / 四个键的快捷键都能完整显示。
         /// </summary>
-        private void ShowPluginsNotice(string text)
+        private void ShowPluginsNotice(string text, string? hotkey = null)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(text)) return;
 
                 PluginsNoticeText.Text = text;
+
+                bool hasHotkey = !string.IsNullOrWhiteSpace(hotkey);
+                PluginsNoticeHotkeyText.Text = hasHotkey ? hotkey : "";
+                PluginsNoticeHotkeyBorder.Visibility = hasHotkey ? Visibility.Visible : Visibility.Collapsed;
+
                 PluginsNoticeBorder.Visibility = Visibility.Visible;
                 PluginsNoticeBorder.BeginAnimation(
                     OpacityProperty,
@@ -252,7 +260,8 @@ namespace SnapFind
                 return;
             }
 
-            ShowPluginsNotice(BuildPluginImportMessage(targetDir, folderName));
+            (string noticeText, string noticeHotkey) = BuildPluginImportMessage(targetDir, folderName);
+            ShowPluginsNotice(noticeText, noticeHotkey);
         }
 
         /// <summary>目录本身含 plugin.json 就用它；否则只在「恰好一个子目录含清单」时下沉一层。</summary>
