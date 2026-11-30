@@ -42,6 +42,9 @@ namespace SnapFind
         private static readonly Dictionary<string, string[]> HostCommandPermissions = new(StringComparer.Ordinal)
         {
             ["CaptureAsync"] = new[] { PluginPermissions.Capture, PluginPermissions.Screenshot },
+            ["CaptureTableAsync"] = new[] { PluginPermissions.Capture, PluginPermissions.Screenshot },
+            ["RecognizeBlocksAsync"] = new[] { PluginPermissions.Ocr },
+            ["SetClipboardTableAsync"] = new[] { PluginPermissions.Clipboard },
             ["GetStagedTextsAsync"] = new[] { PluginPermissions.Capture, PluginPermissions.Screenshot },
             ["RecognizeAsync"] = new[] { PluginPermissions.Ocr },
             ["ShowResultAsync"] = new[] { PluginPermissions.Ui },
@@ -76,7 +79,12 @@ namespace SnapFind
                 if (member.Parent.Kind != HandleKind.TypeReference) continue;
 
                 TypeReference parent = reader.GetTypeReference((TypeReferenceHandle)member.Parent);
-                if (!string.Equals(reader.GetString(parent.Name), "IHostCommands", StringComparison.Ordinal)) continue;
+                string parentName = reader.GetString(parent.Name);
+                if (!string.Equals(parentName, "IHostCommands", StringComparison.Ordinal) &&
+                    !string.Equals(parentName, "IHostTableCommands", StringComparison.Ordinal))
+                {
+                    continue;
+                }
 
                 string methodName = reader.GetString(member.Name);
                 if (!HostCommandPermissions.TryGetValue(methodName, out string[]? required)) continue;

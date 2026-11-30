@@ -16,4 +16,9 @@
     <ProjectReference Include="..\SnapFind.Plugin.Abstractions\SnapFind.Plugin.Abstractions.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- CF_HTML 偏移量是纯逻辑，必须能单测（不需要真实剪贴板）。 -->
+    <InternalsVisibleTo Include="SnapFind.Tests" />
+  </ItemGroup>
+
 </Project>

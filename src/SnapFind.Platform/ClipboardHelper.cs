@@ -16,6 +16,10 @@ namespace SnapFind
     {
         private const uint CF_UNICODETEXT = 13;
         private const uint GMEM_MOVEABLE = 0x0002;
+        private const string CfHtmlFormatName = "HTML Format";
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern uint RegisterClipboardFormat(string lpszFormat);
 
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool OpenClipboard(IntPtr hWndNewOwner);
@@ -235,6 +239,161 @@ namespace SnapFind
                     });
                 }
                 Clipboard.Clear();
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 把表格写入剪贴板：TSV 写 CF_UNICODETEXT，HTML 片段写 CF_HTML。
+        /// <paramref name="html"/> 为 null 时只写文本（无格式复制）。
+        /// 两种格式在同一个 OpenClipboard 会话里写入；任一格式写入失败时保留另一种成功的格式。
+        /// </summary>
+        public static bool SetTable(string tsv, string? html)
+        {
+            bool hasText = !string.IsNullOrEmpty(tsv);
+            bool hasHtml = !string.IsNullOrEmpty(html);
+            if (!hasText && !hasHtml) return Clear();
+
+            try
+            {
+                if (Application.Current != null && !Application.Current.Dispatcher.CheckAccess())
+                {
+                    return Application.Current.Dispatcher.Invoke(() => SetTable(tsv, html));
+                }
+            }
+            catch
+            {
+                // 调度失败就继续走当前线程的原生通道
+            }
+
+            byte[]? textBytes = hasText ? System.Text.Encoding.Unicode.GetBytes(tsv + "\0") : null;
+            byte[]? htmlBytes = hasHtml ? System.Text.Encoding.UTF8.GetBytes(BuildCfHtml(html!)) : null;
+            uint htmlFormat = htmlBytes != null ? RegisterClipboardFormat(CfHtmlFormatName) : 0;
+            if (htmlFormat == 0) htmlBytes = null;
+
+            for (int i = 0; i < RetryBackoffs.Length; i++)
+            {
+                if (!OpenClipboard(IntPtr.Zero)) { Thread.Sleep(RetryBackoffs[i]); continue; }
+
+                bool wroteText = false;
+                bool wroteHtml = false;
+                IntPtr textHandle = IntPtr.Zero;
+                IntPtr htmlHandle = IntPtr.Zero;
+                try
+                {
+                    EmptyClipboard();
+
+                    if (textBytes != null)
+                    {
+                        textHandle = AllocGlobal(textBytes);
+                        if (textHandle != IntPtr.Zero &&
+                            SetClipboardData(CF_UNICODETEXT, textHandle) != IntPtr.Zero)
+                        {
+                            textHandle = IntPtr.Zero; // 所有权已交给剪贴板
+                            wroteText = true;
+                        }
+                    }
+
+                    if (htmlBytes != null)
+                    {
+                        htmlHandle = AllocGlobal(htmlBytes);
+                        if (htmlHandle != IntPtr.Zero &&
+                            SetClipboardData(htmlFormat, htmlHandle) != IntPtr.Zero)
+                        {
+                            htmlHandle = IntPtr.Zero;
+                            wroteHtml = true;
+                        }
+                    }
+                }
+                finally
+                {
+                    if (textHandle != IntPtr.Zero) GlobalFree(textHandle);
+                    if (htmlHandle != IntPtr.Zero) GlobalFree(htmlHandle);
+                    CloseClipboard();
+                }
+
+                if (wroteText || wroteHtml) return true;
+                Thread.Sleep(RetryBackoffs[i]);
+            }
+
+            // 托管兜底：整体写一个 DataObject，避免只写成功一半
+            try
+            {
+                if (Application.Current != null && !Application.Current.Dispatcher.CheckAccess())
+                {
+                    return Application.Current.Dispatcher.Invoke(() => SetTableManagedFallback(tsv, html));
+                }
+                return SetTableManagedFallback(tsv, html);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 构造 CF_HTML 片段。偏移量按 UTF-8 字节计算，头部字段必须固定 10 位。
+        /// 传入的 <paramref name="fragment"/> 应是表格片段（如 &lt;table&gt;…&lt;/table&gt;），不要整份 HTML 文档。
+        /// </summary>
+        internal static string BuildCfHtml(string fragment)
+        {
+            fragment ??= string.Empty;
+            const string prefix = "<html><body>\r\n<!--StartFragment-->";
+            const string suffix = "<!--EndFragment-->\r\n</body></html>";
+            const string headerFormat =
+                "Version:0.9\r\nStartHTML:{0:D10}\r\nEndHTML:{1:D10}\r\nStartFragment:{2:D10}\r\nEndFragment:{3:D10}\r\n";
+
+            string zeroHeader = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                headerFormat, 0, 0, 0, 0);
+            int headerLength = System.Text.Encoding.UTF8.GetByteCount(zeroHeader);
+
+            int startHtml = headerLength;
+            int startFragment = startHtml + System.Text.Encoding.UTF8.GetByteCount(prefix);
+            int endFragment = startFragment + System.Text.Encoding.UTF8.GetByteCount(fragment);
+            int endHtml = endFragment + System.Text.Encoding.UTF8.GetByteCount(suffix);
+
+            string header = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                headerFormat, startHtml, endHtml, startFragment, endFragment);
+
+            return header + prefix + fragment + suffix;
+        }
+
+        private static IntPtr AllocGlobal(byte[] bytes)
+        {
+            UIntPtr size = new UIntPtr((uint)bytes.Length);
+            IntPtr handle = GlobalAlloc(GMEM_MOVEABLE, size);
+            if (handle == IntPtr.Zero) return IntPtr.Zero;
+
+            IntPtr target = GlobalLock(handle);
+            if (target == IntPtr.Zero)
+            {
+                GlobalFree(handle);
+                return IntPtr.Zero;
+            }
+
+            try
+            {
+                Marshal.Copy(bytes, 0, target, bytes.Length);
+            }
+            finally
+            {
+                GlobalUnlock(handle);
+            }
+            return handle;
+        }
+
+        private static bool SetTableManagedFallback(string tsv, string? html)
+        {
+            try
+            {
+                var data = new DataObject();
+                if (!string.IsNullOrEmpty(tsv)) data.SetData(DataFormats.UnicodeText, tsv);
+                if (!string.IsNullOrEmpty(html)) data.SetData(DataFormats.Html, BuildCfHtml(html));
+                Clipboard.SetDataObject(data, false);
                 return true;
             }
             catch

@@ -10,7 +10,7 @@ using SnapFind.Plugin.Abstractions;
 namespace SnapFind
 {
     /// <summary>App 侧的宿主能力总线实现：把插件调用转成 SnapFind 已有功能。</summary>
-    internal sealed class AppHostCommands : IHostCommands
+    internal sealed class AppHostCommands : IHostCommands, IHostTableCommands
     {
         private readonly App _app;
 
@@ -22,6 +22,42 @@ namespace SnapFind
         public Task<CaptureResult> CaptureAsync(CancellationToken cancellationToken = default)
         {
             return _app.CaptureForPluginAsync(cancellationToken);
+        }
+
+        public Task<TableCaptureResult> CaptureTableAsync(CancellationToken cancellationToken = default)
+        {
+            return _app.CaptureForPluginTableAsync(cancellationToken);
+        }
+
+        public async Task<OcrBlockResult> RecognizeBlocksAsync(byte[] pngImage, CancellationToken cancellationToken = default)
+        {
+            if (pngImage == null || pngImage.Length == 0) return new OcrBlockResult();
+
+            try
+            {
+                using var stream = new MemoryStream(pngImage);
+                using var bitmap = new Bitmap(stream);
+                OcrRecognition recognition = await OcrHelper
+                    .RecognizeWithBlocksAsync(bitmap, forceBuiltIn: true)
+                    .ConfigureAwait(false);
+
+                return new OcrBlockResult
+                {
+                    Text = recognition.Text,
+                    Blocks = App.ToContractBlocks(recognition.Blocks),
+                    BlocksAvailable = recognition.BlocksAvailable
+                };
+            }
+            catch (Exception ex)
+            {
+                try { DiagLog.Error("Plugin", "RecognizeBlocksAsync failed", ex); } catch { }
+                return new OcrBlockResult();
+            }
+        }
+
+        public Task<bool> SetClipboardTableAsync(string tsv, string? html, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(ClipboardHelper.SetTable(tsv, html));
         }
 
         public async Task<string> RecognizeAsync(byte[] pngImage, CancellationToken cancellationToken = default)

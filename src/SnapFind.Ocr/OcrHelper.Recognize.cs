@@ -563,7 +563,40 @@ namespace SnapFind
             }
         }
 
+        /// <summary>
+        /// 识别一张图，返回文本（兼容旧调用方）。内部与 <see cref="RecognizeWithBlocksAsync"/> 共用同一次推理，
+        /// 不会为了拿块坐标多跑一遍。
+        /// </summary>
         public static async Task<string> RecognizeTextAsync(System.Drawing.Bitmap bitmap)
+
+        {
+
+            OcrRecognition recognition = await RecognizeWithBlocksAsync(bitmap).ConfigureAwait(false);
+
+            return recognition.Text;
+
+        }
+
+        /// <summary>表格/结构化路径：配置的是插件引擎时回退到内置 RapidOCR，保证能拿到坐标。</summary>
+        internal static string ResolveBlocksEngine(string configuredEngine, bool forceBuiltIn)
+        {
+            return forceBuiltIn && IsPluginEngine(configuredEngine) ? "RapidOCR" : configuredEngine;
+        }
+
+        /// <summary>
+        /// 识别一张图，同时返回带置信度的文本块（坐标已映射回原图像素）。
+        /// 表格/结构化能力走这里；插件 OCR 引擎或初始化失败时 BlocksAvailable=false。
+        /// </summary>
+        public static Task<OcrRecognition> RecognizeWithBlocksAsync(System.Drawing.Bitmap bitmap)
+        {
+            return RecognizeWithBlocksAsync(bitmap, forceBuiltIn: false);
+        }
+
+        /// <summary>
+        /// forceBuiltIn=true 时忽略已配置的插件 OCR 引擎，强制用内置引擎（RapidOCR / PaddleOCR）。
+        /// 表格插件需要块坐标，走这条；普通截图保持原行为。
+        /// </summary>
+        public static async Task<OcrRecognition> RecognizeWithBlocksAsync(System.Drawing.Bitmap bitmap, bool forceBuiltIn)
 
         {
 
@@ -571,15 +604,18 @@ namespace SnapFind
 
             {
 
-                return string.Empty;
+                return new OcrRecognition();
 
             }
 
-            // 插件 OCR 引擎：不加载本地模型，直接把 PNG 交给插件路由。
             string configuredEngine = ConfigManager.NormalizeOcrEngine(ConfigManager.Current.OcrEngine);
-            if (IsPluginEngine(configuredEngine))
+            string engineKind = ResolveBlocksEngine(configuredEngine, forceBuiltIn);
+
+            // 未强制内置时，插件 OCR 引擎不加载本地模型，直接把 PNG 交给插件路由。
+            if (IsPluginEngine(engineKind))
             {
-                return await RecognizeWithPluginEngineAsync(bitmap, configuredEngine).ConfigureAwait(false);
+                string pluginText = await RecognizeWithPluginEngineAsync(bitmap, engineKind).ConfigureAwait(false);
+                return new OcrRecognition { Text = pluginText, BlocksAvailable = false };
             }
 
             var recognizeTimer = System.Diagnostics.Stopwatch.StartNew();
@@ -600,7 +636,7 @@ namespace SnapFind
 
             {
 
-                await EnsureInitializedAsync();
+                await EnsureInitializedForAsync(engineKind, ConfigManager.Current.OcrModel);
 
             }
 
@@ -620,14 +656,14 @@ namespace SnapFind
 
                 recognizeTimer.Stop();
 
-                return string.Empty;
+                return new OcrRecognition();
 
             }
 
 
 
             List<(OcrBlockInfo Block, float Score)>? scoredBlocks = null;
-            string engineKind = ConfigManager.NormalizeOcrEngine(ConfigManager.Current.OcrEngine);
+            bool blocksAvailable = false;
 
             string result = await Task.Run(() =>
 
@@ -647,9 +683,11 @@ namespace SnapFind
 
                         {
 
-                            string text = RunOcrInference(bitmap, out var sb);
+                            string text = RunOcrInference(bitmap, out var sb, out bool engineRan);
 
                             scoredBlocks = sb;
+
+                            blocksAvailable = engineRan;
 
                             return text;
 
@@ -672,6 +710,10 @@ namespace SnapFind
                 {
 
                     _lastRecognizeError = $"{ex.GetType().Name}: {ex.Message}";
+
+                    scoredBlocks = null;
+
+                    blocksAvailable = false;
 
                     try { DiagLog.Error("OCR", "Recognize inference failed", ex); } catch { }
 
@@ -784,7 +826,20 @@ namespace SnapFind
             // 而不是等到 30 秒空闲卸载才降。内部有 5 秒节流 + 延后补一次，不会拖慢连续截图。
             RequestMemoryTrim(400);
 
-            return result;
+            IReadOnlyList<OcrRecognizedBlock> recognizedBlocks = Array.Empty<OcrRecognizedBlock>();
+            if (blocksAvailable && scoredBlocks != null && scoredBlocks.Count > 0)
+            {
+                recognizedBlocks = scoredBlocks
+                    .Select(item => new OcrRecognizedBlock { Block = item.Block, Score = item.Score })
+                    .ToList();
+            }
+
+            return new OcrRecognition
+            {
+                Text = result,
+                Blocks = recognizedBlocks,
+                BlocksAvailable = blocksAvailable
+            };
 
         }
 
@@ -834,9 +889,10 @@ namespace SnapFind
 
         // disposed or replaced mid-call.
 
-        private static string RunOcrInference(System.Drawing.Bitmap bitmap, out List<(OcrBlockInfo Block, float Score)> scoredBlocks)
+        private static string RunOcrInference(System.Drawing.Bitmap bitmap, out List<(OcrBlockInfo Block, float Score)> scoredBlocks, out bool blocksAvailable)
         {
             scoredBlocks = new List<(OcrBlockInfo Block, float Score)>();
+            blocksAvailable = false;
             object? engine;
             string engineKind;
             lock (_lock)
@@ -851,6 +907,8 @@ namespace SnapFind
             {
                 return string.Empty;
             }
+
+            blocksAvailable = true;
 
             // 子进程分流：RapidOCR 主链路的推理峰值放到独立进程里，主进程维持 WPF 基线。
             // 任何失败（拉起失败/超时/模型缺失）都静默回落进程内，不影响截图。

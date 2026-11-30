@@ -27,6 +27,74 @@ namespace SnapFind.Tests
             public Task ShowNotificationAsync(string title, string message) => Task.CompletedTask;
         }
 
+        private sealed class FakeTableDispatcher : IHostTableCommands
+        {
+            public Task<TableCaptureResult> CaptureTableAsync(CancellationToken cancellationToken = default) =>
+                Task.FromResult(new TableCaptureResult
+                {
+                    Text = "table",
+                    BlocksAvailable = true,
+                    Blocks = new[]
+                    {
+                        new OcrTextBlock { Text = "A1", X = 1, Y = 2, Width = 3, Height = 4, Confidence = 0.9f }
+                    }
+                });
+
+            public Task<OcrBlockResult> RecognizeBlocksAsync(byte[] pngImage, CancellationToken cancellationToken = default) =>
+                Task.FromResult(new OcrBlockResult
+                {
+                    Text = "blocks",
+                    BlocksAvailable = true,
+                    Blocks = new[] { new OcrTextBlock { Text = "B2" } }
+                });
+
+            public Task<bool> SetClipboardTableAsync(string tsv, string? html, CancellationToken cancellationToken = default) =>
+                Task.FromResult(true);
+        }
+
+        [Fact]
+        public async Task TableCommands_RequireDeclaredPermissions_AndDelegate()
+        {
+            var previousCurrent = HostCommandRouting.Current;
+            var previousTables = HostCommandRouting.Tables;
+            HostCommandRouting.Current = new FakeDispatcher();
+            HostCommandRouting.Tables = new FakeTableDispatcher();
+            try
+            {
+                var denied = new HostServices("Test.Plugin", ".", new[] { PluginPermissions.Clipboard });
+                Assert.NotNull(denied.Tables);
+                await Assert.ThrowsAsync<UnauthorizedAccessException>(() => denied.Tables!.CaptureTableAsync());
+                await Assert.ThrowsAsync<UnauthorizedAccessException>(() => denied.Tables!.RecognizeBlocksAsync(new byte[] { 1 }));
+                Assert.True(await denied.Tables!.SetClipboardTableAsync("a\tb", null));
+
+                var allowed = new HostServices("Test.Plugin", ".", new[]
+                {
+                    PluginPermissions.Capture,
+                    PluginPermissions.Screenshot,
+                    PluginPermissions.Ocr,
+                    PluginPermissions.Clipboard
+                });
+                TableCaptureResult result = await allowed.Tables!.CaptureTableAsync();
+                Assert.Equal("table", result.Text);
+                Assert.True(result.BlocksAvailable);
+                OcrTextBlock block = Assert.Single(result.Blocks);
+                Assert.Equal("A1", block.Text);
+                Assert.Equal(1, block.X);
+                Assert.Equal(0.9f, block.Confidence, 3);
+
+                OcrBlockResult recognized = await allowed.Tables!.RecognizeBlocksAsync(new byte[] { 1 });
+                Assert.Equal("blocks", recognized.Text);
+                Assert.Equal("B2", Assert.Single(recognized.Blocks).Text);
+
+                Assert.True(await allowed.Tables!.SetClipboardTableAsync("a\tb", "<table></table>"));
+            }
+            finally
+            {
+                HostCommandRouting.Current = previousCurrent;
+                HostCommandRouting.Tables = previousTables;
+            }
+        }
+
         [Fact]
         public async Task Commands_RequireDeclaredPermissions()
         {
