@@ -6,11 +6,24 @@ permissions:
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE.md"
+      - "assets/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE.md"
+      - "assets/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # PR 连推取消旧任务；main 每次提交完整跑完，确保发版基线不漏检
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   DOTNET_NOLOGO: true
@@ -18,6 +31,7 @@ env:
 
 jobs:
   build:
+    name: Build & Test
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -59,46 +73,10 @@ jobs:
       - name: Build
         run: dotnet build SnapFind.sln -c Release
 
+      # 复用上一步的 Release 构建产物，不再重复编译整个解决方案
+      - name: Test
+        run: dotnet test SnapFind.sln -c Release --no-build --nologo
+
       # 插件模板不在 sln 里，单独编译防止契约演进后模板失效
       - name: Build plugin templates
         run: dotnet build src/SnapFind.Plugins/Templates/plugin-full/SnapFind.Plugin.Sample.csproj -c Release
-
-  test:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "8.0.x"
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ hashFiles('**/*.csproj', 'src/Directory.Build.props') }}
-          restore-keys: nuget-
-
-      - name: Restore runtime libs
-        id: libs
-        uses: actions/cache/restore@v4
-        with:
-          path: libs
-          key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
-
-      - name: Fetch runtime libs
-        if: steps.libs.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: pwsh -NoProfile -File scripts/fetch-libs.ps1
-
-      - name: Save runtime libs
-        if: steps.libs.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: libs
-          key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
-
-      - name: Test
-        run: dotnet test SnapFind.sln -c Release --nologo
