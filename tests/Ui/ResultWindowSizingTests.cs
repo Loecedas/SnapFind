@@ -39,5 +39,103 @@ namespace SnapFind.Tests
                 Assert.True(win4.Width >= 320.0 && win4.Width <= 720.0);
             });
         }
+
+        [Fact]
+        public void ComputePanelLayout_CriticalHeightBoundary_EntersSharingInsteadOfClipping()
+        {
+            // locked=450, row1=350 => chrome=100, available=700 (max=800), margin=16
+            // row1 + panelWant = 350 + 340 = 690 <= 700, 但加上 margin 16 后 706 > 700，必须走按比例分配而非截断
+            var layout = ResultWindow.ComputePanelLayout(
+                lockedWindowHeight: 450,
+                row1Natural: 350,
+                panelWant: 340,
+                panelRowMargin: 16,
+                minWindowHeight: 150,
+                maxWindowHeight: 800);
+
+            Assert.False(layout.FitsWithoutSharing);
+            Assert.Equal(350, layout.Row1Height);
+            Assert.Equal(334, layout.PanelMaxHeight);
+            Assert.Equal(350, layout.PanelExtraHeight);
+            Assert.Equal(800, layout.WindowHeight);
+            Assert.True(layout.Row1Height + layout.PanelMaxHeight + 16 <= 700);
+        }
+
+        [Fact]
+        public void ComputePanelLayout_LoadingState_NoOverInflationOrBlankSpace()
+        {
+            // 未测量出高度（panelWant=0）时不再按 190px 兜底高估
+            var pending = ResultWindow.ComputePanelLayout(
+                lockedWindowHeight: 400,
+                row1Natural: 300,
+                panelWant: 0,
+                panelRowMargin: 16,
+                minWindowHeight: 150,
+                maxWindowHeight: 800);
+
+            Assert.True(pending.FitsWithoutSharing);
+            Assert.Equal(0, pending.PanelExtraHeight);
+            Assert.Equal(400, pending.WindowHeight);
+
+            // 加载态实际渲染 88px 时，窗口精确长高 88 + 16 = 104px，底栏下方零留白
+            var loading = ResultWindow.ComputePanelLayout(
+                lockedWindowHeight: 400,
+                row1Natural: 300,
+                panelWant: 88,
+                panelRowMargin: 16,
+                minWindowHeight: 150,
+                maxWindowHeight: 800);
+
+            Assert.True(loading.FitsWithoutSharing);
+            Assert.Equal(300, loading.Row1Height);
+            Assert.True(double.IsPositiveInfinity(loading.PanelMaxHeight));
+            Assert.Equal(104, loading.PanelExtraHeight);
+            Assert.Equal(504, loading.WindowHeight);
+        }
+
+        [Fact]
+        public void ComputePanelLayout_ReboundFromSharingToFit_RestoresRow1NaturalHeight()
+        {
+            // 先经历超高分屏（row1Natural=500 被压到 60%*700=420）
+            var shared = ResultWindow.ComputePanelLayout(
+                lockedWindowHeight: 600,
+                row1Natural: 500,
+                panelWant: 450,
+                panelRowMargin: 16,
+                minWindowHeight: 150,
+                maxWindowHeight: 800);
+
+            Assert.False(shared.FitsWithoutSharing);
+            Assert.Equal(420, shared.Row1Height);
+            Assert.Equal(264, shared.PanelMaxHeight);
+
+            // 面板变矮后重新回到“放得下”分支，Row1 必须复原为 500
+            var rebound = ResultWindow.ComputePanelLayout(
+                lockedWindowHeight: 600,
+                row1Natural: 500,
+                panelWant: 120,
+                panelRowMargin: 16,
+                minWindowHeight: 150,
+                maxWindowHeight: 800);
+
+            Assert.True(rebound.FitsWithoutSharing);
+            Assert.Equal(500, rebound.Row1Height);
+            Assert.True(double.IsPositiveInfinity(rebound.PanelMaxHeight));
+            Assert.Equal(136, rebound.PanelExtraHeight);
+            Assert.Equal(736, rebound.WindowHeight);
+        }
+
+        [Fact]
+        public void ResultWindow_OcrTransPanelScroll_DisablesOuterVerticalScrollbar()
+        {
+            UiTestHost.RunOnSta(() =>
+            {
+                UiTestHost.EnsureAppWithIcons();
+                var win = new ResultWindow("Sample OCR text", Rect.Empty);
+                var scroll = win.FindName("OcrTransPanelScroll") as System.Windows.Controls.ScrollViewer;
+                Assert.NotNull(scroll);
+                Assert.Equal(System.Windows.Controls.ScrollBarVisibility.Disabled, scroll!.VerticalScrollBarVisibility);
+            });
+        }
     }
 }
