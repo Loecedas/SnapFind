@@ -400,12 +400,21 @@ namespace SnapFind
 
         // Wait for the background initialization task to complete
 
-        public static async Task EnsureInitializedAsync()
+        public static Task EnsureInitializedAsync()
 
         {
 
             string engineKind = ConfigManager.NormalizeOcrEngine(ConfigManager.Current.OcrEngine);
             string modelToLoad = ConfigManager.Current.OcrModel;
+            return EnsureInitializedForAsync(engineKind, modelToLoad);
+
+        }
+
+        /// <summary>按指定引擎/档位初始化；表格强制内置 OCR 时用这个入口，不再读配置。</summary>
+        internal static async Task EnsureInitializedForAsync(string engineKind, string modelToLoad)
+
+        {
+
             Task task;
             object? engineToDispose;
             lock (_lock)

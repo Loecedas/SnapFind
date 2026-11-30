@@ -35,7 +35,7 @@ namespace SnapFind
         {
             try
             {
-                return RunOcrInference(bitmap, out blocks);
+                return RunOcrInference(bitmap, out blocks, out _);
             }
             finally
             {

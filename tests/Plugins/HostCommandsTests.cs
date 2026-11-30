@@ -27,6 +27,53 @@ namespace SnapFind.Tests
             public Task ShowNotificationAsync(string title, string message) => Task.CompletedTask;
         }
 
+        private sealed class FakeTableDispatcher : IHostTableCommands
+        {
+            public Task<TableCaptureResult> CaptureTableAsync(CancellationToken cancellationToken = default) =>
+                Task.FromResult(new TableCaptureResult
+                {
+                    Text = "table",
+                    BlocksAvailable = true,
+                    Blocks = new[]
+                    {
+                        new OcrTextBlock { Text = "A1", X = 1, Y = 2, Width = 3, Height = 4, Confidence = 0.9f }
+                    }
+                });
+        }
+
+        [Fact]
+        public async Task TableCommands_RequireDeclaredPermissions_AndDelegate()
+        {
+            var previousCurrent = HostCommandRouting.Current;
+            var previousTables = HostCommandRouting.Tables;
+            HostCommandRouting.Current = new FakeDispatcher();
+            HostCommandRouting.Tables = new FakeTableDispatcher();
+            try
+            {
+                var denied = new HostServices("Test.Plugin", ".", new[] { PluginPermissions.Clipboard });
+                Assert.NotNull(denied.Tables);
+                await Assert.ThrowsAsync<UnauthorizedAccessException>(() => denied.Tables!.CaptureTableAsync());
+
+                var allowed = new HostServices("Test.Plugin", ".", new[]
+                {
+                    PluginPermissions.Capture,
+                    PluginPermissions.Screenshot
+                });
+                TableCaptureResult result = await allowed.Tables!.CaptureTableAsync();
+                Assert.Equal("table", result.Text);
+                Assert.True(result.BlocksAvailable);
+                OcrTextBlock block = Assert.Single(result.Blocks);
+                Assert.Equal("A1", block.Text);
+                Assert.Equal(1, block.X);
+                Assert.Equal(0.9f, block.Confidence, 3);
+            }
+            finally
+            {
+                HostCommandRouting.Current = previousCurrent;
+                HostCommandRouting.Tables = previousTables;
+            }
+        }
+
         [Fact]
         public async Task Commands_RequireDeclaredPermissions()
         {

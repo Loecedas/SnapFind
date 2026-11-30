@@ -51,6 +51,12 @@ public interface IHostServices
     /// </summary>
     IHostCommands? Commands => null;
 
+    /// <summary>
+    /// 表格能力总线（API v3）：框选表格并返回文本块坐标。
+    /// 旧宿主/旧插件拿不到时为 null；新插件请先判空。
+    /// </summary>
+    IHostTableCommands? Tables => null;
+
     /// <summary>宿主当前界面语言："zh-CN" 或 "en-US"。</summary>
     string Language => "zh-CN";
 

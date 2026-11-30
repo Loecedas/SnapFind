@@ -1,0 +1,49 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace SnapFind.Plugin.Abstractions;
+
+/// <summary>一次「表格截图 + 识别」的结果。取消时 <see cref="Canceled"/> 为 true，其余为空。</summary>
+public sealed class TableCaptureResult
+{
+    /// <summary>用户取消（Esc / 右键 / 关闭覆盖层）。</summary>
+    public bool Canceled { get; init; }
+
+    /// <summary>识别出的原始文本，<b>不经过</b> ITextTransform；表格请以 <see cref="Blocks"/> 为准。</summary>
+    public string Text { get; init; } = "";
+
+    /// <summary>原始截图 PNG（仅单选区提供；多选区为 null）。</summary>
+    public byte[]? PngImage { get; init; }
+
+    /// <summary>
+    /// 文本块坐标，单位是 <see cref="PngImage"/> 的像素，左上原点；
+    /// 已按送引擎前的缩放比例映射回原图。多选区不提供（空数组）。
+    /// </summary>
+    public IReadOnlyList<OcrTextBlock> Blocks { get; init; } = Array.Empty<OcrTextBlock>();
+
+    /// <summary>
+    /// 本次是否真的拿到了宿主内置引擎（RapidOCR / PaddleOCR）的块结果。
+    /// 多选区、内置引擎不可用、初始化失败时为 false；空表格也可能是 true。
+    /// </summary>
+    public bool BlocksAvailable { get; init; }
+}
+
+/// <summary>
+/// 表格相关宿主能力（API v3）。
+///
+/// 与 <see cref="IHostCommands.CaptureAsync"/> 的区别：
+/// <list type="bullet">
+/// <item>强制走宿主内置 OCR（RapidOCR / PaddleOCR），不受「插件 OCR 引擎」配置影响，保证返回块坐标；</item>
+/// <item>返回的 <see cref="TableCaptureResult.Text"/> 不经过 ITextTransform，避免文本与块坐标不一致。</item>
+/// </list>
+///
+/// 线程：都可以从任意线程 await；宿主会自行切回 UI 线程。
+/// 权限：<c>capture</c> + <c>screenshot</c>。
+/// </summary>
+public interface IHostTableCommands
+{
+    /// <summary>唤起宿主截图（用户框选一个表格），返回原始 PNG 与文本块坐标。</summary>
+    Task<TableCaptureResult> CaptureTableAsync(CancellationToken cancellationToken = default);
+}

@@ -9,5 +9,6 @@ namespace SnapFind
     public static class HostCommandRouting
     {
         public static IHostCommands? Current;
+        public static IHostTableCommands? Tables;
     }
 }

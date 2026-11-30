@@ -10,7 +10,7 @@ using SnapFind.Plugin.Abstractions;
 namespace SnapFind
 {
     /// <summary>App 侧的宿主能力总线实现：把插件调用转成 SnapFind 已有功能。</summary>
-    internal sealed class AppHostCommands : IHostCommands
+    internal sealed class AppHostCommands : IHostCommands, IHostTableCommands
     {
         private readonly App _app;
 
@@ -22,6 +22,11 @@ namespace SnapFind
         public Task<CaptureResult> CaptureAsync(CancellationToken cancellationToken = default)
         {
             return _app.CaptureForPluginAsync(cancellationToken);
+        }
+
+        public Task<TableCaptureResult> CaptureTableAsync(CancellationToken cancellationToken = default)
+        {
+            return _app.CaptureForPluginTableAsync(cancellationToken);
         }
 
         public async Task<string> RecognizeAsync(byte[] pngImage, CancellationToken cancellationToken = default)

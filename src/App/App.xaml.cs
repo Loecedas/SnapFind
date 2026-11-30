@@ -176,8 +176,9 @@ namespace SnapFind
         // 任何漏置位都会让全局热键永久失效。现在重复/非法迁移会被拒绝并记入诊断。
         private readonly StateMachine<CaptureSessionState> _captureSession = CaptureSessionRules.Create();
 
-        // 插件调用 CaptureAsync 时的等待句柄（同一时刻只允许一个）。
+        // 插件调用 CaptureAsync / CaptureTableAsync 时的等待句柄（同一时刻只允许一个）。
         private TaskCompletionSource<CaptureResult>? _pluginCaptureTcs;
+        private TaskCompletionSource<TableCaptureResult>? _pluginTableCaptureTcs;
 
         private readonly List<CaptureOverlayWindow> _screenshotWindows = new List<CaptureOverlayWindow>();
 
@@ -625,6 +626,7 @@ namespace SnapFind
             AppNotifications.Sink = ShowTrayNotification;
 
             HostCommandRouting.Current = new AppHostCommands(this);
+            HostCommandRouting.Tables = (IHostTableCommands)HostCommandRouting.Current;
 
             HostActions.Current = this;
 
@@ -1407,6 +1409,20 @@ namespace SnapFind
 
             string mergedText = string.Join("\n", textList);
 
+            // 表格只支持单选区：多选区返回文本，明确 BlocksAvailable=false，让插件提示用户重选。
+            var tableTcs = _pluginTableCaptureTcs;
+            _pluginTableCaptureTcs = null;
+            if (tableTcs != null)
+            {
+                RaisePluginEvent(PluginEventKind.OcrCompleted, mergedText, "multi");
+                tableTcs.TrySetResult(new TableCaptureResult
+                {
+                    Text = mergedText,
+                    BlocksAvailable = false
+                });
+                return;
+            }
+
             mergedText = await PluginManager.ApplyTextTransformsAsync(mergedText, "multi");
 
             RaisePluginEvent(PluginEventKind.OcrCompleted, mergedText, "multi");
@@ -1567,12 +1583,37 @@ namespace SnapFind
 
 
 
-                        // Run OCR in background
+                        // Run OCR in background（同时拿到块坐标：表格插件需要）
+                        bool tableCapture = _pluginTableCaptureTcs != null;
+                        OcrRecognition recognition = await OcrHelper
+                            .RecognizeWithBlocksAsync(bitmap, forceBuiltIn: tableCapture);
 
-                        string text = await OcrHelper.RecognizeTextAsync(bitmap);
+                        var tableTcs = _pluginTableCaptureTcs;
+                        _pluginTableCaptureTcs = null;
+                        if (tableTcs != null)
+                        {
+                            byte[]? tablePng = null;
+                            using (var stream = new MemoryStream())
+                            {
+                                bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
+                                tablePng = stream.ToArray();
+                            }
+
+                            RaisePluginEvent(PluginEventKind.OcrCompleted, recognition.Text, "single");
+                            tableTcs.TrySetResult(new TableCaptureResult
+                            {
+                                Text = recognition.Text,
+                                PngImage = tablePng,
+                                Blocks = ToContractBlocks(recognition.Blocks),
+                                BlocksAvailable = recognition.BlocksAvailable
+                            });
+                            bitmap.Dispose();
+                            return;
+                        }
+
+                        string text = recognition.Text;
 
                         // 插件文本变换：单插件异常/超时会被隔离，不阻断结果交付。
-
                         text = await PluginManager.ApplyTextTransformsAsync(text, "single");
 
                         RaisePluginEvent(PluginEventKind.OcrCompleted, text, "single");
@@ -1832,6 +1873,10 @@ namespace SnapFind
                 _pluginCaptureTcs?.TrySetException(ex);
 
                 _pluginCaptureTcs = null;
+
+                _pluginTableCaptureTcs?.TrySetException(ex);
+
+                _pluginTableCaptureTcs = null;
 
                 CloseAllScreenshotWindows();
 
@@ -2285,6 +2330,34 @@ namespace SnapFind
             var tcs = _pluginCaptureTcs;
             _pluginCaptureTcs = null;
             tcs?.TrySetResult(new CaptureResult { Canceled = true });
+
+            var tableTcs = _pluginTableCaptureTcs;
+            _pluginTableCaptureTcs = null;
+            tableTcs?.TrySetResult(new TableCaptureResult { Canceled = true });
+        }
+
+        /// <summary>插件截图同一时刻只允许一个（普通截图与表格截图共用这个闸门）。</summary>
+        private bool IsPluginCaptureBusy => _pluginCaptureTcs != null || _pluginTableCaptureTcs != null;
+
+        private static IReadOnlyList<OcrTextBlock> ToContractBlocks(IReadOnlyList<OcrRecognizedBlock> blocks)
+        {
+            if (blocks == null || blocks.Count == 0) return Array.Empty<OcrTextBlock>();
+
+            var result = new List<OcrTextBlock>(blocks.Count);
+            foreach (OcrRecognizedBlock item in blocks)
+            {
+                OcrBlockInfo block = item.Block;
+                result.Add(new OcrTextBlock
+                {
+                    Text = block.Text,
+                    X = block.X,
+                    Y = block.Y,
+                    Width = block.Width,
+                    Height = block.Height,
+                    Confidence = item.Score
+                });
+            }
+            return result;
         }
 
         /// <summary>供插件调用：唤起宿主截图，返回识别文本与 PNG。</summary>
@@ -2292,7 +2365,7 @@ namespace SnapFind
         {
             return Dispatcher.InvokeAsync(() =>
             {
-                if (_pluginCaptureTcs != null)
+                if (IsPluginCaptureBusy)
                 {
                     return Task.FromException<CaptureResult>(new InvalidOperationException("A plugin capture is already in progress."));
                 }
@@ -2312,6 +2385,45 @@ namespace SnapFind
                         {
                             if (!ReferenceEquals(_pluginCaptureTcs, tcs)) return;
                             _pluginCaptureTcs = null;
+                            CloseAllScreenshotWindows();
+                            tcs.TrySetCanceled(cancellationToken);
+                        }));
+                    });
+                }
+
+                StartScreenshot();
+                return tcs.Task;
+            }).Task.Unwrap();
+        }
+
+        /// <summary>
+        /// 供表格插件调用：唤起宿主截图，强制走内置 OCR，返回原始 PNG 与文本块坐标。
+        /// 不应用 ITextTransform，保证 Text 与 Blocks 来自同一次识别。
+        /// </summary>
+        public Task<TableCaptureResult> CaptureForPluginTableAsync(CancellationToken cancellationToken = default)
+        {
+            return Dispatcher.InvokeAsync(() =>
+            {
+                if (IsPluginCaptureBusy)
+                {
+                    return Task.FromException<TableCaptureResult>(new InvalidOperationException("A plugin capture is already in progress."));
+                }
+                if (!CaptureSessionRules.CanStart(_captureSession.State))
+                {
+                    return Task.FromException<TableCaptureResult>(new InvalidOperationException("A capture is already in progress."));
+                }
+
+                var tcs = new TaskCompletionSource<TableCaptureResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _pluginTableCaptureTcs = tcs;
+
+                if (cancellationToken.CanBeCanceled)
+                {
+                    cancellationToken.Register(() =>
+                    {
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            if (!ReferenceEquals(_pluginTableCaptureTcs, tcs)) return;
+                            _pluginTableCaptureTcs = null;
                             CloseAllScreenshotWindows();
                             tcs.TrySetCanceled(cancellationToken);
                         }));

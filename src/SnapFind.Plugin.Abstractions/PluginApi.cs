@@ -7,5 +7,5 @@ namespace SnapFind.Plugin.Abstractions;
 public static class PluginApi
 {
     /// <summary>当前宿主实现的插件 API 版本。旧插件（ApiVersion=1）仍可加载。</summary>
-    public const int Current = 2;
+    public const int Current = 3;
 }

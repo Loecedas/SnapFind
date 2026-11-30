@@ -170,6 +170,8 @@ namespace SnapFind.Plugin.Testing
 
         public IHostCommands? Commands => _commands;
 
+        public IHostTableCommands? Tables => _commands;
+
         public IDisposable OnLanguageChanged(Action<string> callback)
         {
             lock (_gate) { _languageHandlers.Add(callback); }
@@ -269,7 +271,7 @@ namespace SnapFind.Plugin.Testing
     /// 测试用 <see cref="IHostCommands"/>：权限检查与真实宿主一致（未声明就抛），
     /// 截图/识别等无法在测试里真的执行的动作返回可预期的假数据。
     /// </summary>
-    internal sealed class TestHostCommands : IHostCommands
+    internal sealed class TestHostCommands : IHostCommands, IHostTableCommands
     {
         private readonly TestHostServices _host;
 
@@ -277,6 +279,15 @@ namespace SnapFind.Plugin.Testing
 
         /// <summary>测试里让 CaptureAsync 返回的文本；null 表示"用户取消"。</summary>
         public string? NextCaptureText { get; set; } = "captured text";
+
+        /// <summary>测试里让 CaptureTableAsync 返回的文本；null 表示"用户取消"。</summary>
+        public string? NextCaptureTableText { get; set; } = "captured table";
+
+        /// <summary>测试里让 CaptureTableAsync 返回的块坐标。</summary>
+        public IReadOnlyList<OcrTextBlock> NextCaptureBlocks { get; set; } = Array.Empty<OcrTextBlock>();
+
+        /// <summary>测试里让 CaptureTableAsync 返回的 BlocksAvailable。</summary>
+        public bool NextCaptureBlocksAvailable { get; set; } = true;
 
         public List<string> AskedToOpenSettings { get; } = new();
 
@@ -297,6 +308,21 @@ namespace SnapFind.Plugin.Testing
             if (NextCaptureText == null)
                 return Task.FromResult(new CaptureResult { Canceled = true });
             return Task.FromResult(new CaptureResult { Text = NextCaptureText, PngImage = Array.Empty<byte>() });
+        }
+
+        public Task<TableCaptureResult> CaptureTableAsync(System.Threading.CancellationToken cancellationToken = default)
+        {
+            Require(PluginPermissions.Capture);
+            Require(PluginPermissions.Screenshot);
+            if (NextCaptureTableText == null)
+                return Task.FromResult(new TableCaptureResult { Canceled = true });
+            return Task.FromResult(new TableCaptureResult
+            {
+                Text = NextCaptureTableText,
+                PngImage = Array.Empty<byte>(),
+                Blocks = NextCaptureBlocks,
+                BlocksAvailable = NextCaptureBlocksAvailable
+            });
         }
 
         public Task<string> RecognizeAsync(byte[] pngImage, System.Threading.CancellationToken cancellationToken = default)

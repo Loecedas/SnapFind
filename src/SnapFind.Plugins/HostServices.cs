@@ -27,7 +27,9 @@ namespace SnapFind
         {
             _pluginId = PluginPathSafety.ToSafeDirectoryName(pluginId);
             PluginDirectory = pluginDirectory;
-            Commands = new PluginHostCommands(_pluginId, permissions);
+            var commands = new PluginHostCommands(_pluginId, permissions);
+            Commands = commands;
+            Tables = commands;
 
             string root = Path.Combine(GetPluginDataRoot(), _pluginId);
             _store = new PluginDataStore(root);
@@ -68,6 +70,9 @@ namespace SnapFind
 
         /// <summary>宿主能力总线（截图/OCR/结果窗口/设置页/搜索/暂存片段）。</summary>
         public IHostCommands? Commands { get; }
+
+        /// <summary>表格能力总线（API v3：框选表格 + 文本块坐标）。</summary>
+        public IHostTableCommands? Tables { get; }
 
         /// <summary>宿主版本（来自程序集元数据，不再手写硬编码）。</summary>
         public static string HostVersion
