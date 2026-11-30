@@ -289,6 +289,15 @@ namespace SnapFind.Plugin.Testing
         /// <summary>测试里让 CaptureTableAsync 返回的 BlocksAvailable。</summary>
         public bool NextCaptureBlocksAvailable { get; set; } = true;
 
+        /// <summary>测试里让 RecognizeBlocksAsync 返回的文本。</summary>
+        public string NextRecognizeText { get; set; } = "recognized blocks";
+
+        /// <summary>测试里让 RecognizeBlocksAsync 返回的块坐标。</summary>
+        public IReadOnlyList<OcrTextBlock> NextRecognizeBlocks { get; set; } = Array.Empty<OcrTextBlock>();
+
+        /// <summary>测试里让 RecognizeBlocksAsync 返回的 BlocksAvailable。</summary>
+        public bool NextRecognizeBlocksAvailable { get; set; } = true;
+
         public List<string> AskedToOpenSettings { get; } = new();
 
         public List<string> AskedToSearch { get; } = new();
@@ -322,6 +331,17 @@ namespace SnapFind.Plugin.Testing
                 PngImage = Array.Empty<byte>(),
                 Blocks = NextCaptureBlocks,
                 BlocksAvailable = NextCaptureBlocksAvailable
+            });
+        }
+
+        public Task<OcrBlockResult> RecognizeBlocksAsync(byte[] pngImage, System.Threading.CancellationToken cancellationToken = default)
+        {
+            Require(PluginPermissions.Ocr);
+            return Task.FromResult(new OcrBlockResult
+            {
+                Text = NextRecognizeText,
+                Blocks = NextRecognizeBlocks,
+                BlocksAvailable = NextRecognizeBlocksAvailable
             });
         }
 

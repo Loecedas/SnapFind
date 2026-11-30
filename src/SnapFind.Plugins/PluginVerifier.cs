@@ -43,6 +43,7 @@ namespace SnapFind
         {
             ["CaptureAsync"] = new[] { PluginPermissions.Capture, PluginPermissions.Screenshot },
             ["CaptureTableAsync"] = new[] { PluginPermissions.Capture, PluginPermissions.Screenshot },
+            ["RecognizeBlocksAsync"] = new[] { PluginPermissions.Ocr },
             ["GetStagedTextsAsync"] = new[] { PluginPermissions.Capture, PluginPermissions.Screenshot },
             ["RecognizeAsync"] = new[] { PluginPermissions.Ocr },
             ["ShowResultAsync"] = new[] { PluginPermissions.Ui },

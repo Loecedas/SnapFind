@@ -39,6 +39,14 @@ namespace SnapFind.Tests
                         new OcrTextBlock { Text = "A1", X = 1, Y = 2, Width = 3, Height = 4, Confidence = 0.9f }
                     }
                 });
+
+            public Task<OcrBlockResult> RecognizeBlocksAsync(byte[] pngImage, CancellationToken cancellationToken = default) =>
+                Task.FromResult(new OcrBlockResult
+                {
+                    Text = "blocks",
+                    BlocksAvailable = true,
+                    Blocks = new[] { new OcrTextBlock { Text = "B2" } }
+                });
         }
 
         [Fact]
@@ -53,11 +61,13 @@ namespace SnapFind.Tests
                 var denied = new HostServices("Test.Plugin", ".", new[] { PluginPermissions.Clipboard });
                 Assert.NotNull(denied.Tables);
                 await Assert.ThrowsAsync<UnauthorizedAccessException>(() => denied.Tables!.CaptureTableAsync());
+                await Assert.ThrowsAsync<UnauthorizedAccessException>(() => denied.Tables!.RecognizeBlocksAsync(new byte[] { 1 }));
 
                 var allowed = new HostServices("Test.Plugin", ".", new[]
                 {
                     PluginPermissions.Capture,
-                    PluginPermissions.Screenshot
+                    PluginPermissions.Screenshot,
+                    PluginPermissions.Ocr
                 });
                 TableCaptureResult result = await allowed.Tables!.CaptureTableAsync();
                 Assert.Equal("table", result.Text);
@@ -66,6 +76,10 @@ namespace SnapFind.Tests
                 Assert.Equal("A1", block.Text);
                 Assert.Equal(1, block.X);
                 Assert.Equal(0.9f, block.Confidence, 3);
+
+                OcrBlockResult recognized = await allowed.Tables!.RecognizeBlocksAsync(new byte[] { 1 });
+                Assert.Equal("blocks", recognized.Text);
+                Assert.Equal("B2", Assert.Single(recognized.Blocks).Text);
             }
             finally
             {

@@ -40,10 +40,29 @@ public sealed class TableCaptureResult
 /// </list>
 ///
 /// 线程：都可以从任意线程 await；宿主会自行切回 UI 线程。
-/// 权限：<c>capture</c> + <c>screenshot</c>。
+/// 权限：<see cref="CaptureTableAsync"/> 需要 <c>capture</c> + <c>screenshot</c>；
+/// <see cref="RecognizeBlocksAsync"/> 需要 <c>ocr</c>。
 /// </summary>
 public interface IHostTableCommands
 {
     /// <summary>唤起宿主截图（用户框选一个表格），返回原始 PNG 与文本块坐标。</summary>
     Task<TableCaptureResult> CaptureTableAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 识别插件自己提供的图片（剪贴板图片、文件、截图历史等），返回文本与块坐标。
+    /// 强制走宿主内置 OCR；权限：<c>ocr</c>。
+    /// </summary>
+    Task<OcrBlockResult> RecognizeBlocksAsync(byte[] pngImage, CancellationToken cancellationToken = default);
+}
+
+/// <summary>一次「PNG → 文本 + 块坐标」的识别结果。</summary>
+public sealed class OcrBlockResult
+{
+    public string Text { get; init; } = "";
+
+    /// <summary>坐标单位是传入 PNG 的像素，左上原点。</summary>
+    public IReadOnlyList<OcrTextBlock> Blocks { get; init; } = Array.Empty<OcrTextBlock>();
+
+    /// <summary>false 表示内置引擎不可用/初始化失败；空图片也可能是 true。</summary>
+    public bool BlocksAvailable { get; init; }
 }

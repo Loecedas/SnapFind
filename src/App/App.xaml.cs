@@ -2339,7 +2339,7 @@ namespace SnapFind
         /// <summary>插件截图同一时刻只允许一个（普通截图与表格截图共用这个闸门）。</summary>
         private bool IsPluginCaptureBusy => _pluginCaptureTcs != null || _pluginTableCaptureTcs != null;
 
-        private static IReadOnlyList<OcrTextBlock> ToContractBlocks(IReadOnlyList<OcrRecognizedBlock> blocks)
+        internal static IReadOnlyList<OcrTextBlock> ToContractBlocks(IReadOnlyList<OcrRecognizedBlock> blocks)
         {
             if (blocks == null || blocks.Count == 0) return Array.Empty<OcrTextBlock>();
 

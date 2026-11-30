@@ -51,6 +51,12 @@ namespace SnapFind
             return DispatcherTables.CaptureTableAsync(cancellationToken);
         }
 
+        public Task<OcrBlockResult> RecognizeBlocksAsync(byte[] pngImage, CancellationToken cancellationToken = default)
+        {
+            Require(PluginPermissions.Ocr);
+            return DispatcherTables.RecognizeBlocksAsync(pngImage, cancellationToken);
+        }
+
         public Task<string> RecognizeAsync(byte[] pngImage, CancellationToken cancellationToken = default)
         {
             Require(PluginPermissions.Ocr);
