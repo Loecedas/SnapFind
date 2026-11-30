@@ -375,12 +375,12 @@
             </Border>
 
             <!-- 3. Embedded OCR Real-time Translation Panel -->
-            <!-- 面板高度随内容增长，由宿主按实际高度加高窗口；长到窗口上限时改为面板内滚动
-                 （ScrollBar=Auto），否则内容会被窗口底边静默切掉。 -->
+            <!-- 面板高度随内容增长，由宿主按实际高度加高窗口；长到窗口上限时由宿主给容器设有限 MaxHeight，
+                 同时关闭外层垂直滚动（Disabled），把有限高度透传给插件面板内部滚动区，避免双层滚动条和裁切卡片底栏。 -->
             <ScrollViewer x:Name="OcrTransPanelScroll"
                           Grid.Row="2"
                           Margin="14,6,14,10"
-                          VerticalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Disabled"
                           HorizontalScrollBarVisibility="Disabled"
                           Visibility="Collapsed">
                 <ContentControl x:Name="OcrTransPanel"/>

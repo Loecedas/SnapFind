@@ -50,7 +50,13 @@ namespace SnapFind
         /// <summary>展开译文面板时需要额外加高的像素（实测面板高度 + 间距）；收起或还原时归零。</summary>
         private double _panelExtraHeight;
 
-        /// <summary>内嵌译文面板（含限高 ScrollViewer）当前是否可见。</summary>
+        /// <summary>GrowWindowForPanel 执行期重入保护标记，屏蔽自身改动 MaxHeight / Height 触发的 SizeChanged。</summary>
+        private bool _isGrowingWindowForPanel;
+
+        /// <summary>GrowWindowForPanel 调度合并标记，避免同帧内多次 SizeChanged 重复排队。</summary>
+        private bool _growPanelScheduled;
+
+        /// <summary>内嵌译文面板容器当前是否可见。</summary>
         private bool IsTransPanelVisible
         {
             get => OcrTransPanelScroll != null && OcrTransPanelScroll.Visibility == Visibility.Visible;
@@ -69,7 +75,21 @@ namespace SnapFind
             if (RootGrid == null) return;
 
             RowDefinition row = RootGrid.RowDefinitions[1];
-            if (_row1LockedHeight != null || !row.Height.IsStar) return;
+            if (_row1LockedHeight != null)
+            {
+                row.Height = new GridLength(_row1LockedHeight.Value, GridUnitType.Pixel);
+                return;
+            }
+
+            if (!row.Height.IsStar)
+            {
+                if (_naturalRow1Height is > 0)
+                {
+                    _row1LockedHeight = _naturalRow1Height.Value;
+                    row.Height = new GridLength(_row1LockedHeight.Value, GridUnitType.Pixel);
+                }
+                return;
+            }
 
             double h = row.ActualHeight;
             if (h <= 0) h = _naturalRow1Height ?? 0;
@@ -136,48 +156,118 @@ namespace SnapFind
         /// 之前的写法在情形② 把识别框直接改成 <c>*</c>，结果 Auto 行的面板把空间吃干，
         /// 识别框被压到只剩两行（用户看到的就是“输入区域高度很低”）。
         /// </summary>
+        internal readonly record struct PanelLayoutResult(
+            double Row1Height,
+            double PanelMaxHeight,
+            double PanelExtraHeight,
+            double WindowHeight,
+            bool FitsWithoutSharing);
+
+        /// <summary>
+        /// 计算内嵌译文面板展开时的 Row1 高度、面板上限与窗口目标高度（纯函数，便于单测验证临界值）。
+        /// </summary>
+        internal static PanelLayoutResult ComputePanelLayout(
+            double lockedWindowHeight,
+            double row1Natural,
+            double panelWant,
+            double panelRowMargin,
+            double minWindowHeight,
+            double maxWindowHeight,
+            double row1MinHeight = 48.0)
+        {
+            double safeRow1 = Math.Max(0, row1Natural);
+            double safeMargin = Math.Max(0, panelRowMargin);
+
+            // 窗口高度里不归 Row1/Row2 的部分：标题栏 + 底栏 + 边距
+            double chrome = Math.Max(0, lockedWindowHeight - safeRow1);
+            double available = Math.Max(0, maxWindowHeight - chrome);
+
+            // 面板尚未完成首次布局测量时，不再用 190px 兜底高估（会导致加载态底栏下方出现大块留白）；
+            // 待面板渲染出真实高度并触发 SizeChanged 后再按实测值精确长高。
+            if (panelWant <= 0 || double.IsNaN(panelWant) || double.IsInfinity(panelWant))
+            {
+                double baseHeight = Math.Round(Math.Clamp(lockedWindowHeight, minWindowHeight, maxWindowHeight));
+                return new PanelLayoutResult(safeRow1, double.PositiveInfinity, 0, baseHeight, true);
+            }
+
+            if (safeRow1 + panelWant + safeMargin <= available)
+            {
+                // ① 都放得下：把 Row1 复原为自然行高，窗口按需精确长高，面板不限高
+                double panelExtra = panelWant + safeMargin;
+                double fit = chrome + safeRow1 + panelExtra;
+                double targetHeight = Math.Round(Math.Clamp(fit, minWindowHeight, maxWindowHeight));
+                return new PanelLayoutResult(safeRow1, double.PositiveInfinity, panelExtra, targetHeight, true);
+            }
+
+            // ② 放不下：窗口长到上限，按比例分配空间（预算先扣掉面板行上下 Margin）
+            double maxPanelSpace = Math.Max(0, available - safeMargin);
+            double ocrShare = Math.Clamp(safeRow1, available * 0.35, available * 0.60);
+            double panelShare = available - ocrShare - safeMargin;
+            if (panelShare < 120.0 && maxPanelSpace > 120.0)
+            {
+                panelShare = 120.0;
+                ocrShare = Math.Max(row1MinHeight, maxPanelSpace - panelShare);
+            }
+            panelShare = Math.Max(0, available - ocrShare - safeMargin);
+
+            double clampedMax = Math.Round(Math.Max(minWindowHeight, maxWindowHeight));
+            return new PanelLayoutResult(ocrShare, panelShare, panelShare + safeMargin, clampedMax, false);
+        }
+
         private void GrowWindowForPanel()
         {
+            if (_isGrowingWindowForPanel || _growPanelScheduled) return;
+            _growPanelScheduled = true;
+
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!IsTransPanelVisible || !_lockedWindowHeight.HasValue) return;
+                _growPanelScheduled = false;
+                if (_isGrowingWindowForPanel || !IsTransPanelVisible || !_lockedWindowHeight.HasValue) return;
 
-                RootGrid.UpdateLayout();
-
-                double row1Natural = _row1LockedHeight ?? _naturalRow1Height ?? 0;
-                if (row1Natural <= 0) row1Natural = RootGrid.RowDefinitions[1].ActualHeight;
-
-                // 窗口高度里不归 Row1/Row2 的部分：标题栏 + 底栏 + 边距
-                double chrome = Math.Max(0, _lockedWindowHeight.Value - row1Natural);
-                double available = Math.Max(MinWindowHeight, _maxWindowHeight - chrome);
-
-                // 先放开上限量一次“面板到底想要多高”
-                OcrTransPanelScroll.MaxHeight = double.PositiveInfinity;
-                RootGrid.UpdateLayout();
-                double panelWant = OcrTransPanelScroll.DesiredSize.Height;
-                if (panelWant <= 0) panelWant = 190;
-
-                if (row1Natural + panelWant <= available)
+                _isGrowingWindowForPanel = true;
+                try
                 {
-                    // ① 都放得下
+                    RootGrid.UpdateLayout();
+
+                    double row1Natural = _row1LockedHeight ?? _naturalRow1Height ?? 0;
+                    if (row1Natural <= 0) row1Natural = RootGrid.RowDefinitions[1].ActualHeight;
+
+                    // 实读 XAML 中 OcrTransPanelScroll 的上下 Margin，避免硬编码与 XAML 脱节
+                    double panelRowMargin = Math.Max(0, OcrTransPanelScroll.Margin.Top + OcrTransPanelScroll.Margin.Bottom);
+
+                    // 先放开上限量一次“面板内容到底想要多高”
+                    // 注意：WPF 中 OcrTransPanelScroll.DesiredSize.Height 已含自身 Margin，
+                    // 取内层 OcrTransPanel.DesiredSize.Height（无 Margin）避免重复计入边距。
                     OcrTransPanelScroll.MaxHeight = double.PositiveInfinity;
-                    _panelExtraHeight = panelWant + 16;
-                    double fit = chrome + row1Natural + _panelExtraHeight;
-                    Height = Math.Round(Math.Clamp(fit, MinWindowHeight, _maxWindowHeight));
-                    return;
+                    RootGrid.UpdateLayout();
+
+                    double panelWant = OcrTransPanel.DesiredSize.Height;
+                    if (panelWant <= 0 && OcrTransPanelScroll.DesiredSize.Height > panelRowMargin)
+                    {
+                        panelWant = OcrTransPanelScroll.DesiredSize.Height - panelRowMargin;
+                    }
+
+                    PanelLayoutResult layout = ComputePanelLayout(
+                        _lockedWindowHeight.Value,
+                        row1Natural,
+                        panelWant,
+                        panelRowMargin,
+                        MinWindowHeight,
+                        _maxWindowHeight,
+                        RootGrid.RowDefinitions[1].MinHeight);
+
+                    RootGrid.RowDefinitions[1].Height = new GridLength(layout.Row1Height, GridUnitType.Pixel);
+                    OcrTransPanelScroll.MaxHeight = layout.PanelMaxHeight;
+                    _panelExtraHeight = layout.PanelExtraHeight;
+                    Height = layout.WindowHeight;
+
+                    // 在重入保护期内提交一次布局，吸收本次 MaxHeight / Height 改动引发的 SizeChanged
+                    RootGrid.UpdateLayout();
                 }
-
-                // ② 放不下：按比例分，两边都能滚
-                // 面板行自带上下 Margin 16，预算里要先扣掉，否则总高会超出窗口上限。
-                const double panelRowMargin = 16;
-                double ocrShare = Math.Clamp(row1Natural, available * 0.35, available * 0.60);
-                double panelShare = Math.Max(120, available - ocrShare - panelRowMargin);
-
-                RootGrid.RowDefinitions[1].Height = new GridLength(ocrShare, GridUnitType.Pixel);
-                OcrTransPanelScroll.MaxHeight = panelShare;
-
-                _panelExtraHeight = panelShare + panelRowMargin;
-                Height = Math.Round(_maxWindowHeight);
+                finally
+                {
+                    _isGrowingWindowForPanel = false;
+                }
             }), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
@@ -637,23 +727,7 @@ namespace SnapFind
 
             {
 
-                if (OcrTransPanel.Content == null)
-
-                {
-
-                    var customPanel = PluginManager.CreateFirstOcrPanel(OcrTextBox, "SnapFind.Plugin.Translation");
-
-                    if (customPanel != null)
-
-                    {
-
-                        OcrTransPanel.Content = customPanel;
-
-                    }
-
-                }
-
-
+                EnsureInlineTranslationPanel();
 
                 SetTranslationPanelVisible(true);
 
@@ -1932,9 +2006,9 @@ namespace SnapFind
 
             // 译文是异步回来的，面板内容变高时窗口要跟着再长一次；
             // 否则用户会看到结果区被窗口底边切掉（宽度不变，不会自激）。
-            panel.SizeChanged += (_, _) =>
+            panel.SizeChanged += (_, e) =>
             {
-                if (IsTransPanelVisible) GrowWindowForPanel();
+                if (!_isGrowingWindowForPanel && IsTransPanelVisible && e.HeightChanged) GrowWindowForPanel();
             };
 
             return panel;
