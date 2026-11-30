@@ -57,6 +57,12 @@ namespace SnapFind
             return DispatcherTables.RecognizeBlocksAsync(pngImage, cancellationToken);
         }
 
+        public Task<bool> SetClipboardTableAsync(string tsv, string? html, CancellationToken cancellationToken = default)
+        {
+            Require(PluginPermissions.Clipboard);
+            return DispatcherTables.SetClipboardTableAsync(tsv, html, cancellationToken);
+        }
+
         public Task<string> RecognizeAsync(byte[] pngImage, CancellationToken cancellationToken = default)
         {
             Require(PluginPermissions.Ocr);

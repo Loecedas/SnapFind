@@ -41,7 +41,7 @@ public sealed class TableCaptureResult
 ///
 /// 线程：都可以从任意线程 await；宿主会自行切回 UI 线程。
 /// 权限：<see cref="CaptureTableAsync"/> 需要 <c>capture</c> + <c>screenshot</c>；
-/// <see cref="RecognizeBlocksAsync"/> 需要 <c>ocr</c>。
+/// <see cref="RecognizeBlocksAsync"/> 需要 <c>ocr</c>；<see cref="SetClipboardTableAsync"/> 需要 <c>clipboard</c>。
 /// </summary>
 public interface IHostTableCommands
 {
@@ -53,6 +53,14 @@ public interface IHostTableCommands
     /// 强制走宿主内置 OCR；权限：<c>ocr</c>。
     /// </summary>
     Task<OcrBlockResult> RecognizeBlocksAsync(byte[] pngImage, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 把表格写入剪贴板：<paramref name="tsv"/> 写 <c>CF_UNICODETEXT</c>，
+    /// <paramref name="html"/> 不为 null 时同时写 <c>CF_HTML</c>（只传表格片段，不要整份文档）。
+    /// <paramref name="html"/> 为 null = 无格式复制（粘 Excel/WPS 只填数据）。
+    /// 复用宿主的 Win32 重试通道；权限：<c>clipboard</c>。
+    /// </summary>
+    Task<bool> SetClipboardTableAsync(string tsv, string? html, CancellationToken cancellationToken = default);
 }
 
 /// <summary>一次「PNG → 文本 + 块坐标」的识别结果。</summary>

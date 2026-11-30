@@ -57,6 +57,12 @@ namespace SnapFind.Plugin.Testing
 
         public string? Clipboard { get; private set; }
 
+        /// <summary>最后一次 SetClipboardTableAsync 写入的 TSV（便于断言双格式复制）。</summary>
+        public string? LastTableTsv => _commands.LastTableTsv;
+
+        /// <summary>最后一次 SetClipboardTableAsync 写入的 HTML（null = 无格式复制）。</summary>
+        public string? LastTableHtml => _commands.LastTableHtml;
+
         public bool Disposed { get; private set; }
 
         // ───────────────────────── IHostServices ─────────────────────────
@@ -298,6 +304,12 @@ namespace SnapFind.Plugin.Testing
         /// <summary>测试里让 RecognizeBlocksAsync 返回的 BlocksAvailable。</summary>
         public bool NextRecognizeBlocksAvailable { get; set; } = true;
 
+        /// <summary>最后一次 SetClipboardTableAsync 写入的 TSV。</summary>
+        public string? LastTableTsv { get; private set; }
+
+        /// <summary>最后一次 SetClipboardTableAsync 写入的 HTML。</summary>
+        public string? LastTableHtml { get; private set; }
+
         public List<string> AskedToOpenSettings { get; } = new();
 
         public List<string> AskedToSearch { get; } = new();
@@ -343,6 +355,14 @@ namespace SnapFind.Plugin.Testing
                 Blocks = NextRecognizeBlocks,
                 BlocksAvailable = NextRecognizeBlocksAvailable
             });
+        }
+
+        public Task<bool> SetClipboardTableAsync(string tsv, string? html, System.Threading.CancellationToken cancellationToken = default)
+        {
+            Require(PluginPermissions.Clipboard);
+            LastTableTsv = tsv;
+            LastTableHtml = html;
+            return Task.FromResult(true);
         }
 
         public Task<string> RecognizeAsync(byte[] pngImage, System.Threading.CancellationToken cancellationToken = default)

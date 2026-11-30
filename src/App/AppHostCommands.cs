@@ -55,6 +55,11 @@ namespace SnapFind
             }
         }
 
+        public Task<bool> SetClipboardTableAsync(string tsv, string? html, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(ClipboardHelper.SetTable(tsv, html));
+        }
+
         public async Task<string> RecognizeAsync(byte[] pngImage, CancellationToken cancellationToken = default)
         {
             if (pngImage == null || pngImage.Length == 0) return string.Empty;

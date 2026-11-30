@@ -1,10 +1,38 @@
+using System;
 using System.Diagnostics;
+using System.Globalization;
+using System.Text;
 using Xunit;
 
 namespace SnapFind.Tests
 {
     public class ClipboardHelperTests
     {
+        [Fact]
+        public void BuildCfHtml_HeaderOffsetsAreUtf8ByteOffsets()
+        {
+            const string fragment = "<table><tr><td>中文 A1</td><td>B1</td></tr></table>";
+            string html = ClipboardHelper.BuildCfHtml(fragment);
+            byte[] bytes = Encoding.UTF8.GetBytes(html);
+
+            int startHtml = ReadOffset(html, "StartHTML");
+            int endHtml = ReadOffset(html, "EndHTML");
+            int startFragment = ReadOffset(html, "StartFragment");
+            int endFragment = ReadOffset(html, "EndFragment");
+
+            Assert.Equal("<html>", Encoding.UTF8.GetString(bytes, startHtml, "<html>".Length));
+            Assert.Equal(fragment, Encoding.UTF8.GetString(bytes, startFragment, endFragment - startFragment));
+            Assert.Equal(bytes.Length, endHtml);
+            Assert.True(startHtml < startFragment && startFragment <= endFragment && endFragment < endHtml);
+        }
+
+        private static int ReadOffset(string html, string name)
+        {
+            int index = html.IndexOf(name + ":", StringComparison.Ordinal);
+            Assert.True(index >= 0, $"missing {name}");
+            return int.Parse(html.Substring(index + name.Length + 1, 10), CultureInfo.InvariantCulture);
+        }
+
         [Fact]
         public void SetText_FastAndAccurate()
         {
