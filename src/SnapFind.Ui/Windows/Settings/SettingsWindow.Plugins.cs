@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -77,6 +77,7 @@ namespace SnapFind
             if (ext == ".zip")
             {
                 string tempExtract = Path.Combine(Path.GetTempPath(), "SnapFind_Plugin_Ext_" + Guid.NewGuid().ToString("N"));
+                bool stagedUpdate = false;
                 try
                 {
                     System.IO.Compression.ZipFile.ExtractToDirectory(fileName, tempExtract);
@@ -84,29 +85,36 @@ namespace SnapFind
                     var topDirs = Directory.GetDirectories(tempExtract);
                     var topFiles = Directory.GetFiles(tempExtract);
 
+                    string sourceRoot;
+                    string folderName;
                     if (topDirs.Length == 1 && topFiles.Length == 0)
                     {
-                        string folderName = Path.GetFileName(topDirs[0]);
-                        targetPluginDir = Path.Combine(pluginsDir, folderName);
-                        if (Directory.Exists(targetPluginDir))
-                        {
-                            try { Directory.Delete(targetPluginDir, true); } catch { }
-                        }
-                        Directory.CreateDirectory(targetPluginDir);
-                        CopyDirectoryRecursive(topDirs[0], targetPluginDir);
-                        detectedPluginName = folderName;
+                        sourceRoot = topDirs[0];
+                        folderName = Path.GetFileName(topDirs[0]);
                     }
                     else
                     {
-                        string cleanName = detectedPluginName.Split(new[] { '_' })[0];
-                        targetPluginDir = Path.Combine(pluginsDir, cleanName);
+                        sourceRoot = tempExtract;
+                        folderName = detectedPluginName.Split(new[] { '_' })[0];
+                    }
+
+                    targetPluginDir = Path.Combine(pluginsDir, folderName);
+                    detectedPluginName = folderName;
+
+                    if (PluginManager.IsPluginDirectoryLoaded(targetPluginDir))
+                    {
+                        // 已加载的插件覆盖更新：暂存到 .pending，重启时在加载 DLL 前原子替换，避开文件锁与 WPF BAML 缓存。
+                        PluginManager.StagePendingPluginUpdate(sourceRoot, pluginsDir, folderName);
+                        stagedUpdate = true;
+                    }
+                    else
+                    {
                         if (Directory.Exists(targetPluginDir))
                         {
                             try { Directory.Delete(targetPluginDir, true); } catch { }
                         }
                         Directory.CreateDirectory(targetPluginDir);
-                        CopyDirectoryRecursive(tempExtract, targetPluginDir);
-                        detectedPluginName = cleanName;
+                        CopyDirectoryRecursive(sourceRoot, targetPluginDir);
                     }
                 }
                 finally
@@ -116,6 +124,12 @@ namespace SnapFind
                         if (Directory.Exists(tempExtract)) Directory.Delete(tempExtract, true);
                     }
                     catch { }
+                }
+
+                if (stagedUpdate)
+                {
+                    PromptRestartForPluginUpdate(detectedPluginName);
+                    return;
                 }
             }
             else
@@ -247,6 +261,12 @@ namespace SnapFind
             if (!alreadyInPlace)
             {
                 targetDir = Path.Combine(pluginsDir, folderName);
+                if (PluginManager.IsPluginDirectoryLoaded(targetDir))
+                {
+                    PluginManager.StagePendingPluginUpdate(sourceFull, pluginsDir, folderName);
+                    PromptRestartForPluginUpdate(folderName);
+                    return;
+                }
                 if (Directory.Exists(targetDir))
                 {
                     try { Directory.Delete(targetDir, true); } catch { }
@@ -262,6 +282,41 @@ namespace SnapFind
 
             (string noticeText, string noticeHotkey) = BuildPluginImportMessage(targetDir, folderName);
             ShowPluginsNotice(noticeText, noticeHotkey);
+        }
+
+        private void PromptRestartForPluginUpdate(string pluginName)
+        {
+            string msg = Localization.IsEnglish
+                ? $"A new version of \"{pluginName}\" is ready and will take effect after restarting SnapFind (your settings are preserved).\n\nRestart now?"
+                : $"插件「{pluginName}」的新版本已准备就绪，重启 SnapFind 后生效（个人设置将保留）。\n\n是否立即重启？";
+            string title = Localization.IsEnglish ? "Plugin Update Ready" : "插件更新就绪";
+            string restartLabel = Localization.IsEnglish ? "Restart Now" : "立即重启";
+            string laterLabel = Localization.IsEnglish ? "Later" : "稍后重启";
+
+            var result = ModernDialog.Show(
+                msg, title, MessageBoxButton.OKCancel, MessageBoxImage.Information,
+                confirmLabel: restartLabel, cancelLabel: laterLabel);
+
+            if (result == MessageBoxResult.OK)
+            {
+                try
+                {
+                    string? exe = Environment.ProcessPath;
+                    if (!string.IsNullOrEmpty(exe))
+                    {
+                        Process.Start(new ProcessStartInfo { FileName = exe, UseShellExecute = true });
+                    }
+                    System.Windows.Application.Current?.Shutdown();
+                }
+                catch { }
+            }
+            else
+            {
+                string tip = Localization.IsEnglish
+                    ? $"\"{pluginName}\" update staged; restart SnapFind to apply."
+                    : $"「{pluginName}」更新已暂存，重启 SnapFind 后生效";
+                ShowPluginsNotice(tip);
+            }
         }
 
         /// <summary>目录本身含 plugin.json 就用它；否则只在「恰好一个子目录含清单」时下沉一层。</summary>

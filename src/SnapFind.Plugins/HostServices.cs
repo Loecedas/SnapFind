@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json;
 using System.Windows;
 using SnapFind.Plugin.Abstractions;
 
@@ -18,6 +19,7 @@ namespace SnapFind
     {
         private readonly string _pluginId;
         private readonly PluginDataStore _store;
+        private readonly PluginSettingsStore _settings;
         private readonly Dictionary<string, HostHotkeyHandle> _hotkeys = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _hotkeyNotifications = new(StringComparer.OrdinalIgnoreCase);
         private readonly object _hotkeyGate = new();
@@ -31,8 +33,9 @@ namespace SnapFind
             Commands = commands;
             Tables = commands;
 
-            string root = Path.Combine(GetPluginDataRoot(), _pluginId);
+            string root = PluginSettingsStore.GetDefaultRoot(_pluginId);
             _store = new PluginDataStore(root);
+            _settings = new PluginSettingsStore(_store, _pluginId);
         }
 
         public string AppVersion => HostVersion;
@@ -220,6 +223,58 @@ namespace SnapFind
             return _store.Save(value, name);
         }
 
+        /// <summary>
+        /// 声明式设置的存储（宿主统一设置外壳与插件共用同一份）。
+        /// 普通值在 settings.json，密钥在 DPAPI 加密的 secrets.bin。
+        /// </summary>
+        public PluginSettingsStore SettingsStore => _settings;
+
+        public T? GetSetting<T>(string key)
+        {
+            // 只读已存值；没存过时返回 default。
+            // 「没存过 → 用 schema 里的 default」由设置外壳负责（它持有清单），
+            // 避免插件在本方法里越权访问 manifest。
+            return _settings.GetValue<T>(key);
+        }
+
+        public bool SetSetting<T>(string key, T value)
+        {
+            if (string.IsNullOrWhiteSpace(key)) return false;
+
+            try
+            {
+                JsonElement element = JsonSerializer.SerializeToElement(value);
+                bool saved = _settings.SetValue(key, element);
+                if (!saved) Log($"setting '{key}' write failed", LogLevel.Warn);
+                return saved;
+            }
+            catch (Exception ex)
+            {
+                Log($"setting '{key}' write failed: {ex.Message}", LogLevel.Warn);
+                return false;
+            }
+        }
+
+        public string? GetSecret(string key)
+        {
+            return _settings.GetSecret(key);
+        }
+
+        public bool HasSecret(string key)
+        {
+            return _settings.HasSecret(key);
+        }
+
+        public bool SetSecret(string key, string? value)
+        {
+            return _settings.SetSecret(key, value);
+        }
+
+        public bool ClearSecret(string key)
+        {
+            return _settings.ClearSecret(key);
+        }
+
         public bool SetClipboardText(string text)
         {
             try { return ClipboardHelper.SetText(text); }
@@ -400,21 +455,6 @@ namespace SnapFind
                 if (slot != 0) PluginHotkeyRegistry.Unregister(slot);
                 _owner.RemoveHandle(Id, this);
             }
-        }
-
-        private static string GetPluginDataRoot()
-        {
-            try
-            {
-                string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                if (!string.IsNullOrWhiteSpace(local))
-                {
-                    return Path.Combine(local, "SnapFind", "plugin-data");
-                }
-            }
-            catch { }
-
-            return Path.Combine(AppContext.BaseDirectory, "cache", "plugin-data");
         }
     }
 }

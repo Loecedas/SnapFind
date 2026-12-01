@@ -159,10 +159,70 @@ namespace SnapFind
             string pluginsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "plugins");
             if (!Directory.Exists(pluginsDir)) return;
 
+            ApplyPendingPluginUpdates(pluginsDir);
+
             foreach (var dir in Directory.GetDirectories(pluginsDir))
             {
+                if (Path.GetFileName(dir).StartsWith(".", StringComparison.Ordinal)) continue;
                 LoadAndRegisterPlugin(dir);
             }
+        }
+
+        /// <summary>在加载任何插件 DLL 之前，把上次覆盖导入暂存在 .pending 的新版本原子替换到正式目录。</summary>
+        public static void ApplyPendingPluginUpdates(string pluginsDir)
+        {
+            string pendingRoot = Path.Combine(pluginsDir, ".pending");
+            if (!Directory.Exists(pendingRoot)) return;
+
+            foreach (string stagedDir in Directory.GetDirectories(pendingRoot))
+            {
+                string folderName = Path.GetFileName(stagedDir);
+                if (string.IsNullOrWhiteSpace(folderName)) continue;
+                string targetDir = Path.Combine(pluginsDir, folderName);
+
+                try
+                {
+                    if (Directory.Exists(targetDir)) SafeDeleteDirectory(targetDir);
+                    MoveOrCopyDirectory(stagedDir, targetDir);
+                }
+                catch (Exception ex)
+                {
+                    DiagLog.Warn("Plugins", $"应用待更新插件失败：{folderName} - {ex.Message}");
+                }
+            }
+
+            try
+            {
+                if (Directory.GetDirectories(pendingRoot).Length == 0 && Directory.GetFiles(pendingRoot).Length == 0)
+                {
+                    Directory.Delete(pendingRoot, recursive: true);
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>判断目标插件目录当前是否已在进程中加载运行。</summary>
+        public static bool IsPluginDirectoryLoaded(string targetDir)
+        {
+            if (string.IsNullOrWhiteSpace(targetDir)) return false;
+            string full = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            foreach (var pair in _loadedPlugins)
+            {
+                string loadedDir = pair.Value.PluginDirectory;
+                if (string.IsNullOrEmpty(loadedDir)) continue;
+                string loadedFull = Path.GetFullPath(loadedDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                if (string.Equals(loadedFull, full, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>把覆盖更新的插件目录暂存到 plugins\.pending\&lt;folderName&gt;，等待下次启动替换。</summary>
+        public static void StagePendingPluginUpdate(string sourceDir, string pluginsDir, string targetFolderName)
+        {
+            string pendingDir = Path.Combine(pluginsDir, ".pending", targetFolderName);
+            if (Directory.Exists(pendingDir)) SafeDeleteDirectory(pendingDir);
+            Directory.CreateDirectory(pendingDir);
+            MoveOrCopyDirectory(sourceDir, pendingDir);
         }
 
         /// <summary>
@@ -200,6 +260,7 @@ namespace SnapFind
 
             foreach (var dir in dirs)
             {
+                if (Path.GetFileName(dir).StartsWith(".", StringComparison.Ordinal)) continue;
                 string full = Path.GetFullPath(dir);
                 bool known = false;
                 foreach (var pair in _loadedPlugins)
@@ -870,22 +931,50 @@ namespace SnapFind
             }
         }
 
-        /// <summary>插件是否自带设置弹窗（宿主据此在操作栏放「设置」按钮）。</summary>
+        /// <summary>插件是否有设置入口：旧的自带弹窗、新的自绘内容或 schema 任一存在即可。</summary>
         public static bool PluginHasSettingsDialog(string pluginId)
         {
+            if (string.IsNullOrWhiteSpace(pluginId)) return false;
             if (!_loadedPlugins.TryGetValue(pluginId, out var instance)) return false;
             if (!IsPluginActive(pluginId)) return false;
-            if (instance.Plugin is not IUiContribution ui) return false;
 
-            try { return ui.HasSettingsDialog; }
-            catch { return false; }
+            // plugin.json 声明了 schema：宿主一定能渲染统一弹窗，不再要求插件实现 IUiContribution。
+            if (GetSettingsSchema(pluginId) != null) return true;
+
+            try
+            {
+                if (instance.Plugin is IUiContribution ui && ui.HasSettingsDialog) return true;
+            }
+            catch
+            {
+                return false;
+            }
+
+            // 只自绘内容、没把 HasSettingsDialog 打开的老插件：探测一次内容。
+            return CreateSettingsDialogContent(pluginId) != null;
         }
 
-        /// <summary>打开插件自己的设置弹窗。</summary>
+        /// <summary>
+        /// 打开插件设置：优先统一弹窗（自绘内容 / schema），没有内容再回落到插件自己的旧弹窗。
+        /// </summary>
         public static bool ShowPluginSettingsDialog(string pluginId)
         {
+            if (string.IsNullOrWhiteSpace(pluginId)) return false;
             if (!_loadedPlugins.TryGetValue(pluginId, out var instance)) return false;
             if (!IsPluginActive(pluginId)) return false;
+
+            // 1) 统一外壳。App 启动时会把 UI 实现注入到 PluginSettingsDialogRouting；
+            //    返回 false 表示“没有可渲染的内容”，不是失败。
+            try
+            {
+                if (PluginSettingsDialogRouting.Show?.Invoke(pluginId) == true) return true;
+            }
+            catch (Exception ex)
+            {
+                RecordExtensionFault(pluginId, "settings dialog shell failed: " + ex.Message);
+            }
+
+            // 2) 旧路径：插件完全自己 ShowDialog。
             if (instance.Plugin is not IUiContribution ui || !ui.HasSettingsDialog) return false;
 
             try
@@ -896,6 +985,45 @@ namespace SnapFind
             catch (Exception ex)
             {
                 RecordExtensionFault(pluginId, "settings dialog failed: " + ex.Message);
+                return false;
+            }
+        }
+
+        /// <summary>插件是否实现了设置页动作按钮的回调接口。</summary>
+        public static bool SupportsSettingsActions(string pluginId)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(pluginId)) return false;
+                if (!_loadedPlugins.TryGetValue(pluginId, out var instance)) return false;
+                if (!IsPluginActive(pluginId)) return false;
+                return instance.Plugin is IPluginSettingsAction;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 执行设置页里 type=action 的按钮。插件未实现、未启用或抛异常时返回 false，
+        /// 异常记入扩展故障（不向 UI 冒泡）。
+        /// </summary>
+        public static bool ExecuteSettingsAction(string pluginId, string actionId)
+        {
+            if (string.IsNullOrWhiteSpace(pluginId) || string.IsNullOrWhiteSpace(actionId)) return false;
+            if (!_loadedPlugins.TryGetValue(pluginId, out var instance)) return false;
+            if (!IsPluginActive(pluginId)) return false;
+            if (instance.Plugin is not IPluginSettingsAction action) return false;
+
+            try
+            {
+                action.ExecuteSettingsAction(actionId);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                RecordExtensionFault(pluginId, "settings action '" + actionId + "' failed: " + ex.Message);
                 return false;
             }
         }
@@ -914,6 +1042,51 @@ namespace SnapFind
             catch (Exception ex)
             {
                 RecordExtensionFault(pluginId, "settings section failed: " + ex.Message);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 取插件自绘的设置内容（宿主会把它放进统一外壳）；未实现/未启用/返回 null 时
+        /// 由调用方回落到 <see cref="ShowPluginSettingsDialog"/>。
+        /// </summary>
+        public static FrameworkElement? CreateSettingsDialogContent(string pluginId)
+        {
+            try
+            {
+                if (_loadedPlugins.TryGetValue(pluginId, out var instance) && IsPluginActive(pluginId))
+                {
+                    if (instance.Plugin is IUiContribution ui)
+                    {
+                        return ui.CreateSettingsDialogContent();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                RecordExtensionFault(pluginId, "settings dialog content failed: " + ex.Message);
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 取插件在 plugin.json 里声明的设置 schema；未加载/未启用/未声明设置时返回 null。
+        /// 宿主据此决定是否用统一外壳渲染设置弹窗。
+        /// </summary>
+        public static PluginSettingsSchema? GetSettingsSchema(string pluginId)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(pluginId)) return null;
+                if (!_loadedPlugins.TryGetValue(pluginId, out var instance)) return null;
+                if (!IsPluginActive(pluginId)) return null;
+
+                return PluginSettingsSchema.FromManifest(instance.Manifest);
+            }
+            catch (Exception ex)
+            {
+                RecordExtensionFault(pluginId, "settings schema failed: " + ex.Message);
                 return null;
             }
         }
@@ -1497,10 +1670,18 @@ namespace SnapFind
                 {
                     gesture = persisted;
                 }
-                else if (isPrimaryHotkey)
+                else
                 {
-                    ResolvePluginHotkey(manifest, instance.Plugin, out string modifiers, out string key);
-                    gesture = string.IsNullOrWhiteSpace(modifiers) ? key : modifiers + "," + key;
+                    string? storedSetting = instance.Host?.SettingsStore?.GetValue<string>(declaration.Id);
+                    if (!string.IsNullOrWhiteSpace(storedSetting))
+                    {
+                        gesture = storedSetting;
+                    }
+                    else if (isPrimaryHotkey)
+                    {
+                        ResolvePluginHotkey(manifest, instance.Plugin, out string modifiers, out string key);
+                        gesture = string.IsNullOrWhiteSpace(modifiers) ? key : modifiers + "," + key;
+                    }
                 }
             }
             if (string.IsNullOrWhiteSpace(gesture)) gesture = declaration.Default;

@@ -55,12 +55,36 @@ namespace SnapFind
                 .DefaultIfEmpty(16)
                 .Median() * 0.55);
 
+            // 居中排版（如网页卡片、标题+按钮）每行中心 X 基本对齐而左边缘参差不齐，此时不应在行首硬补缩进空格。
+            if (IsCenteredLayout(assembledLines, characterWidth))
+            {
+                return string.Join(Environment.NewLine, assembledLines.Select(line => line.Text.Trim())).TrimEnd();
+            }
+
             return string.Join(Environment.NewLine, assembledLines.Select(line =>
             {
                 int indentColumns = (int)Math.Round(Math.Max(0, line.MinX - left) / characterWidth);
                 string indent = new string(' ', Math.Min(24, indentColumns));
                 return indent + line.Text.TrimEnd();
             })).TrimEnd();
+        }
+
+        private static bool IsCenteredLayout(List<AssembledLine> lines, double characterWidth)
+        {
+            if (lines.Count < 2) return false;
+
+            double minWidth = lines.Min(l => l.Width);
+            double maxWidth = lines.Max(l => l.Width);
+            if (maxWidth - minWidth < characterWidth * 4) return false;
+
+            double left = lines.Min(l => l.MinX);
+            int leftAlignedCount = lines.Count(l => l.MinX - left <= characterWidth);
+            if (leftAlignedCount > 1 && leftAlignedCount * 2 >= lines.Count) return false;
+
+            double maxLeftDrift = lines.Max(l => l.MinX - left);
+            double medianCenter = lines.Select(l => (l.MinX + l.MaxX) / 2.0).Median();
+            double maxCenterDrift = lines.Max(l => Math.Abs((l.MinX + l.MaxX) / 2.0 - medianCenter));
+            return maxCenterDrift <= characterWidth && maxLeftDrift > maxCenterDrift * 2.0;
         }
 
         private static List<List<OcrBlockInfo>> GroupVisualLines(List<OcrBlockInfo> blocks)

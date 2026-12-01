@@ -379,11 +379,15 @@
                  同时关闭外层垂直滚动（Disabled），把有限高度透传给插件面板内部滚动区，避免双层滚动条和裁切卡片底栏。 -->
             <ScrollViewer x:Name="OcrTransPanelScroll"
                           Grid.Row="2"
-                          Margin="14,6,14,10"
+                          Margin="14,6,14,0"
+                          Focusable="False"
+                          FocusVisualStyle="{x:Null}"
                           VerticalScrollBarVisibility="Disabled"
                           HorizontalScrollBarVisibility="Disabled"
                           Visibility="Collapsed">
-                <ContentControl x:Name="OcrTransPanel"/>
+                <ContentControl x:Name="OcrTransPanel"
+                                Focusable="False"
+                                FocusVisualStyle="{x:Null}"/>
             </ScrollViewer>
 
             <!-- 4. Bottom Actions (Settings, Translate, Copy, Search) -->

@@ -20,4 +20,10 @@ public interface IUiContribution
 
     /// <summary>打开插件自己的设置弹窗（由宿主操作栏的「设置」按钮触发）。</summary>
     void ShowSettingsDialog() { }
+
+    /// <summary>
+    /// 返回设置内容（由宿主放进统一外壳里渲染）。返回 null 时宿主回落到 <see cref="ShowSettingsDialog"/>。
+    /// 新增成员带默认实现，旧插件二进制无需重编译。
+    /// </summary>
+    FrameworkElement? CreateSettingsDialogContent() => null;
 }
