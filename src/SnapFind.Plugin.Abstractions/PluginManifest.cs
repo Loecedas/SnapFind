@@ -36,4 +36,10 @@ public sealed class PluginManifest
 
     public List<string> Features { get; set; } = new();
     public List<string> FeaturesEn { get; set; } = new();
+
+    /// <summary>
+    /// 声明式设置项（宿主统一外壳渲染）。为空时沿用旧行为：
+    /// 插件可以用 <see cref="IUiContribution.CreateSettingsSection"/> / <c>ShowSettingsDialog</c> 自绘。
+    /// </summary>
+    public List<PluginSettingDescriptor> Settings { get; set; } = new();
 }

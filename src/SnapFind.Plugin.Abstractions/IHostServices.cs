@@ -60,6 +60,27 @@ public interface IHostServices
     /// <summary>宿主当前界面语言："zh-CN" 或 "en-US"。</summary>
     string Language => "zh-CN";
 
+    /// <summary>
+    /// 读取一项声明式设置（plugin.json 的 settings[]，值由宿主统一存储）。
+    /// 键不存在或类型不匹配时返回 default，不抛异常。
+    /// </summary>
+    T? GetSetting<T>(string key) => default;
+
+    /// <summary>写入一项声明式设置。返回是否成功（失败只记日志，不抛异常）。</summary>
+    bool SetSetting<T>(string key, T value) => false;
+
+    /// <summary>读取一项密钥设置（DPAPI 解密后的明文）；不存在/解密失败返回 null。</summary>
+    string? GetSecret(string key) => null;
+
+    /// <summary>是否已经存过该密钥（不解密，仅判断存在性）。</summary>
+    bool HasSecret(string key) => false;
+
+    /// <summary>写入一项密钥设置（宿主用 DPAPI 加密落盘）；传入空值等价于删除。</summary>
+    bool SetSecret(string key, string? value) => false;
+
+    /// <summary>删除一项密钥设置。</summary>
+    bool ClearSecret(string key) => false;
+
     /// <summary>订阅宿主语言变化；返回的句柄用于取消订阅（插件卸载时宿主也会自动清理）。</summary>
     IDisposable OnLanguageChanged(Action<string> callback) => NoopDisposable.Instance;
 }

@@ -200,9 +200,12 @@ public sealed class SamplePlugin :
 
     public FrameworkElement? CreateSettingsSection() => null; // 卡片正文只留描述 + 权限
 
+    // 旧路径：新插件优先在 plugin.json 里声明 settings，由宿主统一渲染
+    // （修改即存、深色主题、校验都不需要自己写）。只有需要实时预览等自绘 UI 时才用下面这个。
     public bool HasSettingsDialog => true;
 
-    public void ShowSettingsDialog()
+    /// <summary>返回设置正文控件，由宿主统一外壳（FluentDialogWindow）承载。</summary>
+    public FrameworkElement? CreateSettingsDialogContent()
     {
         var panel = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
 
@@ -212,31 +215,21 @@ public sealed class SamplePlugin :
             IsChecked = _config.EnableHotkey,
             Margin = new Thickness(0, 0, 0, 6)
         };
-
-        var save = new Button { Content = IsEnglish ? "Save" : "保存", Height = 30, Padding = new Thickness(12, 0, 12, 0) };
-        save.Click += (_, _) =>
-        {
-            _config.EnableHotkey = enable.IsChecked == true;
-            bool ok = _host.SavePluginConfig(_config);
-            if (ok) _host.ShowNotification("示例插件", "设置已保存");
-            else _host.ShowNotification("示例插件", "设置保存失败");
-        };
+        enable.Checked += (_, _) => SaveHotkeyOption(true);
+        enable.Unchecked += (_, _) => SaveHotkeyOption(false);
 
         panel.Children.Add(enable);
-        panel.Children.Add(save);
-
-        var dialog = new Window
-        {
-            Title = IsEnglish ? "Settings" : "设置",
-            Width = 420,
-            SizeToContent = SizeToContent.Height,
-            ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new Border { Padding = new Thickness(14), Child = panel }
-        };
-        dialog.SetResourceReference(Window.BackgroundProperty, "ThemeWindowBg");
-        dialog.ShowDialog();
+        return panel;
     }
+
+    private void SaveHotkeyOption(bool enabled)
+    {
+        _config.EnableHotkey = enabled;
+        bool ok = _host.SavePluginConfig(_config);
+        if (!ok) _host.ShowNotification("示例插件", "设置保存失败");
+    }
+
+    public void ShowSettingsDialog() { }
 
     // ---------- 内部 ----------
 

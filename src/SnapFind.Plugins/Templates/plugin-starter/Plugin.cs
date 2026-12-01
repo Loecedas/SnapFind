@@ -43,6 +43,9 @@ public sealed class __CLASS__ : IPlugin, IResultAction, IUiContribution
     {
         _host = host;
         _config = host.LoadPluginConfig<Config>() ?? new Config();
+        // plugin.json 里的 settings 由宿主统一设置页写入 SettingsStore；
+        // 需要读取时用 host.GetSetting<bool>("enabled")（默认值由宿主在首次打开设置页时落盘）。
+        // 本模板仍保留 LoadPluginConfig 示例，方便对比旧的自由配置方式。
         // 只在这里读配置，不注册热键、不建窗口（宿主会阻塞等待本方法返回）。
         _languageSubscription = host.OnLanguageChanged(_ =>
         {
@@ -94,8 +97,12 @@ public sealed class __CLASS__ : IPlugin, IResultAction, IUiContribution
     FrameworkElement? IUiContribution.CreateSettingsSection() => null;
 
     // 设置入口由宿主渲染在操作栏（与 目录/删除 并排）。
+    // 本模板已经在 plugin.json 里声明了 settings：宿主会用它渲染统一设置弹窗，
+    // 因此下面这段自绘弹窗通常不会触发，只作为「新机制无法承载时的旧路径」保留。
     bool IUiContribution.HasSettingsDialog => true;
 
+    // 旧路径：仅当 plugin.json 的 settings 无法表达你的 UI（例如需要实时预览）时才使用。
+    // 新代码优先声明 settings；确需自绘时改成返回控件、由宿主套统一外壳。
     void IUiContribution.ShowSettingsDialog()
     {
         var dialog = new Window
@@ -111,6 +118,9 @@ public sealed class __CLASS__ : IPlugin, IResultAction, IUiContribution
         dialog.SetResourceReference(Window.BackgroundProperty, "ThemeWindowBg");
         dialog.ShowDialog();
     }
+
+    // 新机制：返回 null 表示交给宿主按 plugin.json 的 settings 渲染统一设置页。
+    FrameworkElement? IUiContribution.CreateSettingsDialogContent() => null;
 
     private FrameworkElement BuildSettingsSection()
     {

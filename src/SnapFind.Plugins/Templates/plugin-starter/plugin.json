@@ -11,5 +11,36 @@
   "entryType": "__NS__.__CLASS__",
   "permissions": ["config"],
   "features": ["示例能力"],
-  "featuresEn": ["Sample capability"]
+  "featuresEn": ["Sample capability"],
+  "settings": [
+    {
+      "key": "enabled",
+      "type": "bool",
+      "label": "启用示例逻辑",
+      "labelEn": "Enable sample logic",
+      "description": "关闭后插件不再执行示例动作。",
+      "descriptionEn": "Turns the sample action off.",
+      "default": true
+    },
+    {
+      "key": "mode",
+      "type": "enum",
+      "label": "示例模式",
+      "labelEn": "Sample mode",
+      "description": "选择示例逻辑的强度；改动会自动保存。",
+      "descriptionEn": "Pick how aggressive the sample logic should be. Changes save automatically.",
+      "values": ["fast", "balanced", "precise"],
+      "valueLabels": ["快速", "均衡", "精确"],
+      "default": "balanced"
+    },
+    {
+      "key": "apiKey",
+      "type": "secret",
+      "label": "示例密钥",
+      "labelEn": "Sample API key",
+      "description": "用 Windows DPAPI 加密保存在本机，不会写入 settings.json。",
+      "descriptionEn": "Encrypted with Windows DPAPI; never written to settings.json.",
+      "placeholder": "粘贴密钥"
+    }
+  ]
 }

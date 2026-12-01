@@ -630,6 +630,9 @@ namespace SnapFind
 
             HostActions.Current = this;
 
+            // 统一设置弹窗由 UI 实现、Plugins 调用（避免 Plugins → Ui 的循环引用）。
+            PluginSettingsDialogRouting.Show = pluginId => PluginSettingsDialogHost.Show(pluginId);
+
             RuntimeStatus.HotkeyRegistrationProvider = () => _hotkeyRegistration;
 
             RuntimeStatus.HotkeyDiagnosticsProvider = () => HotkeyRegistrationDiagnostics;
@@ -1814,8 +1817,6 @@ namespace SnapFind
 
                     {
 
-                        CompletePluginCaptureAsCanceled();
-
                         // Clean up tracking when windows close
 
                         // If any screenshot window is closed without completing capture,
@@ -1825,6 +1826,8 @@ namespace SnapFind
                         if (_captureSession.Is(CaptureSessionState.Capturing))
 
                         {
+
+                            CompletePluginCaptureAsCanceled();
 
                             CloseAllScreenshotWindows();
 

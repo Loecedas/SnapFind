@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace SnapFind;
 
@@ -436,8 +436,8 @@ public static class Localization
 
     /// <summary>导入成功但热键被别的软件占用：说的是「导入成功 + 快捷键没生效」，不是失败。</summary>
     public static string MsgPluginImportHotkeyConflict(string name) => IsEnglish
-        ? $"Extension \"{name}\" imported, but that hotkey is taken — set a new one in Settings"
-        : $"扩展插件「{name}」已导入，但这个快捷键被其他软件占用，可在「设置」里改键";
+        ? $"\"{name}\" imported; hotkey taken — change in Settings"
+        : $"「{name}」已导入，快捷键被占用，可在「设置」里改键";
 
     public static string MultiRegionCountBadge(int n) => IsEnglish
         ? $"Selected {n} {(n == 1 ? "snippet" : "snippets")}"
