@@ -54,9 +54,9 @@ namespace SnapFind.Tests
                 maxWindowHeight: 800);
 
             Assert.False(layout.FitsWithoutSharing);
-            Assert.Equal(350, layout.Row1Height);
-            Assert.Equal(334, layout.PanelMaxHeight);
-            Assert.Equal(350, layout.PanelExtraHeight);
+            Assert.Equal(344, layout.Row1Height);
+            Assert.Equal(340, layout.PanelMaxHeight);
+            Assert.Equal(356, layout.PanelExtraHeight);
             Assert.Equal(800, layout.WindowHeight);
             Assert.True(layout.Row1Height + layout.PanelMaxHeight + 16 <= 700);
         }
@@ -96,7 +96,7 @@ namespace SnapFind.Tests
         [Fact]
         public void ComputePanelLayout_ReboundFromSharingToFit_RestoresRow1NaturalHeight()
         {
-            // 先经历超高分屏（row1Natural=500 被压到 60%*700=420）
+            // 先经历超高分屏（row1Natural=500，译文封顶 360px，识别框拿剩余 324px）
             var shared = ResultWindow.ComputePanelLayout(
                 lockedWindowHeight: 600,
                 row1Natural: 500,
@@ -106,8 +106,8 @@ namespace SnapFind.Tests
                 maxWindowHeight: 800);
 
             Assert.False(shared.FitsWithoutSharing);
-            Assert.Equal(420, shared.Row1Height);
-            Assert.Equal(264, shared.PanelMaxHeight);
+            Assert.Equal(324, shared.Row1Height);
+            Assert.Equal(360, shared.PanelMaxHeight);
 
             // 面板变矮后重新回到“放得下”分支，Row1 必须复原为 500
             var rebound = ResultWindow.ComputePanelLayout(
@@ -133,8 +133,12 @@ namespace SnapFind.Tests
                 UiTestHost.EnsureAppWithIcons();
                 var win = new ResultWindow("Sample OCR text", Rect.Empty);
                 var scroll = win.FindName("OcrTransPanelScroll") as System.Windows.Controls.ScrollViewer;
+                var panel = win.FindName("OcrTransPanel") as System.Windows.Controls.ContentControl;
                 Assert.NotNull(scroll);
+                Assert.NotNull(panel);
                 Assert.Equal(System.Windows.Controls.ScrollBarVisibility.Disabled, scroll!.VerticalScrollBarVisibility);
+                Assert.False(scroll.Focusable);
+                Assert.False(panel!.Focusable);
             });
         }
     }

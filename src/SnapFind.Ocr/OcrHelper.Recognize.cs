@@ -453,6 +453,8 @@ namespace SnapFind
                     }
                 }
 
+                RemoveIsolatedIconNoise(blocks);
+
                 string rapidText = blocks.Count > 0
                     ? OcrLayoutEngine.FormatBlocks(blocks.Select(item => item.Block).ToList())
                     : result?.StrRes?.Trim() ?? string.Empty;
@@ -461,6 +463,27 @@ namespace SnapFind
 
             PaddleRecognitionResult paddleResult = PaddleOcrBridge.Recognize(engine, bitmap);
             return (paddleResult.Text, paddleResult.Blocks);
+        }
+
+        /// <summary>过滤孤立的单字符低置信度图标误检（如 SVG 书本图标被识别为单个字母 B）。</summary>
+        private static void RemoveIsolatedIconNoise(List<(OcrBlockInfo Block, float Score)> blocks)
+        {
+            if (blocks.Count <= 1) return;
+
+            blocks.RemoveAll(item =>
+            {
+                string trimmed = item.Block.Text.Trim();
+                if (trimmed.Length != 1) return false;
+
+                char ch = trimmed[0];
+                if (!char.IsAsciiLetter(ch) && !char.IsPunctuation(ch)) return false;
+                if (item.Score >= 0.88f) return false;
+
+                bool hasSameLineNeighbor = blocks.Any(other =>
+                    !ReferenceEquals(other.Block, item.Block)
+                    && Math.Abs(other.Block.CenterY - item.Block.CenterY) < Math.Min(other.Block.Height, item.Block.Height) * 0.6);
+                return !hasSameLineNeighbor;
+            });
         }
 
         /// <summary>送进 OCR 引擎前的最大边长；超过就等比缩小（坐标会按比例映射回原图）。</summary>
