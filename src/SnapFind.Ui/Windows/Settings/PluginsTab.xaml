@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="SnapFind.PluginsTab"
+<UserControl x:Class="SnapFind.PluginsTab"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:SnapFind;assembly=SnapFind.Infrastructure"
@@ -93,7 +93,7 @@
                             <Border x:Name="PluginsNoticeBorder"
                                     Visibility="Collapsed" Opacity="0"
                                     HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                                    Margin="24,0,0,20" Padding="12,10" MaxWidth="560"
+                                    Margin="24,0,24,20" Padding="12,10"
                                     Background="{DynamicResource CardBg}"
                                     BorderBrush="{DynamicResource BorderLight}" BorderThickness="1"
                                     CornerRadius="8" Panel.ZIndex="10" IsHitTestVisible="False">

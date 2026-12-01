@@ -5,7 +5,7 @@
         xmlns:tabs="clr-namespace:SnapFind"
         xmlns:primitives="clr-namespace:SnapFind;assembly=SnapFind.Ui.Primitives"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        WindowStyle="None"
+        WindowStyle="SingleBorderWindow"
         AllowsTransparency="False"
         Background="{DynamicResource SettingsPageBg}"
         Topmost="False"

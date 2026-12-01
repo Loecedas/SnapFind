@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -391,14 +391,21 @@ namespace SnapFind
                 footerSettingsBtn = new System.Windows.Controls.Button
                 {
                     Visibility = plugin.IsActive ? Visibility.Visible : Visibility.Collapsed,
-                    Content = Localization.IsEnglish ? "Settings" : "设置",
                     Style = _stylePrimaryButton,
                     Padding = new Thickness(12, 0, 12, 0),
                     Height = 28,
-                    FontSize = 12,
                     Margin = new Thickness(0, 0, 8, 0),
                     ToolTip = Localization.IsEnglish ? "Open the plugin's settings" : "打开插件设置"
                 };
+                var settingsPanel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = System.Windows.VerticalAlignment.Center };
+                settingsPanel.Children.Add(CreatePluginActionIcon("GeoSettings", System.Windows.Media.Brushes.White));
+                settingsPanel.Children.Add(new TextBlock
+                {
+                    Text = Localization.IsEnglish ? "Settings" : "设置",
+                    FontSize = 12,
+                    VerticalAlignment = System.Windows.VerticalAlignment.Center
+                });
+                footerSettingsBtn.Content = settingsPanel;
                 footerSettingsBtn.Click += (s, ev) => PluginManager.ShowPluginSettingsDialog(plugin.Id);
                 buttonRow.Children.Add(footerSettingsBtn);
             }
