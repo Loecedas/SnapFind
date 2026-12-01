@@ -177,10 +177,13 @@ namespace SnapFind.Tests
                 SynchronizationContext.SetSynchronizationContext(new BlockedUiSynchronizationContext());
                 try
                 {
+                    // 该测试刻意在受阻的 UI 同步上下文线程内同步等待，用于验证不会死锁
+#pragma warning disable xUnit1030, xUnit1031
                     var result = PluginInvoker
                         .RunAsync(async () => await Task.Delay(50).ConfigureAwait(false), TimeSpan.FromSeconds(5))
                         .GetAwaiter()
                         .GetResult();
+#pragma warning restore xUnit1030, xUnit1031
 
                     Assert.True(result.Ok, "插件回调应成功完成：" + result.Error);
                     completed.Set();

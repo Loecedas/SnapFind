@@ -13,19 +13,19 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # 浅克隆拿不到附注标签内容，会让发布说明退化成 commit 标题
       - name: Fetch tags
         run: git fetch --tags --force
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "8.0.x"
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.nuget/packages
           key: nuget-${{ hashFiles('**/*.csproj', 'src/Directory.Build.props') }}
@@ -33,7 +33,7 @@ jobs:
 
       - name: Restore runtime libs
         id: libs
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: libs
           key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
@@ -46,7 +46,7 @@ jobs:
 
       - name: Save runtime libs
         if: steps.libs.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: libs
           key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}

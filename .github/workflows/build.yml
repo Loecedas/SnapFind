@@ -35,15 +35,15 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "8.0.x"
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.nuget/packages
           key: nuget-${{ hashFiles('**/*.csproj', 'src/Directory.Build.props') }}
@@ -52,7 +52,7 @@ jobs:
       # libs/ 不入库。缓存键绑定 fetch-libs.ps1 的内容，脚本/模型版本变了会自动失效。
       - name: Restore runtime libs
         id: libs
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: libs
           key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
@@ -65,7 +65,7 @@ jobs:
       # 只在拉取成功后保存，避免把半成品 libs 写进缓存
       - name: Save runtime libs
         if: steps.libs.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: libs
           key: libs-${{ hashFiles('scripts/fetch-libs.ps1') }}
