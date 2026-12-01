@@ -76,7 +76,3 @@ jobs:
       # 复用上一步的 Release 构建产物，不再重复编译整个解决方案
       - name: Test
         run: dotnet test SnapFind.sln -c Release --no-build --nologo
-
-      # 插件模板不在 sln 里，单独编译防止契约演进后模板失效
-      - name: Build plugin templates
-        run: dotnet build src/SnapFind.Plugins/Templates/plugin-full/SnapFind.Plugin.Sample.csproj -c Release

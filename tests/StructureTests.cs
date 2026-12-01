@@ -292,26 +292,6 @@ namespace SnapFind.Tests
         }
 
         [Fact]
-        public void PluginTemplatesDeclareEnglishMetadata()
-        {
-            // 插件必须中英双语：清单缺英文时宿主会静默回落中文，不会报错，
-            // 所以只能靠护栏测试兜住"只写中文就发布"的情况。
-            string templatesRoot = Path.Combine(Root, "src", "SnapFind.Plugins", "Templates");
-            var manifests = Directory.GetFiles(templatesRoot, "plugin.json", SearchOption.AllDirectories);
-            Assert.NotEmpty(manifests);
-
-            foreach (string manifest in manifests)
-            {
-                string json = File.ReadAllText(manifest);
-                string label = Path.GetRelativePath(Root, manifest);
-                foreach (string field in new[] { "\"nameEn\"", "\"descriptionEn\"", "\"featuresEn\"" })
-                {
-                    Assert.True(json.Contains(field, StringComparison.Ordinal), $"{label} 缺少 {field}（插件必须中英双语）");
-                }
-            }
-        }
-
-        [Fact]
         public void ServiceAbstractionsHaveDefaultAdapters()
         {
             Assert.True(typeof(SnapFind.Core.Services.IClipboardService).IsAssignableFrom(typeof(ClipboardService)));

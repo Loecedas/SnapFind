@@ -8,8 +8,6 @@
     <RootNamespace>SnapFind</RootNamespace>
     <AssemblyName>SnapFind.Plugins</AssemblyName>
     <IsPackable>false</IsPackable>
-    <!-- Templates/ 下是独立编译的插件模板（自带 csproj），不要并入本项目的源码通配 -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);Templates\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
