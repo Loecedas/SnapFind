@@ -1375,57 +1375,32 @@ namespace SnapFind
 
 
         private async void ProcessMultiRegionsAndOpenEditWindow(List<SelectedRegionItem> regions)
-
         {
-
             if (regions == null || regions.Count == 0) return;
 
-
-
-            var textList = new List<string>();
-
-            Rect boundingUnion = regions[0].AbsoluteRect;
-
-
-
-            foreach (var region in regions)
-
-            {
-
-                boundingUnion.Union(region.AbsoluteRect);
-
-                string text = await OcrHelper.RecognizeTextAsync(region.Bitmap);
-
-                region.Bitmap.Dispose();
-
-                if (!string.IsNullOrWhiteSpace(text))
-
-                {
-
-                    textList.Add(text.Trim());
-
-                }
-
-            }
-
-
-
-            string mergedText = string.Join("\n", textList);
-
-            // 表格只支持单选区：多选区返回文本，明确 BlocksAvailable=false，让插件提示用户重选。
             var tableTcs = _pluginTableCaptureTcs;
             _pluginTableCaptureTcs = null;
             if (tableTcs != null)
             {
-                RaisePluginEvent(PluginEventKind.OcrCompleted, mergedText, "multi");
-                tableTcs.TrySetResult(new TableCaptureResult
-                {
-                    Text = mergedText,
-                    BlocksAvailable = false
-                });
+                await CompleteTableCaptureForRegionsAsync(regions, tableTcs);
                 return;
             }
 
+            var textList = new List<string>();
+            Rect boundingUnion = regions[0].AbsoluteRect;
+
+            foreach (var region in regions)
+            {
+                boundingUnion.Union(region.AbsoluteRect);
+                string text = await OcrHelper.RecognizeTextAsync(region.Bitmap);
+                region.Bitmap.Dispose();
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    textList.Add(text.Trim());
+                }
+            }
+
+            string mergedText = string.Join("\n", textList);
             mergedText = await PluginManager.ApplyTextTransformsAsync(mergedText, "multi");
 
             RaisePluginEvent(PluginEventKind.OcrCompleted, mergedText, "multi");
@@ -1587,32 +1562,29 @@ namespace SnapFind
 
 
                         // Run OCR in background（同时拿到块坐标：表格插件需要）
-                        bool tableCapture = _pluginTableCaptureTcs != null;
-                        OcrRecognition recognition = await OcrHelper
-                            .RecognizeWithBlocksAsync(bitmap, forceBuiltIn: tableCapture);
-
                         var tableTcs = _pluginTableCaptureTcs;
                         _pluginTableCaptureTcs = null;
                         if (tableTcs != null)
                         {
-                            byte[]? tablePng = null;
-                            using (var stream = new MemoryStream())
+                            try
                             {
-                                bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
-                                tablePng = stream.ToArray();
+                                TableRegionResult regionResult = await RecognizeTableRegionAsync(bitmap);
+                                RaisePluginEvent(PluginEventKind.OcrCompleted, regionResult.Text, "single");
+                                tableTcs.TrySetResult(BuildSingleTableCaptureResult(regionResult));
                             }
-
-                            RaisePluginEvent(PluginEventKind.OcrCompleted, recognition.Text, "single");
-                            tableTcs.TrySetResult(new TableCaptureResult
+                            catch (Exception ex)
                             {
-                                Text = recognition.Text,
-                                PngImage = tablePng,
-                                Blocks = ToContractBlocks(recognition.Blocks),
-                                BlocksAvailable = recognition.BlocksAvailable
-                            });
-                            bitmap.Dispose();
+                                tableTcs.TrySetException(ex);
+                            }
+                            finally
+                            {
+                                bitmap.Dispose();
+                            }
                             return;
                         }
+
+                        OcrRecognition recognition = await OcrHelper
+                            .RecognizeWithBlocksAsync(bitmap, forceBuiltIn: false);
 
                         string text = recognition.Text;
 
@@ -2342,6 +2314,88 @@ namespace SnapFind
         /// <summary>插件截图同一时刻只允许一个（普通截图与表格截图共用这个闸门）。</summary>
         private bool IsPluginCaptureBusy => _pluginCaptureTcs != null || _pluginTableCaptureTcs != null;
 
+        private static byte[] EncodeBitmapAsPng(System.Drawing.Bitmap bitmap)
+        {
+            using var stream = new MemoryStream();
+            bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
+            return stream.ToArray();
+        }
+
+        private static async Task<TableRegionResult> RecognizeTableRegionAsync(System.Drawing.Bitmap bitmap)
+        {
+            OcrRecognition recognition = await OcrHelper.RecognizeWithBlocksAsync(bitmap, forceBuiltIn: true);
+            return new TableRegionResult
+            {
+                Text = recognition.Text,
+                PngImage = EncodeBitmapAsPng(bitmap),
+                Blocks = ToContractBlocks(recognition.Blocks),
+                BlocksAvailable = recognition.BlocksAvailable
+            };
+        }
+
+        private static TableCaptureResult BuildSingleTableCaptureResult(TableRegionResult region) => new()
+        {
+            Text = region.Text,
+            PngImage = region.PngImage,
+            Blocks = region.Blocks,
+            BlocksAvailable = region.BlocksAvailable
+        };
+
+        private async Task CompleteTableCaptureForRegionsAsync(
+            List<SelectedRegionItem> regions,
+            TaskCompletionSource<TableCaptureResult> tableTcs)
+        {
+            var regionResults = new List<TableRegionResult>(regions.Count);
+            try
+            {
+                foreach (var region in regions)
+                {
+                    try
+                    {
+                        regionResults.Add(await RecognizeTableRegionAsync(region.Bitmap));
+                    }
+                    finally
+                    {
+                        region.Bitmap.Dispose();
+                    }
+                }
+
+                if (regionResults.Count == 1)
+                {
+                    TableRegionResult single = regionResults[0];
+                    RaisePluginEvent(PluginEventKind.OcrCompleted, single.Text, "single");
+                    tableTcs.TrySetResult(BuildSingleTableCaptureResult(single));
+                    return;
+                }
+
+                TableCaptureResult result = BuildMultiTableCaptureResult(regionResults);
+                RaisePluginEvent(PluginEventKind.OcrCompleted, result.Text, "multi");
+                tableTcs.TrySetResult(result);
+            }
+            catch (Exception ex)
+            {
+                tableTcs.TrySetException(ex);
+            }
+        }
+
+        internal static TableCaptureResult BuildMultiTableCaptureResult(IReadOnlyList<TableRegionResult> regions)
+        {
+            if (regions == null || regions.Count == 0)
+            {
+                return new TableCaptureResult();
+            }
+
+            string mergedText = string.Join("\n", regions
+                .Select(r => r.Text.Trim())
+                .Where(t => !string.IsNullOrWhiteSpace(t)));
+
+            return new TableCaptureResult
+            {
+                Text = mergedText,
+                BlocksAvailable = regions.Any(r => r.BlocksAvailable),
+                Regions = regions
+            };
+        }
         internal static IReadOnlyList<OcrTextBlock> ToContractBlocks(IReadOnlyList<OcrRecognizedBlock> blocks)
         {
             if (blocks == null || blocks.Count == 0) return Array.Empty<OcrTextBlock>();

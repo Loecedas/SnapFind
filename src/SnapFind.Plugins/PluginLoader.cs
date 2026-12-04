@@ -34,9 +34,10 @@ namespace SnapFind
 
         protected override Assembly? Load(AssemblyName assemblyName)
         {
-            // Do not reload Abstractions or host assemblies; share them
+            // Do not reload Abstractions, host assemblies, or shared OnnxRuntime; share them
             if (assemblyName.Name == "SnapFind.Plugin.Abstractions" ||
-                assemblyName.Name == "SnapFind")
+                assemblyName.Name == "SnapFind" ||
+                assemblyName.Name == "Microsoft.ML.OnnxRuntime")
             {
                 return null;
             }
@@ -56,6 +57,15 @@ namespace SnapFind
             if (libraryPath != null)
             {
                 return LoadUnmanagedDllFromPath(libraryPath);
+            }
+
+            if (unmanagedDllName.Equals("onnxruntime", StringComparison.OrdinalIgnoreCase))
+            {
+                string hostRapidOrt = Path.Combine(AppContext.BaseDirectory, "libs", "rapid", "onnxruntime.dll");
+                if (File.Exists(hostRapidOrt))
+                {
+                    return LoadUnmanagedDllFromPath(hostRapidOrt);
+                }
             }
 
             return IntPtr.Zero;

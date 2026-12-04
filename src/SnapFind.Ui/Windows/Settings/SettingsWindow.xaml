@@ -66,7 +66,7 @@
 
                     <!-- Window Controls Right -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" shell:WindowChrome.IsHitTestVisibleInChrome="True">
-                        <Button Click="MinimizeButton_Click" Width="44" Height="44" Background="Transparent" BorderThickness="0" Cursor="Arrow">
+                        <Button Click="MinimizeButton_Click" Width="44" Height="44" Background="Transparent" BorderThickness="0" Cursor="Arrow" Focusable="False" FocusVisualStyle="{x:Null}">
                             <Button.Style>
                                 <Style TargetType="Button">
                                     <Setter Property="Template">
@@ -90,7 +90,7 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                        <Button x:Name="MaximizeButton" Click="MaximizeButton_Click" Width="44" Height="44" Background="Transparent" BorderThickness="0" Cursor="Arrow">
+                        <Button x:Name="MaximizeButton" Click="MaximizeButton_Click" Width="44" Height="44" Background="Transparent" BorderThickness="0" Cursor="Arrow" Focusable="False" FocusVisualStyle="{x:Null}">
                             <Button.Style>
                                 <Style TargetType="Button">
                                     <Setter Property="Template">

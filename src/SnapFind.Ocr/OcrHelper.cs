@@ -539,13 +539,17 @@ namespace SnapFind
 
 
 
+        private static long _loadingSessionId;
+
         private static void ShowLoadingIndicator()
         {
             var app = System.Windows.Application.Current;
             if (app == null || app.Dispatcher.HasShutdownStarted) return;
 
+            long sessionId = Interlocked.Increment(ref _loadingSessionId);
             _ = app.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (Volatile.Read(ref _loadingSessionId) != sessionId) return;
                 if (_loadingWindow != null) return;
                 _loadingWindow = new OcrLoadingWindow();
                 _loadingWindow.Show();
@@ -554,6 +558,7 @@ namespace SnapFind
 
         private static void HideLoadingIndicator()
         {
+            Interlocked.Increment(ref _loadingSessionId);
             var app = System.Windows.Application.Current;
             if (app == null || app.Dispatcher.HasShutdownStarted) return;
 
