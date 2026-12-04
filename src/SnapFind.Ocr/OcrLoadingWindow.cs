@@ -79,13 +79,37 @@ namespace SnapFind
         /// </summary>
         public void CloseWithFade()
         {
+            bool closed = false;
+            void CloseOnce()
+            {
+                if (closed) return;
+                closed = true;
+                try { Close(); } catch { }
+            }
+
             if (Content is FrameworkElement content && IsVisible)
             {
-                Motion.FadeOut(content, Close);
+                // 防止动画被打断导致窗口未关闭
+                var guard = new System.Windows.Threading.DispatcherTimer
+                {
+                    Interval = TimeSpan.FromMilliseconds(320)
+                };
+                guard.Tick += (_, _) =>
+                {
+                    guard.Stop();
+                    CloseOnce();
+                };
+                guard.Start();
+
+                Motion.FadeOut(content, () =>
+                {
+                    guard.Stop();
+                    CloseOnce();
+                });
             }
             else
             {
-                Close();
+                CloseOnce();
             }
         }
     }

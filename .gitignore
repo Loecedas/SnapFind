@@ -27,6 +27,7 @@ SnapFindSetup_*.exe
 
 /backup/
 /.agents/
+AGENTS.md
 /.pi/
 /.work/
 examples
@@ -53,6 +54,3 @@ examples
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# 插件开发打包脚本
-scripts/package-plugin-kit.ps1

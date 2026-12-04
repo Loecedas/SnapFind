@@ -508,6 +508,16 @@ namespace SnapFind
 
                 : Visibility.Collapsed;
 
+            if (PluginActionsPanel.Visibility == Visibility.Visible)
+            {
+                _minWindowWidth = Math.Max(_minWindowWidth, Math.Min(_maxWindowWidth, 410.0));
+                MinWidth = Math.Max(MinWidth, _minWindowWidth);
+                if (!double.IsNaN(Width) && Width < _minWindowWidth)
+                {
+                    Width = _minWindowWidth;
+                }
+            }
+
         }
 
 
@@ -731,10 +741,19 @@ namespace SnapFind
             SetupTextBoxContextMenu();
 
             BuildPluginActions();
-
-            // 底栏响应式：宽度不够时把按钮文字收起，只留图标，避免文字被裁、按钮互压。
+            // 底栖响应式：宽度不够时把按钮文字收起，只留图标，避免文字被裁、按钮互压。
+            // 注意：Window_Loaded 里再挂 Loaded 已经没机会触发了，所以这里直接调一次。
+            UpdateBottomBarDensity();
             SizeChanged += (_, _) => UpdateBottomBarDensity();
-            Loaded += (_, _) => UpdateBottomBarDensity();
+
+            // 底栖换行的真正信号：它自己的实际高度变了。
+            // 不依赖“测量时机”（插件按钮可能在本轮布局之后才就位），只要底栖从 1 行变成 2 行，
+            // 就把窗口的高补上同样的差值，反之亦然。
+            if (BottomBar != null)
+            {
+                _bottomBarHeight = BottomBar.ActualHeight;
+                BottomBar.SizeChanged += (_, e) => FollowBottomBarHeight(e.NewSize.Height);
+            }
 
             // 装了翻译插件时给结果窗口一个最小宽度：内嵌译文区那行「自动检测 / 翻译 / 在窗口中打开」
             // 在 240px 下会被挤成两行、语言名被裁，所以把它抬到 360（只有插件在时才抬，纯净版不受影响）。
@@ -2048,8 +2067,15 @@ namespace SnapFind
         {
             if (BottomBar == null || SettingsBtn == null || PluginActionsWrap == null) return;
 
+            // 插件贡献的动作按钮固定在 WrapPanel 里，宽度不受这里的密度逻辑控制；
+            // 它们只影响“要不要换行”，而换行已经由 EnsureHeightFitsContent 把窗口高度补上，
+            // 所以这里仍然只按宿主按钮自己的宽度算密度，避免一装插件就把宿主按钮全收成图标。
             double available = BottomBar.ActualWidth - SettingsBtn.ActualWidth - 6;
-            if (available <= 0) return;
+            if (available <= 0)
+            {
+                EnsureHeightFitsContent();
+                return;
+            }
 
             bool iconsOnly = available < 330;
 
@@ -2078,6 +2104,79 @@ namespace SnapFind
             TranslateBtn.ToolTip ??= Localization.BtnTranslate;
             CopyBtn.ToolTip ??= Localization.BtnCopy;
             SearchBtn.ToolTip ??= Localization.BtnSearch;
+
+            // 密度切换会改变按钮宽度 → 底栏行数可能变 → 窗口高度必须跟着重算，
+            // 否则换行后的那一行按钮会落在窗口底边之外（表现：按钮被裁一半）。
+            EnsureHeightFitsContent();
+        }
+
+        private bool _isEnsuringContentHeight;
+
+        /// <summary>上一次观察到的底栖实际高度（用于识别换行/回行）。</summary>
+        private double _bottomBarHeight;
+
+        private bool _isFollowingBottomBar;
+
+        /// <summary>
+        /// 底栏实际高度变了（换行 / 回行 / 插件按钮增减）：窗口高度跟着加减同样的差值。
+        /// 这比“整窗重测”更可靠——换行是布局结束才确定的事实，重测容易受到时点影响。
+        /// </summary>
+        private void FollowBottomBarHeight(double newHeight)
+        {
+            if (_isFollowingBottomBar || _isClosing) return;
+            if (_lockedWindowHeight.HasValue || IsTransPanelVisible) return;
+            if (newHeight <= 0) return;
+
+            double delta = newHeight - _bottomBarHeight;
+            _bottomBarHeight = newHeight;
+            if (Math.Abs(delta) < 0.5) return;
+
+            try
+            {
+                _isFollowingBottomBar = true;
+                double target = Math.Round(Math.Clamp(Height + delta, MinWindowHeight, _maxWindowHeight));
+                if (Math.Abs(target - Height) > 0.5) Height = target;
+            }
+            catch { }
+            finally
+            {
+                _isFollowingBottomBar = false;
+            }
+        }
+
+        /// <summary>
+        /// 只重算高度、不碰宽度：让窗口容得下当前已排版的内容（底栏换行、插件按钮增减）。
+        /// 译文面板展开（高度锁定）期间不动窗口，避免与面板分配逻辑互相覆盖。
+        /// </summary>
+        private void EnsureHeightFitsContent()
+        {
+            if (_isEnsuringContentHeight || _isClosing) return;
+            if (_lockedWindowHeight.HasValue || IsTransPanelVisible) return;
+            if (double.IsNaN(Width) || Width <= 0) return;
+
+            try
+            {
+                _isEnsuringContentHeight = true;
+
+                double required = MeasureDesiredWindowHeight(Width);
+                if (required <= 0 || double.IsNaN(required) || double.IsInfinity(required)) return;
+
+                double target = Math.Round(Math.Clamp(required, MinWindowHeight, _maxWindowHeight));
+                if (Math.Abs(target - Height) > 0.5)
+                {
+                    Height = target;
+                }
+
+                // 重测后底栏的真实行数已定，同步基线，避免后面的 FollowBottomBarHeight
+                // 把同一次换行重复计一次（会多长一行、底栏下方留白）。
+                try { UpdateLayout(); } catch { }
+                if (BottomBar != null && BottomBar.ActualHeight > 0) _bottomBarHeight = BottomBar.ActualHeight;
+            }
+            catch { }
+            finally
+            {
+                _isEnsuringContentHeight = false;
+            }
         }
 
         private static void SetLabelVisible(System.Windows.UIElement? label, bool visible)

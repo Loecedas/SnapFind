@@ -882,6 +882,116 @@ namespace SnapFind
             return (result?.Text ?? "", "");
         }
 
+        public sealed record PluginPreProcessorEntry(string PluginId, IOcrPreProcessor Processor);
+
+        private static readonly HashSet<string> _preProcessorPermissionWarnings = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// 当前启用、有前置识别能力、且声明了 screenshot 权限的前置处理器，按 Priority 升序。
+        /// 与 OCR 引擎同一套隐私约束：没有 screenshot 权限的实现一律不参与截图链路。
+        /// </summary>
+        public static IReadOnlyList<PluginPreProcessorEntry> GetOcrPreProcessors()
+        {
+            var discovered = new List<PluginPreProcessorEntry>();
+            foreach (LoadedPluginInstance instance in SnapshotLoadedPlugins())
+            {
+                string pluginId = instance.Manifest.Id;
+                if (!IsPluginActive(pluginId)) continue;
+
+                IOcrPreProcessor? single;
+                IOcrPreProcessorProvider? provider;
+                try
+                {
+                    single = instance.Plugin as IOcrPreProcessor;
+                    provider = instance.Plugin as IOcrPreProcessorProvider;
+                }
+                catch (Exception ex)
+                {
+                    RecordExtensionFault(pluginId, "OCR pre-processor cast failed: " + ex.Message);
+                    continue;
+                }
+
+                // 没有这个能力的插件不参与，也不该因为缺 screenshot 权限被记一笔故障。
+                if (single == null && provider == null) continue;
+
+                if (!DeclaresScreenshotPermission(instance.Manifest))
+                {
+                    if (_preProcessorPermissionWarnings.Add(pluginId))
+                    {
+                        RecordExtensionFault(pluginId, "OCR pre-processor ignored: plugin.json must declare the 'screenshot' permission");
+                    }
+                    continue;
+                }
+
+                try
+                {
+                    if (single != null && single.IsEnabled)
+                        discovered.Add(new PluginPreProcessorEntry(pluginId, single));
+                }
+                catch (Exception ex)
+                {
+                    RecordExtensionFault(pluginId, "OCR pre-processor enabled check failed: " + ex.Message);
+                }
+
+                if (provider != null)
+                {
+                    foreach (IOcrPreProcessor item in SafeCollection(() => provider.GetOcrPreProcessors(), pluginId, "OCR pre-processor"))
+                    {
+                        if (item == null) continue;
+                        try
+                        {
+                            if (item.IsEnabled)
+                                discovered.Add(new PluginPreProcessorEntry(pluginId, item));
+                        }
+                        catch (Exception ex)
+                        {
+                            RecordExtensionFault(pluginId, "OCR pre-processor enabled check failed: " + ex.Message);
+                        }
+                    }
+                }
+            }
+
+            return discovered.OrderBy(e => e.Processor.Priority).ToList();
+        }
+
+        public static async Task<(bool Handled, string Text, string? PrefixText)> TryPreProcessOcrAsync(
+            byte[] pngImage,
+            CancellationToken cancellationToken)
+        {
+            var processors = GetOcrPreProcessors();
+            if (processors.Count == 0) return (false, string.Empty, null);
+
+            var prefixes = new List<string>();
+            foreach (var entry in processors)
+            {
+                var request = new OcrEngineRequest
+                {
+                    PngImage = pngImage ?? Array.Empty<byte>(),
+                    CancellationToken = cancellationToken
+                };
+
+                (bool ok, OcrPreProcessResult? result, string error) = await PluginInvoker
+                    .RunWithResultAsync(() => entry.Processor.TryProcessAsync(request), TimeSpan.FromMilliseconds(1500))
+                    .ConfigureAwait(false);
+
+                if (!ok)
+                {
+                    RecordExtensionFault(entry.PluginId, "OCR pre-processor '" + entry.Processor.Id + "' failed: " + error);
+                    continue;
+                }
+
+                if (result == null) continue;
+                if (result.Handled) return (true, result.Text ?? string.Empty, null);
+                if (!string.IsNullOrWhiteSpace(result.PrefixText))
+                    prefixes.Add(result.PrefixText.Trim());
+            }
+
+            string? combinedPrefix = prefixes.Count > 0
+                ? string.Join(Environment.NewLine + Environment.NewLine, prefixes)
+                : null;
+            return (false, string.Empty, combinedPrefix);
+        }
+
         /// <summary>确保 Ocr 层的插件路由已注入（幂等）。</summary>
         public static void EnsureOcrRoutingInstalled()
         {
@@ -1103,6 +1213,7 @@ namespace SnapFind
                 if (plugin is ISearchProvider || plugin is ISearchProviderProvider) capabilities.Add(PluginCapability.SearchProvider);
                 if (plugin is IExportSink || plugin is IExportSinkProvider) capabilities.Add(PluginCapability.ExportSink);
                 if (plugin is IOcrEngineProvider || plugin is IOcrEngineProviderProvider) capabilities.Add(PluginCapability.OcrEngine);
+                if (plugin is IOcrPreProcessor || plugin is IOcrPreProcessorProvider) capabilities.Add(PluginCapability.OcrPreProcessor);
                 if (plugin is IPluginEventSink) capabilities.Add(PluginCapability.Events);
                 if (plugin is IUiContribution) capabilities.Add(PluginCapability.Ui);
                 if (manifest.HasHotkey || (manifest.Hotkeys?.Count ?? 0) > 0) capabilities.Add(PluginCapability.Hotkey);

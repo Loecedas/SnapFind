@@ -12,6 +12,9 @@ namespace SnapFind
     {
         bool CanHandle(string engineTag);
         Task<(string Text, string Error)> RecognizeAsync(string engineTag, byte[] pngImage, CancellationToken cancellationToken);
+        bool HasPreProcessors() => false;
+        Task<(bool Handled, string Text, string? PrefixText)> TryPreProcessAsync(byte[] pngImage, CancellationToken cancellationToken)
+            => Task.FromResult<(bool, string, string?)>((false, string.Empty, null));
     }
 
     /// <summary>由 Plugins 在初始化时注入。</summary>

@@ -78,6 +78,8 @@ namespace SnapFind.Tests
                          "Actions/IResultAction.cs",
                          "Commands/IPluginCommand.cs",
                          "Events/IPluginEventSink.cs",
+                         "Ocr/IOcrEngineProvider.cs",
+                         "Ocr/IOcrPreProcessor.cs",
                          "Hotkeys/HotkeyGesture.cs",
                          "Ui/IUiContribution.cs"
                      })

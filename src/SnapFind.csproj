@@ -20,6 +20,9 @@
     <SelfContained>false</SelfContained>
   </PropertyGroup>
 
+    <ItemGroup>
+    <InternalsVisibleTo Include="SnapFind.Tests" />
+  </ItemGroup>
   <ItemGroup>
     <!-- App.xaml 已移入 App/ 子目录：WPF SDK 默认只把根目录的 App.xaml 当 ApplicationDefinition。 -->
     <ApplicationDefinition Include="App\App.xaml" />

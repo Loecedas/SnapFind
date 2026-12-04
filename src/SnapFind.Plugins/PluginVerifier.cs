@@ -35,6 +35,7 @@ namespace SnapFind
             "ITextTransform", "ITextTransformProvider", "IResultAction", "IResultActionProvider",
             "ISearchProvider", "ISearchProviderProvider", "IExportSink", "IExportSinkProvider",
             "IOcrEngineProvider", "IOcrEngineProviderProvider", "IPluginCommand", "IPluginCommandProvider",
+            "IOcrPreProcessor", "IOcrPreProcessorProvider",
             "IPluginEventSink", "IUiContribution"
         };
 

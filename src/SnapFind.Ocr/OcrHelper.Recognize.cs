@@ -634,10 +634,47 @@ namespace SnapFind
             string configuredEngine = ConfigManager.NormalizeOcrEngine(ConfigManager.Current.OcrEngine);
             string engineKind = ResolveBlocksEngine(configuredEngine, forceBuiltIn);
 
+            string? preProcessPrefix = null;
+            if (!forceBuiltIn && PluginOcrRouting.Current != null && PluginOcrRouting.Current.HasPreProcessors())
+            {
+                try
+                {
+                    byte[] prePng;
+                    using (var ms = new System.IO.MemoryStream())
+                    {
+                        bitmap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                        prePng = ms.ToArray();
+                    }
+
+                    var (handled, preText, prefixText) = await PluginOcrRouting.Current
+                        .TryPreProcessAsync(prePng, System.Threading.CancellationToken.None)
+                        .ConfigureAwait(false);
+
+                    if (handled)
+                    {
+                        return new OcrRecognition { Text = preText ?? string.Empty, BlocksAvailable = false };
+                    }
+                    if (!string.IsNullOrWhiteSpace(prefixText))
+                    {
+                        preProcessPrefix = prefixText;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    try { DiagLog.Error("OCR", "pre-processor threw", ex); } catch { }
+                }
+            }
+
             // 未强制内置时，插件 OCR 引擎不加载本地模型，直接把 PNG 交给插件路由。
             if (IsPluginEngine(engineKind))
             {
                 string pluginText = await RecognizeWithPluginEngineAsync(bitmap, engineKind).ConfigureAwait(false);
+                if (!string.IsNullOrWhiteSpace(preProcessPrefix))
+                {
+                    pluginText = string.IsNullOrWhiteSpace(pluginText)
+                        ? preProcessPrefix
+                        : preProcessPrefix + Environment.NewLine + Environment.NewLine + pluginText;
+                }
                 return new OcrRecognition { Text = pluginText, BlocksAvailable = false };
             }
 
@@ -857,9 +894,17 @@ namespace SnapFind
                     .ToList();
             }
 
+            string mergedPreText = result;
+            if (!string.IsNullOrWhiteSpace(preProcessPrefix))
+            {
+                mergedPreText = string.IsNullOrWhiteSpace(result)
+                    ? preProcessPrefix
+                    : preProcessPrefix + Environment.NewLine + Environment.NewLine + result;
+            }
+
             return new OcrRecognition
             {
-                Text = result,
+                Text = mergedPreText,
                 Blocks = recognizedBlocks,
                 BlocksAvailable = blocksAvailable
             };
