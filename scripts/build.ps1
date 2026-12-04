@@ -74,7 +74,19 @@ Start-Sleep -Milliseconds 300
 
 # 发布暂存目录放在系统 TEMP，不写入仓库根目录
 $buildDir = Join-Path ([System.IO.Path]::GetTempPath()) "SnapFind-$nextVersion"
-if (Test-Path $buildDir) { Remove-Item -Path $buildDir -Recurse -Force }
+if (Test-Path $buildDir) {
+    # 杀软/索引器可能短暂占着刚拉起的 exe，Remove-Item 会直接抛“拒绝访问”把整个打包中止。
+    # 先重试；实在删不掉就用新目录，保证打包本身不会因临时目录而失败。
+    $cleared = $false
+    for ($i = 0; $i -lt 3 -and -not $cleared; $i++) {
+        try { [System.IO.Directory]::Delete($buildDir, $true); $cleared = $true }
+        catch { Start-Sleep -Milliseconds 400 }
+    }
+    if (-not $cleared) {
+        $buildDir = Join-Path ([System.IO.Path]::GetTempPath()) "SnapFind-$nextVersion-$(Get-Random -Maximum 99999)"
+        Write-Host "旧临时目录被占用，改用 $buildDir" -ForegroundColor Yellow
+    }
+}
 New-Item -ItemType Directory -Path $buildDir -Force | Out-Null
 
 $includeModels = if ($Full) { "true" } else { "false" }
