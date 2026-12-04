@@ -31,5 +31,14 @@ namespace SnapFind
                 .ExecuteOcrAsync(parts[1], parts[2], pngImage, cancellationToken)
                 .ConfigureAwait(false);
         }
+
+        public bool HasPreProcessors() => PluginManager.GetOcrPreProcessors().Count > 0;
+
+        public Task<(bool Handled, string Text, string? PrefixText)> TryPreProcessAsync(
+            byte[] pngImage,
+            CancellationToken cancellationToken)
+        {
+            return PluginManager.TryPreProcessOcrAsync(pngImage, cancellationToken);
+        }
     }
 }

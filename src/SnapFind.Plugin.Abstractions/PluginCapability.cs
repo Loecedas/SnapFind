@@ -9,6 +9,7 @@ public static class PluginCapability
     public const string SearchProvider = "search-provider";
     public const string ExportSink = "export-sink";
     public const string OcrEngine = "ocr-engine";
+    public const string OcrPreProcessor = "ocr-pre-processor";
     public const string Events = "events";
     public const string Ui = "ui";
     public const string Hotkey = "hotkey";

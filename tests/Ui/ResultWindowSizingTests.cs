@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Reflection;
 using System.Windows;
 using Xunit;
@@ -37,6 +38,67 @@ namespace SnapFind.Tests
                 var win4 = new ResultWindow(chinese, Rect.Empty);
                 method.Invoke(win4, null);
                 Assert.True(win4.Width >= 320.0 && win4.Width <= 720.0);
+            });
+        }
+
+        [Fact]
+        public void ResultWindow_GrowsHeightWhenPluginActionsWrapBottomBar()
+        {
+            // 回归护栏：插件往底栏加动作按钮时（如二维码插件贡献「生成二维码」+「插件」菜单），
+            // 窄窗口下按钮会换到第二行。宿主必须把窗口高度一起长高，
+            // 否则换行那一排会落到窗口底边之外（用户看到的是按钮被裁一半）。
+            UiTestHost.RunOnSta(() =>
+            {
+                UiTestHost.EnsureAppWithIcons();
+
+                var win = new ResultWindow("[二维码/条码]\r\n\r\nhttps://example.com/hello?x=1", Rect.Empty)
+                {
+                    Left = -4000,
+                    Top = -4000,
+                    ShowInTaskbar = false
+                };
+
+                var panel = (System.Windows.Controls.StackPanel)win.FindName("PluginActionsPanel")!;
+
+                try
+                {
+                    win.Show();
+                    win.UpdateLayout();
+
+                    double heightBefore = win.Height;
+
+                    // 模拟插件贡献动作按钮（真实路径：Window_Loaded 里 BuildPluginActions 之后紧接重算高度）。
+                    for (int i = 0; i < 3; i++)
+                    {
+                        panel.Children.Add(new System.Windows.Controls.Button
+                        {
+                            Content = "生成二维码并悬浮钉屏供手机扫码",
+                            Style = win.TryFindResource("ModernButton") as Style,
+                            Padding = new Thickness(11, 0, 11, 0),
+                            Margin = new Thickness(0, 0, 8, 0)
+                        });
+                    }
+                    panel.Visibility = Visibility.Visible;
+
+                    // 只靠布局：插件按钮就位后底栏会重排，宿主必须自己跟上，不靠调用方协助
+                    win.UpdateLayout();
+                    win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+                    win.UpdateLayout();
+
+                    var bottom = (System.Windows.Controls.Grid)win.FindName("BottomBar")!;
+                    var root = (FrameworkElement)win.FindName("RootGrid")!;
+
+                    Assert.True(bottom.ActualHeight > 40,
+                        $"三个长标签动作按钮在窄窗口下应换行，实际底栏高 {bottom.ActualHeight:0.#}");
+                    Assert.True(root.ActualHeight <= win.Height - 0.5,
+                        $"底栏换行后窗口高度必须跟着长（内容高 {root.ActualHeight:0.#} / 窗口高 {win.Height:0.#}）");
+                    Assert.True(win.Height > heightBefore,
+                        $"窗口应因换行而长高（前 {heightBefore:0.#} / 后 {win.Height:0.#}）");
+                }
+                finally
+                {
+                    win.Close();
+                }
             });
         }
 
