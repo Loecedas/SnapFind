@@ -161,9 +161,9 @@ jobs:
             $notesFile = "${{ github.workspace }}/releases/release_notes.md"
             # 不带 BOM：BOM 会让首行被当成标题的一部分
             [System.IO.File]::WriteAllText($notesFile, $tagNotes, (New-Object System.Text.UTF8Encoding($false)))
-            gh release create $tag --title $tag -F $notesFile 2>$null
+            gh release create $tag --title $tag -F $notesFile --draft 2>$null
           } else {
-            gh release create $tag --title $tag --generate-notes 2>$null
+            gh release create $tag --title $tag --generate-notes --draft 2>$null
           }
           if ($LASTEXITCODE -ne 0) { Write-Host "Release already exists, uploading assets only" }
 
@@ -171,4 +171,8 @@ jobs:
           if (Test-Path "releases/plugins/*.zip") { $uploadItems += "releases/plugins/*.zip" }
           gh release upload $tag $uploadItems --clobber
           if ($LASTEXITCODE -ne 0) { throw "gh release upload failed: $LASTEXITCODE" }
+
+          # 全部资产（含 SHA256SUMS.txt）上传完成后再转正发布，避免客户端刷到半成品
+          gh release edit $tag --draft=false
+          if ($LASTEXITCODE -ne 0) { throw "gh release publish failed: $LASTEXITCODE" }
 

@@ -449,7 +449,7 @@
                                     <Thumb x:Name="Thumb">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border x:Name="thumbBorder" CornerRadius="3" Background="#94A3B8" Opacity="0.4" Width="6"/>
+                                                <Border x:Name="thumbBorder" CornerRadius="3" Background="#94A3B8" Opacity="0.4"/>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
                                                         <Setter TargetName="thumbBorder" Property="Opacity" Value="0.8"/>
@@ -462,6 +462,9 @@
                             </Track>
                         </Grid>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="Orientation" Value="Horizontal">
+                                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                            </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Thumb" Property="Opacity" Value="0"/>
                             </Trigger>
@@ -470,6 +473,11 @@
                 </Setter.Value>
             </Setter>
             <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="Height" Value="6"/>
+                    <Setter Property="Padding" Value="6,0,6,2"/>
+                </Trigger>
                 <!-- 内容放得下时 Maximum=0：整条滚动条收起，右侧不会残留一条空轨道 -->
                 <Trigger Property="Maximum" Value="0">
                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -600,6 +608,7 @@
                                 SnapsToDevicePixels="True">
                             <ScrollViewer x:Name="PART_ContentHost"
                                           Focusable="False"
+                                          Padding="0"
                                           HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
                                           VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}"/>
                         </Border>
@@ -638,7 +647,7 @@
                                 CornerRadius="4"
                                 Padding="{TemplateBinding Padding}"
                                 SnapsToDevicePixels="True">
-                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Padding="0"
                                           HorizontalScrollBarVisibility="Hidden"
                                           VerticalScrollBarVisibility="Hidden"/>
                         </Border>

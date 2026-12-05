@@ -510,6 +510,17 @@ namespace SnapFind
 
             if (Version.TryParse(cleanTag, out Version? latestVer) && latestVer > currentVer && !isIgnored)
             {
+                if (string.IsNullOrWhiteSpace(release.Sha256SumsUrl))
+                {
+                    NotificationTitleText.Text = Localization.IsEnglish
+                        ? $"New version {release.TagName} is still syncing checksums, please check again shortly"
+                        : $"发现新版本 {release.TagName}（校验文件同步中，请稍后再试）";
+                    DownloadButton.Visibility = Visibility.Collapsed;
+                    IgnoreButton.Visibility = Visibility.Collapsed;
+                    if (BtnCheckUpdateNow != null) BtnCheckUpdateNow.Visibility = Visibility.Visible;
+                    return;
+                }
+
                 NotificationTitleText.Text = Localization.UpdateTitleNew(release.TagName);
                 DownloadButton.Visibility = Visibility.Visible;
                 DownloadButton.Content = Localization.BtnDownloadNow;
