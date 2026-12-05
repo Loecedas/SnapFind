@@ -1196,7 +1196,7 @@ namespace SnapFind
                 return;
             }
 
-            if (newer && !ignored)
+            if (newer && !ignored && !string.IsNullOrWhiteSpace(release.Sha256SumsUrl))
             {
                 ShowTrayNotification(Localization.TrayMenuCheckUpdate, Localization.UpdateAvailableNotice(release.TagName));
             }
