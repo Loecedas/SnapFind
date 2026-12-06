@@ -16,8 +16,12 @@ namespace SnapFind
     public static class ReleaseCatalog
     {
         public const string GitHubApiUrl = "https://api.github.com/repos/Loecedas/SnapFind/releases/latest";
+        public const string GiteeApiUrl = "https://gitee.com/api/v5/repos/loecedas/SnapFind/releases/latest";
+        public const string GiteeReleasesPageUrl = "https://gitee.com/loecedas/SnapFind/releases";
         public const string PluginGitHubApiUrl = "https://api.github.com/repos/Loecedas/SnapFind.Plugin/releases/latest";
+        public const string PluginGiteeApiUrl = "https://gitee.com/api/v5/repos/loecedas/SnapFind.Plugin/releases/latest";
         public const string PluginReleasesPageUrl = "https://github.com/Loecedas/SnapFind.Plugin/releases";
+        public const string PluginGiteeReleasesPageUrl = "https://gitee.com/loecedas/SnapFind.Plugin/releases";
 
         public static bool IsInstalledEdition()
         {
@@ -37,10 +41,38 @@ namespace SnapFind
 
         public static async Task<GitHubRelease?> FetchAsync(string apiUrl, bool isInstalled, CancellationToken token)
         {
-            var candidates = UpdateHelper.BuildCheckCandidates(apiUrl).ToList();
             var stopwatch = Stopwatch.StartNew();
-            var attempts = new List<(string Url, Task<GitHubRelease?> Task, Stopwatch Elapsed)>();
             var diagnostics = new List<string>();
+
+            // 检测到中国大陆 IP 时优先直连 Gitee 最新 Release，失败再回退 GitHub 及镜像
+            string? giteeUrl = ResolveGiteeApiUrl(apiUrl, out string giteePageUrl);
+            if (giteeUrl != null && await UpdateHelper.IsMainlandChinaAsync(token).ConfigureAwait(false))
+            {
+                var giteeWatch = Stopwatch.StartNew();
+                try
+                {
+                    GitHubRelease? giteeRelease = await FetchFromApiAsync(giteeUrl, isInstalled, token, sourceName: "gitee", fallbackHtmlUrl: giteePageUrl).ConfigureAwait(false);
+                    if (giteeRelease != null)
+                    {
+                        stopwatch.Stop();
+                        giteeRelease.DurationMs = stopwatch.ElapsedMilliseconds;
+                        LastFetchDiagnostics = $"geo=CN | {giteeUrl} ok {giteeWatch.ElapsedMilliseconds}ms | total {stopwatch.ElapsedMilliseconds}ms";
+                        return giteeRelease;
+                    }
+                    diagnostics.Add($"geo=CN | {giteeUrl} empty {giteeWatch.ElapsedMilliseconds}ms");
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    diagnostics.Add($"geo=CN | {giteeUrl} fail {giteeWatch.ElapsedMilliseconds}ms {ex.GetBaseException().Message}");
+                }
+            }
+
+            var candidates = UpdateHelper.BuildCheckCandidates(apiUrl).ToList();
+            var attempts = new List<(string Url, Task<GitHubRelease?> Task, Stopwatch Elapsed)>();
 
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(token);
             foreach (string url in candidates)
@@ -104,7 +136,23 @@ namespace SnapFind
         /// <summary>检查更新使用的单源超时：版本 JSON 很小，4 秒足够。</summary>
         public static TimeSpan CheckAttemptTimeout => TimeSpan.FromSeconds(4);
 
-        private static async Task<GitHubRelease?> FetchFromApiAsync(string url, bool isInstalled, CancellationToken token)
+        private static string? ResolveGiteeApiUrl(string apiUrl, out string fallbackPageUrl)
+        {
+            if (string.Equals(apiUrl, GitHubApiUrl, StringComparison.OrdinalIgnoreCase))
+            {
+                fallbackPageUrl = GiteeReleasesPageUrl;
+                return GiteeApiUrl;
+            }
+            if (string.Equals(apiUrl, PluginGitHubApiUrl, StringComparison.OrdinalIgnoreCase))
+            {
+                fallbackPageUrl = PluginGiteeReleasesPageUrl;
+                return PluginGiteeApiUrl;
+            }
+            fallbackPageUrl = "";
+            return null;
+        }
+
+        private static async Task<GitHubRelease?> FetchFromApiAsync(string url, bool isInstalled, CancellationToken token, string sourceName = "github", string fallbackHtmlUrl = "")
         {
             using var client = UpdateHelper.CreateClient(CheckAttemptTimeout);
             string? json = await UpdateHelper.TryGetTextAsync(client, url, token).ConfigureAwait(false);
@@ -118,6 +166,7 @@ namespace SnapFind
 
             string body = root.TryGetProperty("body", out JsonElement bodyElement) ? bodyElement.GetString() ?? "" : "";
             string htmlUrl = root.TryGetProperty("html_url", out JsonElement htmlElement) ? htmlElement.GetString() ?? "" : "";
+            if (string.IsNullOrWhiteSpace(htmlUrl)) htmlUrl = fallbackHtmlUrl;
 
             var assetNames = new List<string>();
             var assets = new Dictionary<string, (string Url, long Size)>(StringComparer.OrdinalIgnoreCase);
@@ -166,7 +215,7 @@ namespace SnapFind
                 DownloadUrl = downloadCandidate,
                 Sha256SumsUrl = sumsUrl,
                 Size = packageSize,
-                Source = "github",
+                Source = sourceName,
                 PublishedAt = publishedAt,
                 Assets = assetList
             };

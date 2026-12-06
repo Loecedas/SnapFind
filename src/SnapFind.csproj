@@ -12,7 +12,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
     <DefineConstants>$(DefineConstants);USE_RAPID_OCR</DefineConstants>
-    <Version>2.5.7</Version>
+    <Version>2.5.8</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
     <BaseOutputPath>bin\SnapFind\</BaseOutputPath>

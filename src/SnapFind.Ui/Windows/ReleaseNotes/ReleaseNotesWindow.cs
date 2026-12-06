@@ -16,6 +16,7 @@ namespace SnapFind
     internal sealed class ReleaseNotesWindow : FluentDialogWindow
     {
         private readonly Panel _bodyHost;
+        private readonly Button? _openReleaseButton;
 
         public ReleaseNotesWindow(string tagName, string? releaseUrl, string markdown, bool isEnglish)
             : base(isEnglish
@@ -38,11 +39,31 @@ namespace SnapFind
                     try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); }
                     catch { }
                 };
+                _openReleaseButton = openBtn;
                 SetFooterItems(openBtn);
             }
 
             // 不再加底部「关闭」按钮：标题栏右上角已经有 ✕，两个关闭按钮重复。
             // 底部只保留"打开发布页"这类真正的操作。
+        }
+
+        /// <summary>在「打开发布页」前追加主要操作按钮（如插件一键下载更新）。</summary>
+        public void SetPrimaryActions(params Button[] primaryButtons)
+        {
+            var list = new System.Collections.Generic.List<UIElement>();
+            if (_openReleaseButton != null)
+            {
+                list.Add(_openReleaseButton);
+            }
+            foreach (Button btn in primaryButtons)
+            {
+                if (btn != null)
+                {
+                    btn.Margin = new Thickness(8, 0, 0, 0);
+                    list.Add(btn);
+                }
+            }
+            SetFooterItems(list.ToArray());
         }
 
         /// <summary>供测试与外部填充正文。</summary>

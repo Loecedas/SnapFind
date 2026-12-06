@@ -80,11 +80,16 @@ namespace SnapFind
                        name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase));
         }
 
-        /// <summary>把官方下载地址重写成加速镜像地址（多个镜像按优先级返回）。</summary>
+        /// <summary>把官方下载地址重写成加速镜像地址（多个镜像按优先级返回；Gitee 地址不套用 GitHub 代理）。</summary>
         public static System.Collections.Generic.IReadOnlyList<string> ToMirrorUrls(string officialUrl)
         {
             var list = new System.Collections.Generic.List<string>();
             if (string.IsNullOrWhiteSpace(officialUrl)) return list;
+            if (officialUrl.StartsWith("https://gitee.com/", StringComparison.OrdinalIgnoreCase)
+                || officialUrl.StartsWith("http://gitee.com/", StringComparison.OrdinalIgnoreCase))
+            {
+                return list;
+            }
 
             foreach (string prefix in MirrorPrefixes)
             {
@@ -178,6 +183,85 @@ namespace SnapFind
             var sb = new StringBuilder(hash.Length * 2);
             foreach (byte b in hash) sb.Append(b.ToString("X2"));
             return sb.ToString();
+        }
+
+        private static int s_mainlandChinaCache = -1; // -1=未知, 0=否, 1=是
+        private static readonly SemaphoreSlim s_geoGate = new(1, 1);
+
+        /// <summary>已缓存的中国大陆 IP 检测结果（未检测过时为 null）。</summary>
+        public static bool? IsMainlandChinaCached => s_mainlandChinaCache switch
+        {
+            1 => true,
+            0 => false,
+            _ => null
+        };
+
+        /// <summary>检测当前公网 IP 是否位于中国大陆（结果按会话缓存，超时 2 秒自动回退）。</summary>
+        public static async Task<bool> IsMainlandChinaAsync(CancellationToken token = default)
+        {
+            int cached = Volatile.Read(ref s_mainlandChinaCache);
+            if (cached >= 0) return cached == 1;
+
+            await s_geoGate.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                cached = Volatile.Read(ref s_mainlandChinaCache);
+                if (cached >= 0) return cached == 1;
+
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+                timeoutCts.CancelAfter(TimeSpan.FromSeconds(2));
+                using var client = CreateClient(TimeSpan.FromSeconds(2));
+
+                Task<string?> t1 = ProbeCountryFromCloudflareAsync(client, timeoutCts.Token);
+                Task<string?> t2 = TryGetTextAsync(client, "https://ipinfo.io/country", timeoutCts.Token);
+
+                var pending = new System.Collections.Generic.List<Task<string?>> { t1, t2 };
+                string? country = null;
+                while (pending.Count > 0)
+                {
+                    Task<string?> done = await Task.WhenAny(pending).ConfigureAwait(false);
+                    pending.Remove(done);
+                    try
+                    {
+                        string? code = (await done.ConfigureAwait(false))?.Trim().ToUpperInvariant();
+                        if (!string.IsNullOrEmpty(code) && code.Length == 2 && char.IsLetter(code[0]) && char.IsLetter(code[1]))
+                        {
+                            country = code;
+                            break;
+                        }
+                    }
+                    catch { }
+                }
+
+                timeoutCts.Cancel();
+                bool isCn = string.Equals(country, "CN", StringComparison.OrdinalIgnoreCase);
+                Volatile.Write(ref s_mainlandChinaCache, isCn ? 1 : 0);
+                return isCn;
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                s_geoGate.Release();
+            }
+        }
+
+        private static async Task<string?> ProbeCountryFromCloudflareAsync(HttpClient client, CancellationToken token)
+        {
+            string? trace = await TryGetTextAsync(client, "https://www.cloudflare.com/cdn-cgi/trace", token).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(trace)) return null;
+
+            foreach (string raw in trace.Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.StartsWith("loc=", StringComparison.OrdinalIgnoreCase))
+                {
+                    return line.Substring(4).Trim();
+                }
+            }
+            return null;
         }
 
         /// <summary>从候选地址里依次尝试下载文本（跟随下载源策略）。</summary>

@@ -34,277 +34,6 @@ namespace SnapFind
             return Path.Combine(baseDir, "plugins");
         }
 
-        /// <summary>「获取扩展插件」：在浏览器中打开插件仓库 Releases 页面。</summary>
-        internal void BtnGetPlugins_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                Process.Start(new ProcessStartInfo(ReleaseCatalog.PluginReleasesPageUrl) { UseShellExecute = true });
-            }
-            catch { }
-        }
-
-        private GitHubRelease? _pluginReleaseInfo;
-
-        /// <summary>「更新日志」：查看插件仓库最新版本的更新日志。</summary>
-        internal async void BtnPluginReleaseNotes_Click(object sender, RoutedEventArgs e)
-        {
-            if (BtnPluginReleaseNotes != null) BtnPluginReleaseNotes.IsEnabled = false;
-            try
-            {
-                GitHubRelease? release = _pluginReleaseInfo ?? await ReleaseCatalog.FetchAsync(
-                    ReleaseCatalog.PluginGitHubApiUrl,
-                    isInstalled: false,
-                    CancellationToken.None);
-
-                if (!IsLoaded) return;
-
-                if (release == null)
-                {
-                    ModernDialog.Show(Localization.MsgNoReleaseFound, Localization.TitleError,
-                        MessageBoxButton.OK, MessageBoxImage.Error, owner: this);
-                    return;
-                }
-
-                _pluginReleaseInfo = release;
-                ShowPluginReleaseNotesDialog(release, includeStatusHeader: false);
-            }
-            catch (Exception ex)
-            {
-                ModernDialog.Show(Localization.MsgNoReleaseFound, Localization.TitleError,
-                    MessageBoxButton.OK, MessageBoxImage.Error, owner: this, details: ex.Message);
-            }
-            finally
-            {
-                if (BtnPluginReleaseNotes != null) BtnPluginReleaseNotes.IsEnabled = true;
-            }
-        }
-
-        /// <summary>「检查更新」：比对插件仓库 GitHub 最新发布的插件列表与本地已安装插件（检查新增插件与版本号更新）。</summary>
-        internal async void BtnCheckPluginUpdate_Click(object sender, RoutedEventArgs e)
-        {
-            if (BtnCheckPluginUpdate != null) BtnCheckPluginUpdate.IsEnabled = false;
-            if (BtnCheckPluginUpdateText != null)
-            {
-                BtnCheckPluginUpdateText.Text = Localization.IsEnglish ? "Checking…" : "检查中…";
-            }
-
-            try
-            {
-                GitHubRelease? release = await ReleaseCatalog.FetchAsync(
-                    ReleaseCatalog.PluginGitHubApiUrl,
-                    isInstalled: false,
-                    CancellationToken.None);
-
-                if (!IsLoaded) return;
-
-                if (release == null)
-                {
-                    ModernDialog.Show(Localization.MsgNoReleaseFound, Localization.TitleError,
-                        MessageBoxButton.OK, MessageBoxImage.Error, owner: this);
-                    return;
-                }
-
-                _pluginReleaseInfo = release;
-
-                var installed = PluginManager.GetInstalledPlugins()
-                    .ToDictionary(p => p.Id, p => p, StringComparer.OrdinalIgnoreCase);
-
-                var updatedPlugins = new List<(string Name, string Id, string LocalVer, string RemoteVer)>();
-                var newPlugins = new List<(string Id, string RemoteVer)>();
-
-                foreach (GitHubReleaseAsset asset in release.Assets)
-                {
-                    if (!TryParsePluginAsset(asset.Name, out string pluginId, out string remoteVerStr)) continue;
-
-                    if (installed.TryGetValue(pluginId, out PluginInfo? local))
-                    {
-                        string localVerStr = local.Version.TrimStart('v', 'V');
-                        if (Version.TryParse(remoteVerStr, out Version? remoteVer)
-                            && Version.TryParse(localVerStr, out Version? localVer))
-                        {
-                            if (remoteVer > localVer)
-                            {
-                                updatedPlugins.Add((local.Name, pluginId, localVerStr, remoteVerStr));
-                            }
-                        }
-                        else if (!string.Equals(remoteVerStr, localVerStr, StringComparison.OrdinalIgnoreCase))
-                        {
-                            updatedPlugins.Add((local.Name, pluginId, localVerStr, remoteVerStr));
-                        }
-                    }
-                    else
-                    {
-                        newPlugins.Add((pluginId, remoteVerStr));
-                    }
-                }
-
-                // 若没有任何插件资产可解析（异常情况），回退为整仓 tag 比对
-                if (release.Assets.Count == 0 || (updatedPlugins.Count == 0 && newPlugins.Count == 0 && installed.Count == 0))
-                {
-                    string cleanTag = release.TagName.TrimStart('v', 'V');
-                    bool isAllLatest = Version.TryParse(cleanTag, out Version? latestVer)
-                        && installed.Count > 0
-                        && installed.Values.All(p =>
-                            Version.TryParse(p.Version.TrimStart('v', 'V'), out Version? cur) && cur >= latestVer);
-                    if (isAllLatest)
-                    {
-                        ModernDialog.Show(Localization.MsgAlreadyLatest(cleanTag), Localization.TitleInfo,
-                            MessageBoxButton.OK, MessageBoxImage.Information, owner: this);
-                        return;
-                    }
-                    ShowPluginReleaseNotesDialog(release, includeStatusHeader: true);
-                    return;
-                }
-
-                if (updatedPlugins.Count == 0 && newPlugins.Count == 0)
-                {
-                    string msg = Localization.IsEnglish
-                        ? $"All installed extensions are up to date ({release.TagName})."
-                        : $"当前已安装插件均为最新版本（{release.TagName}），暂无新增或更新。";
-                    ModernDialog.Show(msg, Localization.TitleInfo,
-                        MessageBoxButton.OK, MessageBoxImage.Information, owner: this);
-                    return;
-                }
-
-                string diffMarkdown = BuildPluginDiffMarkdown(release, updatedPlugins, newPlugins);
-                var win = new ReleaseNotesWindow(
-                    release.TagName,
-                    ReleaseCatalog.PluginReleasesPageUrl,
-                    diffMarkdown,
-                    Localization.IsEnglish)
-                {
-                    Owner = this
-                };
-                win.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                ModernDialog.Show(Localization.MsgNoReleaseFound, Localization.TitleError,
-                    MessageBoxButton.OK, MessageBoxImage.Error, owner: this, details: ex.Message);
-            }
-            finally
-            {
-                if (BtnCheckPluginUpdateText != null) BtnCheckPluginUpdateText.Text = Localization.BtnCheckPluginUpdate;
-                if (BtnCheckPluginUpdate != null) BtnCheckPluginUpdate.IsEnabled = true;
-            }
-        }
-
-        private static readonly Regex PluginAssetRegex = new Regex(
-            @"^(?<id>.+?)[_-]v?(?<ver>\d+(?:\.\d+){1,3})\.zip$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-        private static bool TryParsePluginAsset(string assetName, out string pluginId, out string version)
-        {
-            pluginId = "";
-            version = "";
-            if (string.IsNullOrWhiteSpace(assetName)) return false;
-
-            Match m = PluginAssetRegex.Match(assetName.Trim());
-            if (!m.Success) return false;
-
-            pluginId = m.Groups["id"].Value;
-            version = m.Groups["ver"].Value;
-            return !string.IsNullOrWhiteSpace(pluginId) && !string.IsNullOrWhiteSpace(version);
-        }
-
-        private static string BuildPluginDiffMarkdown(
-            GitHubRelease release,
-            List<(string Name, string Id, string LocalVer, string RemoteVer)> updated,
-            List<(string Id, string RemoteVer)> added)
-        {
-            var sb = new StringBuilder();
-            if (updated.Count > 0)
-            {
-                sb.AppendLine(Localization.IsEnglish
-                    ? $"### Updated extensions ({updated.Count})"
-                    : $"### 可更新插件 ({updated.Count})");
-                foreach (var item in updated)
-                {
-                    string displayName = string.IsNullOrWhiteSpace(item.Name) || string.Equals(item.Name, item.Id, StringComparison.OrdinalIgnoreCase)
-                        ? $"`{item.Id}`"
-                        : $"**{item.Name}** (`{item.Id}`)";
-                    sb.AppendLine($"- {displayName}：v{item.LocalVer} → **v{item.RemoteVer}**");
-                }
-            }
-
-            if (added.Count > 0)
-            {
-                if (sb.Length > 0) sb.AppendLine();
-                sb.AppendLine(Localization.IsEnglish
-                    ? $"### New extensions ({added.Count})"
-                    : $"### 新增插件 ({added.Count})");
-                foreach (var item in added)
-                {
-                    sb.AppendLine($"- **{item.Id}** `v{item.RemoteVer}`");
-                }
-            }
-
-            string body = ExtractLocalizedChangelog(release.Body);
-            if (!string.IsNullOrWhiteSpace(body))
-            {
-                sb.AppendLine();
-                sb.AppendLine("---");
-                sb.AppendLine();
-                sb.AppendLine(body);
-            }
-
-            return sb.ToString().TrimEnd();
-        }
-
-        private void ShowPluginReleaseNotesDialog(GitHubRelease release, bool includeStatusHeader)
-        {
-            string cleanTag = release.TagName.TrimStart('v', 'V');
-            string body = ExtractLocalizedChangelog(release.Body);
-            string markdown;
-            if (includeStatusHeader)
-            {
-                string statusHeader = BuildPluginUpdateStatusLine(cleanTag, release.TagName);
-                markdown = string.IsNullOrWhiteSpace(body)
-                    ? statusHeader
-                    : $"{statusHeader}\n\n{body}";
-            }
-            else
-            {
-                markdown = string.IsNullOrWhiteSpace(body)
-                    ? release.TagName
-                    : body;
-            }
-
-            var win = new ReleaseNotesWindow(
-                release.TagName,
-                ReleaseCatalog.PluginReleasesPageUrl,
-                markdown,
-                Localization.IsEnglish)
-            {
-                Owner = this
-            };
-            win.ShowDialog();
-        }
-
-        private static string BuildPluginUpdateStatusLine(string cleanTag, string rawTag)
-        {
-            var installed = PluginManager.GetInstalledPlugins();
-            if (Version.TryParse(cleanTag, out Version? latestVer) && installed.Count > 0)
-            {
-                bool hasOlder = installed.Any(p =>
-                    Version.TryParse(p.Version.TrimStart('v', 'V'), out Version? cur) && cur < latestVer);
-                if (hasOlder)
-                {
-                    return Localization.IsEnglish
-                        ? $"> New extension release available: **{rawTag}**"
-                        : $"> 发现新版本发布：**{rawTag}**";
-                }
-                return Localization.IsEnglish
-                    ? $"> Installed extensions are up to date (latest release: **{rawTag}**)"
-                    : $"> 当前已安装插件均为最新版本（最新发布：**{rawTag}**）";
-            }
-
-            return Localization.IsEnglish
-                ? $"> Latest extension release: **{rawTag}**"
-                : $"> 插件仓库最新版本：**{rawTag}**";
-        }
-
         /// <summary>「导入扩展插件」：先选导入方式（.zip 插件包 / 插件文件夹），再打开对应的选择器。</summary>
         internal void BtnImportPlugin_Click(object sender, RoutedEventArgs e)
         {
@@ -332,6 +61,80 @@ namespace SnapFind
             }
         }
 
+        private bool TryInstallPluginZip(string zipFilePath, string? preferredFolderName, out bool stagedUpdate, out string folderName, out string targetPluginDir)
+        {
+            stagedUpdate = false;
+            folderName = !string.IsNullOrWhiteSpace(preferredFolderName)
+                ? preferredFolderName
+                : Path.GetFileNameWithoutExtension(zipFilePath);
+            targetPluginDir = "";
+
+            string pluginsDir = GetPluginsDirectory();
+            if (!Directory.Exists(pluginsDir))
+            {
+                Directory.CreateDirectory(pluginsDir);
+            }
+
+            string tempExtract = Path.Combine(Path.GetTempPath(), "SnapFind_Plugin_Ext_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                System.IO.Compression.ZipFile.ExtractToDirectory(zipFilePath, tempExtract);
+
+                var topDirs = Directory.GetDirectories(tempExtract);
+                var topFiles = Directory.GetFiles(tempExtract);
+
+                string sourceRoot;
+                if (topDirs.Length == 1 && topFiles.Length == 0)
+                {
+                    sourceRoot = topDirs[0];
+                    if (string.IsNullOrWhiteSpace(preferredFolderName))
+                    {
+                        folderName = Path.GetFileName(topDirs[0]);
+                    }
+                }
+                else
+                {
+                    sourceRoot = tempExtract;
+                    if (string.IsNullOrWhiteSpace(preferredFolderName))
+                    {
+                        int vIdx = folderName.IndexOf("_v", StringComparison.OrdinalIgnoreCase);
+                        folderName = vIdx > 0 ? folderName.Substring(0, vIdx) : folderName.Split('_')[0];
+                    }
+                }
+
+                targetPluginDir = Path.Combine(pluginsDir, folderName);
+
+                if (PluginManager.IsPluginDirectoryLoaded(targetPluginDir))
+                {
+                    PluginManager.StagePendingPluginUpdate(sourceRoot, pluginsDir, folderName);
+                    stagedUpdate = true;
+                }
+                else
+                {
+                    if (Directory.Exists(targetPluginDir))
+                    {
+                        try { Directory.Delete(targetPluginDir, true); } catch { }
+                    }
+                    Directory.CreateDirectory(targetPluginDir);
+                    CopyDirectoryRecursive(sourceRoot, targetPluginDir);
+                }
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(tempExtract)) Directory.Delete(tempExtract, true);
+                }
+                catch { }
+            }
+        }
+
         /// <summary>导入单个插件包（.zip）。</summary>
         private void ImportPluginPackage(string fileName)
         {
@@ -347,54 +150,9 @@ namespace SnapFind
 
             if (ext == ".zip")
             {
-                string tempExtract = Path.Combine(Path.GetTempPath(), "SnapFind_Plugin_Ext_" + Guid.NewGuid().ToString("N"));
-                bool stagedUpdate = false;
-                try
+                if (!TryInstallPluginZip(fileName, null, out bool stagedUpdate, out detectedPluginName, out targetPluginDir))
                 {
-                    System.IO.Compression.ZipFile.ExtractToDirectory(fileName, tempExtract);
-
-                    var topDirs = Directory.GetDirectories(tempExtract);
-                    var topFiles = Directory.GetFiles(tempExtract);
-
-                    string sourceRoot;
-                    string folderName;
-                    if (topDirs.Length == 1 && topFiles.Length == 0)
-                    {
-                        sourceRoot = topDirs[0];
-                        folderName = Path.GetFileName(topDirs[0]);
-                    }
-                    else
-                    {
-                        sourceRoot = tempExtract;
-                        folderName = detectedPluginName.Split(new[] { '_' })[0];
-                    }
-
-                    targetPluginDir = Path.Combine(pluginsDir, folderName);
-                    detectedPluginName = folderName;
-
-                    if (PluginManager.IsPluginDirectoryLoaded(targetPluginDir))
-                    {
-                        // 已加载的插件覆盖更新：暂存到 .pending，重启时在加载 DLL 前原子替换，避开文件锁与 WPF BAML 缓存。
-                        PluginManager.StagePendingPluginUpdate(sourceRoot, pluginsDir, folderName);
-                        stagedUpdate = true;
-                    }
-                    else
-                    {
-                        if (Directory.Exists(targetPluginDir))
-                        {
-                            try { Directory.Delete(targetPluginDir, true); } catch { }
-                        }
-                        Directory.CreateDirectory(targetPluginDir);
-                        CopyDirectoryRecursive(sourceRoot, targetPluginDir);
-                    }
-                }
-                finally
-                {
-                    try
-                    {
-                        if (Directory.Exists(tempExtract)) Directory.Delete(tempExtract, true);
-                    }
-                    catch { }
+                    return;
                 }
 
                 if (stagedUpdate)
