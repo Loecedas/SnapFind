@@ -55,6 +55,7 @@ namespace SnapFind
 
         protected override void OnClosed(EventArgs e)
         {
+            try { CancelAnyActiveHotkeyRecording(); } catch { }
             // 关闭前停止去抖定时器，并落盘尚未保存的改动，避免最后一次修改丢失
             try
             {
@@ -70,6 +71,10 @@ namespace SnapFind
             catch { }
 
             base.OnClosed(e);
+            try { PluginsItemsHost?.Items.Clear(); } catch { }
+            try { PluginHotkeysListPanel?.Children.Clear(); } catch { }
+            _pluginReleaseInfo = null;
+            _releaseInfo = null;
             OcrHelper.OptimizeMemory();
         }
 

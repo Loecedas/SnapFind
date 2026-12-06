@@ -415,6 +415,15 @@ namespace SnapFind
 
             public bool TryRebind(string gesture)
             {
+                if (string.IsNullOrWhiteSpace(gesture))
+                {
+                    int slotToFree = _slotId;
+                    _slotId = 0;
+                    _gesture = "";
+                    if (slotToFree != 0) PluginHotkeyRegistry.Unregister(slotToFree);
+                    return true;
+                }
+
                 if (!HotkeyGesture.TryParse(gesture, out HotkeyGesture parsed, out string parseError))
                 {
                     _owner.Log($"hotkey rebind invalid: {parseError}", LogLevel.Warn);
@@ -439,7 +448,8 @@ namespace SnapFind
                 }
 
                 // 恢复旧手势，避免“改键失败后热键彻底失效”
-                if (PluginHotkeyRegistry.TryRegister(_gesture, _callback, out int restored, out _))
+                if (!string.IsNullOrWhiteSpace(_gesture)
+                    && PluginHotkeyRegistry.TryRegister(_gesture, _callback, out int restored, out _))
                 {
                     _slotId = restored;
                 }

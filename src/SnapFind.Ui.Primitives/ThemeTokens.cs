@@ -333,8 +333,8 @@ namespace SnapFind
             /// <summary>下拉条目圆角 4。旧出处：SettingsResources.xaml ComboBoxItem itemBorder CornerRadius="4"。</summary>
             public const double ComboBoxItem = 4;
 
-            /// <summary>滚动条滑块圆角 3。旧出处：SettingsResources.xaml ScrollBar thumbBorder CornerRadius="3"。</summary>
-            public const double ScrollThumb = 3;
+            /// <summary>滚动条滑块圆角 1.5。旧出处：SettingsResources.xaml ScrollBar thumbBorder CornerRadius="1.5"。</summary>
+            public const double ScrollThumb = 1.5;
 
             /// <summary>弹窗外框圆角 8。旧出处：SettingsResources.xaml DialogFrameStyle CornerRadius="8"。</summary>
             public const double DialogFrame = 8;
@@ -398,8 +398,8 @@ namespace SnapFind
             /// <summary>复选框勾形视口边长 10。旧出处：SettingsResources.xaml FluentCheckBoxStyle checkHost Width/Height="10"。</summary>
             public const double CheckCheckSize = 10;
 
-            /// <summary>滚动条宽 6。旧出处：SettingsResources.xaml ScrollBar Width="6"。</summary>
-            public const double ScrollBarWidth = 6;
+            /// <summary>滚动条宽 4。旧出处：SettingsResources.xaml ScrollBar Width="4"。</summary>
+            public const double ScrollBarWidth = 4;
 
             /// <summary>窗口关闭按钮边长 44。旧出处：SettingsResources.xaml CloseButtonStyle Width/Height="44"。</summary>
             public const double CloseButtonSize = 44;

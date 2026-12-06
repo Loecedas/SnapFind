@@ -14,11 +14,54 @@
                                 <StackPanel x:Name="PageRoot" Tag="24,24,24,32" Margin="24,24,24,32">
                                     <!-- Page Header -->
                                     <Grid Margin="0,0,0,20">
-                                        <StackPanel HorizontalAlignment="Left">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" Margin="0,0,12,0">
                                             <TextBlock x:Name="PluginsTitleText" Text="扩展插件" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}"/>
                                             <TextBlock x:Name="PluginsDescText" Text="扩展插件为可选功能，导入后立即加载，可随时停用或移除；基础截图与 OCR 不依赖插件。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                                         </StackPanel>
-
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                            <Button x:Name="BtnPluginReleaseNotes" Click="BtnPluginReleaseNotes_Click"
+                                                    Style="{StaticResource ModernButton}" Height="28" Padding="10,0"
+                                                    Margin="0,0,8,0"
+                                                    ToolTip="https://github.com/Loecedas/SnapFind.Plugin/releases">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Viewbox Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="{StaticResource GeoFile}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <TextBlock x:Name="BtnPluginReleaseNotesText" Text="更新日志" FontSize="12" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="BtnCheckPluginUpdate" Click="BtnCheckPluginUpdate_Click"
+                                                    Style="{StaticResource ModernButton}" Height="28" Padding="10,0"
+                                                    Margin="0,0,8,0"
+                                                    ToolTip="https://github.com/Loecedas/SnapFind.Plugin/releases">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Viewbox Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="{StaticResource GeoRotate}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <TextBlock x:Name="BtnCheckPluginUpdateText" Text="检查更新" FontSize="12" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="BtnGetPlugins" Click="BtnGetPlugins_Click"
+                                                    Style="{StaticResource ModernButton}" Height="28" Padding="10,0"
+                                                    ToolTip="https://github.com/Loecedas/SnapFind.Plugin/releases">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Viewbox Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="{StaticResource GeoExternal}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource BrandBlue}"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <TextBlock x:Name="BtnGetPluginsText" Text="获取扩展插件" FontSize="12" Foreground="{DynamicResource BrandBlue}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
                                     </Grid>
 
                                     <!-- Toolbar -->

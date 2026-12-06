@@ -310,7 +310,7 @@ namespace SnapFind
         public static void OptimizeMemory()
         {
             Interlocked.Exchange(ref _forceTrim, 1);
-            RequestMemoryTrim(200);
+            RequestMemoryTrim(50);
         }
 
 

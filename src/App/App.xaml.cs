@@ -688,6 +688,12 @@ namespace SnapFind
                 SnapFind.OcrWorker.OcrWorkerRuntime.Warmup();
             }
 
+            // 插件与托盘初始化全部完成后再整理一次工作集，保证静默启动常驻内存落到最低。
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                OcrHelper.OptimizeMemory();
+            }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
         }
 
 
@@ -1154,6 +1160,10 @@ namespace SnapFind
                 {
                     try { DiagLog.Warn("Update", "startup update check failed: " + ex.Message); } catch { }
                 }
+                finally
+                {
+                    OcrHelper.OptimizeMemory();
+                }
             };
             timer.Start();
         }
@@ -1294,6 +1304,7 @@ namespace SnapFind
             }
 
             if (!PluginManager.IsTranslationPluginAvailable) return;
+            if (PluginManager.HasRegisteredHostHotkey("SnapFind.Plugin.Translation", "open-translator")) return;
 
             string modifiers = ConfigManager.Current.TranslateHotkeyModifiers ?? "";
             string key = ConfigManager.Current.TranslateHotkeyKey ?? "";
@@ -2254,6 +2265,8 @@ namespace SnapFind
 
             {
 
+                OcrHelper.OptimizeMemory();
+
                 if (!_captureSession.Is(CaptureSessionState.Idle))
 
                 {
@@ -2519,7 +2532,20 @@ namespace SnapFind
 
                 {
 
-                    if (!activeWin.IsVisible) activeWin.Show(); if (activeWin.WindowState == WindowState.Minimized) activeWin.WindowState = WindowState.Normal; activeWin.Activate();
+                    if (!activeWin.IsVisible)
+                    {
+                        activeWin.Show();
+                        activeWin.Activate();
+                    }
+                    else if (activeWin.WindowState == WindowState.Minimized)
+                    {
+                        activeWin.WindowState = WindowState.Normal;
+                        activeWin.Activate();
+                    }
+                    else
+                    {
+                        activeWin.Close();
+                    }
 
                     return;
 

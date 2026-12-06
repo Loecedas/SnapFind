@@ -435,11 +435,12 @@
 
         <!-- Minimalist ScrollBar -->
         <Style TargetType="ScrollBar">
-            <Setter Property="Width" Value="6"/>
+            <Setter Property="Width" Value="4"/>
+            <Setter Property="MinWidth" Value="4"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Visibility" Value="Visible"/>
-            <!-- 上下各留 6px、右侧留 2px：滑块不再顶到窗口边和标题栏，避免“溢出”的观感 -->
-            <Setter Property="Padding" Value="0,6,2,6"/>
+            <!-- 上下各留 6px、右侧留 1px：细滑块不贴窗口边 -->
+            <Setter Property="Padding" Value="0,6,1,6"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ScrollBar">
@@ -449,10 +450,10 @@
                                     <Thumb x:Name="Thumb">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border x:Name="thumbBorder" CornerRadius="3" Background="#94A3B8" Opacity="0.4"/>
+                                                <Border x:Name="thumbBorder" CornerRadius="1.5" Background="#94A3B8" Opacity="0.35"/>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="thumbBorder" Property="Opacity" Value="0.8"/>
+                                                        <Setter TargetName="thumbBorder" Property="Opacity" Value="0.75"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -475,8 +476,10 @@
             <Style.Triggers>
                 <Trigger Property="Orientation" Value="Horizontal">
                     <Setter Property="Width" Value="Auto"/>
-                    <Setter Property="Height" Value="6"/>
-                    <Setter Property="Padding" Value="6,0,6,2"/>
+                    <Setter Property="MinWidth" Value="0"/>
+                    <Setter Property="Height" Value="4"/>
+                    <Setter Property="MinHeight" Value="4"/>
+                    <Setter Property="Padding" Value="6,0,6,1"/>
                 </Trigger>
                 <!-- 内容放得下时 Maximum=0：整条滚动条收起，右侧不会残留一条空轨道 -->
                 <Trigger Property="Maximum" Value="0">

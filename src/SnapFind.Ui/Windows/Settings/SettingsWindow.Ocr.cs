@@ -1126,6 +1126,7 @@ namespace SnapFind
             if (RadioAbout != null) RadioAbout.IsChecked = normalizedTab == "about";
 
             if (normalizedTab is "general" or "capture") UpdatePluginDependentUI();
+            if (normalizedTab == "hotkeys") RefreshPluginHotkeysInHotkeysTab();
             if (normalizedTab == "plugins") RefreshPluginsList();
 
             if (normalizedTab == "about")

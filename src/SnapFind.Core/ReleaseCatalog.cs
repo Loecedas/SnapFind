@@ -16,6 +16,8 @@ namespace SnapFind
     public static class ReleaseCatalog
     {
         public const string GitHubApiUrl = "https://api.github.com/repos/Loecedas/SnapFind/releases/latest";
+        public const string PluginGitHubApiUrl = "https://api.github.com/repos/Loecedas/SnapFind.Plugin/releases/latest";
+        public const string PluginReleasesPageUrl = "https://github.com/Loecedas/SnapFind.Plugin/releases";
 
         public static bool IsInstalledEdition()
         {
@@ -30,9 +32,12 @@ namespace SnapFind
             }
         }
 
-        public static async Task<GitHubRelease?> FetchAsync(bool isInstalled, CancellationToken token)
+        public static Task<GitHubRelease?> FetchAsync(bool isInstalled, CancellationToken token)
+            => FetchAsync(GitHubApiUrl, isInstalled, token);
+
+        public static async Task<GitHubRelease?> FetchAsync(string apiUrl, bool isInstalled, CancellationToken token)
         {
-            var candidates = UpdateHelper.BuildCheckCandidates(GitHubApiUrl).ToList();
+            var candidates = UpdateHelper.BuildCheckCandidates(apiUrl).ToList();
             var stopwatch = Stopwatch.StartNew();
             var attempts = new List<(string Url, Task<GitHubRelease?> Task, Stopwatch Elapsed)>();
             var diagnostics = new List<string>();
@@ -116,6 +121,7 @@ namespace SnapFind
 
             var assetNames = new List<string>();
             var assets = new Dictionary<string, (string Url, long Size)>(StringComparer.OrdinalIgnoreCase);
+            var assetList = new List<GitHubReleaseAsset>();
             string sumsUrl = "";
 
             if (root.TryGetProperty("assets", out JsonElement assetsValue) && assetsValue.ValueKind == JsonValueKind.Array)
@@ -129,6 +135,7 @@ namespace SnapFind
                     if (name.Length == 0 || downloadUrl.Length == 0) continue;
                     assetNames.Add(name);
                     assets[name] = (downloadUrl, size);
+                    assetList.Add(new GitHubReleaseAsset { Name = name, DownloadUrl = downloadUrl, Size = size });
 
                     if (string.Equals(name, UpdateHelper.Sha256SumsFileName, StringComparison.OrdinalIgnoreCase)) sumsUrl = downloadUrl;
                 }
@@ -160,7 +167,8 @@ namespace SnapFind
                 Sha256SumsUrl = sumsUrl,
                 Size = packageSize,
                 Source = "github",
-                PublishedAt = publishedAt
+                PublishedAt = publishedAt,
+                Assets = assetList
             };
         }
     }

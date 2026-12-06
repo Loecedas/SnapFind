@@ -795,19 +795,9 @@ namespace SnapFind
 
 
 
-            // Immediately drop the working set so Task Manager does not keep showing the
+            // Immediately release LOH bitmaps and trim working set after recognition completes.
 
-            // inference peak. This is cheap and does not touch committed memory.
-
-            TrimWorkingSet();
-
-
-
-            // Then schedule the heavier, debounced cleanup (GC + MKL free) for after the
-
-            // caller has disposed the source bitmap and the result window has been created.
-
-            RequestMemoryTrim(1000);
+            OptimizeMemory();
 
 
 

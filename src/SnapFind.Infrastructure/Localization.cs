@@ -38,6 +38,9 @@ public static class Localization
     public static string PluginsTitle => IsEnglish ? "Extensions" : "扩展插件";
     public static string PluginsDesc => IsEnglish ? "Extensions are optional. They load immediately after import and can be disabled or removed; core capture and OCR never depend on them." : "扩展插件为可选功能，导入后立即加载，可随时停用或移除；基础截图与 OCR 不依赖扩展插件。";
     public static string BtnImportPlugin => IsEnglish ? "Import extension" : "导入扩展插件";
+    public static string BtnGetPlugins => IsEnglish ? "Get extensions" : "获取扩展插件";
+    public static string BtnCheckPluginUpdate => IsEnglish ? "Check for updates" : "检查更新";
+    public static string BtnPluginReleaseNotes => IsEnglish ? "Release notes" : "更新日志";
     public static string BtnOpenPluginFolder => IsEnglish ? "Open folder" : "打开目录";
     public static string BtnRefreshPlugins => IsEnglish ? "Refresh" : "刷新";
     public static string PluginsEmptyTitle => IsEnglish ? "No extensions" : "暂无扩展插件";

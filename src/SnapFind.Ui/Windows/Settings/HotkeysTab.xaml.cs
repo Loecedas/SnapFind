@@ -18,6 +18,8 @@ namespace SnapFind
         private void HotkeyTextBox_LostFocus(object sender, System.Windows.RoutedEventArgs e) => Owner?.HotkeyTextBox_LostFocus(sender, e);
         private void HotkeyTextBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e) => Owner?.HotkeyTextBox_PreviewKeyDown(sender, e);
         private void BtnResetHotkeys_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnResetHotkeys_Click(sender, e);
+        private void BtnResetScreenshotHotkey_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnResetScreenshotHotkey_Click(sender, e);
+        private void BtnResetControlPanelHotkey_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnResetControlPanelHotkey_Click(sender, e);
         private void ControlPanelHotkeySlot_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => Owner?.ControlPanelHotkeySlot_Click(sender, e);
     }
 }

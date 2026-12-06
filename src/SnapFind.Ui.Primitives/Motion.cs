@@ -90,14 +90,27 @@ public static class Motion
     private static IEasingFunction SpringBack() => new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.28 };
 
     // ─────────────────────────────────────────────────────────────────────
-    // 1. 平滑滚动
+    // 1. 平滑滚动（VSync 帧同步指数插值，接近浏览器滚轮手感）
     // ─────────────────────────────────────────────────────────────────────
 
-    /// <summary>滚轮滚动动画时长（只作用于滚动，不影响页面切换/展开等 BaseMs 动画）。</summary>
-    private const int ScrollMs = 220;
-
     /// <summary>每行滚轮对应的像素位移（系统只给“行数”，像素换算由应用决定）。</summary>
-    private const double PixelsPerWheelLine = 40.0;
+    private const double PixelsPerWheelLine = 38.0;
+
+    /// <summary>指数衰减速率（越大跟手越快，14.0 兼顾跟手与丝滑惯性）。</summary>
+    private const double ScrollDecayRate = 14.0;
+
+    private sealed class ScrollAnimState
+    {
+        public double Current;
+        public double Target;
+        public double LastApplied;
+        public bool IsHooked;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ScrollViewer, ScrollAnimState> s_scrollStates = new();
+    private static readonly List<ScrollViewer> s_activeScrolls = new();
+    private static bool s_renderingSubscribed;
+    private static long s_lastRenderTimestamp;
 
     /// <summary>每格滚轮对应的像素位移（与系统“每次滚动行数”一致）。</summary>
     private static double WheelStep(ScrollViewer sv)
@@ -106,30 +119,6 @@ public static class Motion
         if (lines > 0) return lines * PixelsPerWheelLine;
         // lines < 0 表示“整页滚动”
         return Math.Max(80.0, sv.ViewportHeight * 0.9);
-    }
-
-    /// <summary>动画化的滚动偏移。ScrollViewer.VerticalOffset 是只读属性，因此用附加属性驱动。</summary>
-    private static readonly DependencyProperty AnimatedOffsetProperty = DependencyProperty.RegisterAttached(
-        "AnimatedOffset", typeof(double), typeof(Motion), new PropertyMetadata(0.0, OnAnimatedOffsetChanged));
-
-    /// <summary>滚轮累积后的目标偏移，连续滚动时以它为准，避免动画中途丢步。</summary>
-    private static readonly DependencyProperty TargetOffsetProperty = DependencyProperty.RegisterAttached(
-        "TargetOffset", typeof(double), typeof(Motion), new PropertyMetadata(0.0));
-
-    private static readonly HashSet<ScrollViewer> s_scrollHooked = new();
-
-    private static void OnAnimatedOffsetChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        if (d is ScrollViewer sv)
-        {
-            double value = (double)e.NewValue;
-
-            // 吸附到整设备像素：亚像素偏移会让文字每帧重算抗锯齿，看起来在闪
-            double scale = VisualTreeHelper.GetDpi(sv).DpiScaleY;
-            if (scale > 0.01) value = Math.Round(value * scale) / scale;
-
-            sv.ScrollToVerticalOffset(value);
-        }
     }
 
     private static bool IsInsidePopup(DependencyObject? source)
@@ -169,62 +158,128 @@ public static class Motion
         if (IsInsidePopup(sv) || IsInsidePopup(e.OriginalSource as DependencyObject)) return;
 
         // ResultWindow 的 OCR 结果框等文本区域保持原生逐行滚动：
-        // 编辑区里 150 ms 缓动会让内容“追着”光标走。
+        // 编辑区里缓动会让内容“追着”光标走。
         if (HasTextBoxAncestor(e.OriginalSource as DependencyObject)) return;
 
-        double baseOffset = sv.GetValue(TargetOffsetProperty) is double tracked && !double.IsNaN(tracked)
-            ? tracked
-            : sv.VerticalOffset;
+        var state = s_scrollStates.GetOrCreateValue(sv);
+        bool isActive = s_activeScrolls.Contains(sv);
+        double baseOffset = isActive ? state.Target : sv.VerticalOffset;
+
         double step = WheelStep(sv) * (Math.Abs(e.Delta) / 120.0);
         double target = Math.Clamp(baseOffset + (e.Delta > 0 ? -step : step), 0, sv.ScrollableHeight);
 
         // 已到边界：不吞事件，交回原生滚动与父级容器
-        if (Math.Abs(target - sv.VerticalOffset) < 0.01) return;
+        if (!isActive && Math.Abs(target - sv.VerticalOffset) < 0.1) return;
 
-        HookScrollViewer(sv);
+        if (!isActive)
+        {
+            state.Current = sv.VerticalOffset;
+            state.LastApplied = sv.VerticalOffset;
+        }
+        state.Target = target;
+
+        HookScrollViewer(sv, state);
         e.Handled = true;
-        AnimateScrollOffset(sv, target);
+
+        if (!isActive)
+        {
+            s_activeScrolls.Add(sv);
+            EnsureRenderingSubscribed();
+        }
     }
 
-    private static void HookScrollViewer(ScrollViewer sv)
+    private static void HookScrollViewer(ScrollViewer sv, ScrollAnimState state)
     {
-        if (!s_scrollHooked.Add(sv)) return;
+        if (state.IsHooked) return;
+        state.IsHooked = true;
 
         // 用户直接拖动滚动条或点击轨道时，立即交还控制权
         sv.PreviewMouseDown += (_, _) => StopScrollAnimation(sv);
-        sv.Unloaded += (_, _) =>
-        {
-            StopScrollAnimation(sv);
-            s_scrollHooked.Remove(sv);
-        };
+        sv.Unloaded += (_, _) => StopScrollAnimation(sv);
     }
 
     private static void StopScrollAnimation(ScrollViewer sv)
     {
-        double current = sv.VerticalOffset;
-        sv.BeginAnimation(AnimatedOffsetProperty, null);
-        sv.SetValue(TargetOffsetProperty, current);
+        s_activeScrolls.Remove(sv);
+        if (s_scrollStates.TryGetValue(sv, out var state))
+        {
+            double current = sv.VerticalOffset;
+            state.Current = current;
+            state.Target = current;
+            state.LastApplied = current;
+        }
+        if (s_activeScrolls.Count == 0) UnsubscribeRendering();
     }
 
-    private static void AnimateScrollOffset(ScrollViewer sv, double target)
+    private static void EnsureRenderingSubscribed()
     {
-        sv.SetValue(TargetOffsetProperty, target);
-        double from = sv.VerticalOffset;
+        if (s_renderingSubscribed) return;
+        s_renderingSubscribed = true;
+        s_lastRenderTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+        CompositionTarget.Rendering += OnCompositionRendering;
+    }
 
-        var anim = new DoubleAnimation(from, target, Ms(ScrollMs))
-        {
-            EasingFunction = EaseOut(),
-            FillBehavior = FillBehavior.HoldEnd
-        };
-        anim.Completed += (_, _) =>
-        {
-            // 先把基值落到目标位置再撤销动画，避免结束后回弹到起点
-            sv.SetValue(AnimatedOffsetProperty, target);
-            sv.BeginAnimation(AnimatedOffsetProperty, null);
-            sv.SetValue(TargetOffsetProperty, target);
-        };
+    private static void UnsubscribeRendering()
+    {
+        if (!s_renderingSubscribed) return;
+        s_renderingSubscribed = false;
+        CompositionTarget.Rendering -= OnCompositionRendering;
+    }
 
-        sv.BeginAnimation(AnimatedOffsetProperty, anim);
+    private static void OnCompositionRendering(object? sender, EventArgs e)
+    {
+        if (s_activeScrolls.Count == 0)
+        {
+            UnsubscribeRendering();
+            return;
+        }
+
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        double dt = (double)(now - s_lastRenderTimestamp) / System.Diagnostics.Stopwatch.Frequency;
+        s_lastRenderTimestamp = now;
+        dt = Math.Clamp(dt, 0.001, 0.05);
+
+        double factor = 1.0 - Math.Exp(-ScrollDecayRate * dt);
+
+        for (int i = s_activeScrolls.Count - 1; i >= 0; i--)
+        {
+            ScrollViewer sv = s_activeScrolls[i];
+            if (!sv.IsLoaded || sv.ScrollableHeight <= 0.5 || !s_scrollStates.TryGetValue(sv, out var state))
+            {
+                s_activeScrolls.RemoveAt(i);
+                continue;
+            }
+
+            // 若外部（拖动滑块、代码跳转）已改变偏移，立即让位
+            if (Math.Abs(sv.VerticalOffset - state.LastApplied) > 1.5)
+            {
+                s_activeScrolls.RemoveAt(i);
+                continue;
+            }
+
+            state.Target = Math.Clamp(state.Target, 0, sv.ScrollableHeight);
+            state.Current += (state.Target - state.Current) * factor;
+
+            if (Math.Abs(state.Target - state.Current) < 0.25)
+            {
+                double finalOffset = state.Target;
+                double scale = VisualTreeHelper.GetDpi(sv).DpiScaleY;
+                if (scale > 0.01 && finalOffset > 0 && finalOffset < sv.ScrollableHeight)
+                    finalOffset = Math.Round(finalOffset * scale) / scale;
+
+                state.Current = finalOffset;
+                state.LastApplied = finalOffset;
+                sv.ScrollToVerticalOffset(finalOffset);
+                s_activeScrolls.RemoveAt(i);
+            }
+            else
+            {
+                state.LastApplied = state.Current;
+                sv.ScrollToVerticalOffset(state.Current);
+            }
+        }
+
+        if (s_activeScrolls.Count == 0) UnsubscribeRendering();
     }
 
     // ─────────────────────────────────────────────────────────────────────

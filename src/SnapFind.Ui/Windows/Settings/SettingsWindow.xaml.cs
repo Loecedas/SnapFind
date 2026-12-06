@@ -232,6 +232,9 @@ namespace SnapFind
         private System.Windows.Controls.TextBlock BadgeScreenshotActionText => HotkeysTab.BadgeScreenshotActionText;
         private System.Windows.Controls.TextBlock LabelControlPanelHotkeyText => HotkeysTab.LabelControlPanelHotkeyText;
         private System.Windows.Controls.TextBlock BtnResetHotkeysText => HotkeysTab.BtnResetHotkeysText;
+        private System.Windows.Controls.Button BtnResetScreenshotHotkey => HotkeysTab.BtnResetScreenshotHotkey;
+        private System.Windows.Controls.Button BtnResetControlPanelHotkey => HotkeysTab.BtnResetControlPanelHotkey;
+        private System.Windows.Controls.StackPanel PluginHotkeysListPanel => HotkeysTab.PluginHotkeysListPanel;
         private System.Windows.Controls.CheckBox AutoTranslateOcrCheckBox => CaptureTab.AutoTranslateOcrCheckBox;
         private System.Windows.Controls.TextBlock LabelMultiRegionTitleText => CaptureTab.LabelMultiRegionTitleText;
         private System.Windows.Controls.TextBlock LabelDoNotOpenEditDescText => CaptureTab.LabelDoNotOpenEditDescText;
@@ -296,6 +299,11 @@ namespace SnapFind
         private System.Windows.Controls.ItemsControl PluginsItemsHost => PluginsTab.PluginsItemsHost;
         private System.Windows.Controls.TextBlock BtnRefreshPluginsText => PluginsTab.BtnRefreshPluginsText;
         private System.Windows.Controls.TextBlock BtnImportPluginText => PluginsTab.BtnImportPluginText;
+        private System.Windows.Controls.TextBlock BtnGetPluginsText => PluginsTab.BtnGetPluginsText;
+        private System.Windows.Controls.Button BtnCheckPluginUpdate => PluginsTab.BtnCheckPluginUpdate;
+        private System.Windows.Controls.TextBlock BtnCheckPluginUpdateText => PluginsTab.BtnCheckPluginUpdateText;
+        private System.Windows.Controls.Button BtnPluginReleaseNotes => PluginsTab.BtnPluginReleaseNotes;
+        private System.Windows.Controls.TextBlock BtnPluginReleaseNotesText => PluginsTab.BtnPluginReleaseNotesText;
         private System.Windows.Controls.TextBlock PluginsEmptyDescText => PluginsTab.PluginsEmptyDescText;
         private System.Windows.Controls.Border PluginsEmptyStateBorder => PluginsTab.PluginsEmptyStateBorder;
         private System.Windows.Controls.Border PluginsNoticeBorder => PluginsTab.PluginsNoticeBorder;
@@ -1132,6 +1140,9 @@ namespace SnapFind
             PluginsTitleText.Text = Localization.PluginsTitle;
             PluginsDescText.Text = Localization.PluginsDesc;
             BtnImportPluginText.Text = Localization.BtnImportPlugin;
+            BtnGetPluginsText.Text = Localization.BtnGetPlugins;
+            BtnCheckPluginUpdateText.Text = Localization.BtnCheckPluginUpdate;
+            BtnPluginReleaseNotesText.Text = Localization.BtnPluginReleaseNotes;
             BtnOpenPluginFolderText.Text = Localization.BtnOpenPluginFolder;
             BtnRefreshPluginsText.Text = Localization.BtnRefreshPlugins;
             PluginsEmptyTitleText.Text = Localization.PluginsEmptyTitle;
@@ -1191,6 +1202,8 @@ namespace SnapFind
             if (LabelControlPanelHotkeyText != null) LabelControlPanelHotkeyText.Text = Localization.LabelControlPanelHotkey;
             if (LabelControlPanelHotkeyText != null) LabelControlPanelHotkeyText.ToolTip = Localization.HotkeyTooltip;
             if (BtnResetHotkeysText != null) BtnResetHotkeysText.Text = Localization.BtnResetHotkeys;
+            if (BtnResetScreenshotHotkey != null) BtnResetScreenshotHotkey.ToolTip = Localization.BtnResetHotkeys;
+            if (BtnResetControlPanelHotkey != null) BtnResetControlPanelHotkey.ToolTip = Localization.BtnResetHotkeys;
             if (MaximizeButton != null)
             {
                 MaximizeButton.ToolTip = WindowState == WindowState.Maximized
@@ -1208,6 +1221,7 @@ namespace SnapFind
 
             if (CardHotkeysTitleText != null) CardHotkeysTitleText.Text = Localization.CardHotkeysTitle;
             if (CardHotkeysDescText != null) CardHotkeysDescText.Text = Localization.CardHotkeysDesc;
+            RefreshPluginHotkeysInHotkeysTab();
             if (CardCaptureTitleText != null) CardCaptureTitleText.Text = Localization.CardCaptureTitle;
             if (CardCaptureDescText != null) CardCaptureDescText.Text = Localization.CardCaptureDesc;
             if (BadgeScreenshotActionText != null) BadgeScreenshotActionText.Text = Localization.BadgeScreenshotAction;

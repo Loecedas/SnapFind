@@ -1771,15 +1771,20 @@ namespace SnapFind
             bool isPrimaryHotkey = string.Equals(declaration.Id, "open-translator", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(declaration.Id, "default", StringComparison.OrdinalIgnoreCase);
 
-            // 翻译插件的多条热键由宿主按 hotkeyId 独立持久化：先读手势表，
-            // 表内没有再回退 legacy 字段（仅主热键 open-translator/default），最后才用清单默认值。
-            if (string.IsNullOrWhiteSpace(gesture))
+            // 翻译插件的多条热键由宿主按 hotkeyId 独立持久化：先检查是否被用户显式清空，
+            // 再按手势表 -> SettingsStore -> legacy 字段 -> 清单默认值依次回退。
+            string mapKey = manifest.Id + "|" + declaration.Id;
+            bool hasPersistedEntry = ConfigManager.Current.PluginHotkeyGestures.TryGetValue(mapKey, out string? persisted);
+            if (hasPersistedEntry && string.IsNullOrWhiteSpace(persisted))
             {
-                string mapKey = manifest.Id + "|" + declaration.Id;
-                if (ConfigManager.Current.PluginHotkeyGestures.TryGetValue(mapKey, out string? persisted)
-                    && !string.IsNullOrWhiteSpace(persisted))
+                // 用户显式清空了此快捷键（存为空串）：即使插件内部仍回报旧值，也以清空为准
+                gesture = "";
+            }
+            else if (string.IsNullOrWhiteSpace(gesture))
+            {
+                if (hasPersistedEntry && !string.IsNullOrWhiteSpace(persisted))
                 {
-                    gesture = persisted;
+                    gesture = persisted!;
                 }
                 else
                 {
@@ -1793,9 +1798,9 @@ namespace SnapFind
                         ResolvePluginHotkey(manifest, instance.Plugin, out string modifiers, out string key);
                         gesture = string.IsNullOrWhiteSpace(modifiers) ? key : modifiers + "," + key;
                     }
+                    if (string.IsNullOrWhiteSpace(gesture)) gesture = declaration.Default;
                 }
             }
-            if (string.IsNullOrWhiteSpace(gesture)) gesture = declaration.Default;
 
                 // 两条来源都算「已注册」：
                 //   ① 插件通过 host.RegisterHotkeyEx 注册的槽位（registered）
@@ -1931,8 +1936,86 @@ namespace SnapFind
                 ConfigManager.Current.TranslateHotkeyModifiers = parsed.Modifiers;
                 ConfigManager.Current.TranslateHotkeyKey = parsed.Key;
             }
+
+            try { instance.Host?.SettingsStore?.SetValue(hotkeyId, System.Text.Json.JsonSerializer.SerializeToElement(canonical)); } catch { }
             ConfigManager.Save();
+
             return (true, "");
+        }
+
+        /// <summary>指定插件是否已通过宿主 RegisterHotkeyEx 托管了某条热键。</summary>
+        public static bool HasRegisteredHostHotkey(string pluginId, string hotkeyId)
+        {
+            if (!_loadedPlugins.TryGetValue(pluginId, out LoadedPluginInstance? instance))
+            {
+                return false;
+            }
+            return instance.Host?.GetRegisteredHotkeys()
+                .Any(b => string.Equals(b.Id, hotkeyId, StringComparison.OrdinalIgnoreCase)) ?? false;
+        }
+
+        /// <summary>清空指定插件快捷键：立即注销系统/插件热键，并记录为空串以免回退默认值。</summary>
+        public static bool ClearPluginHotkey(string pluginId, string hotkeyId)
+        {
+            if (!_loadedPlugins.TryGetValue(pluginId, out LoadedPluginInstance? instance))
+            {
+                return false;
+            }
+
+            bool isTranslation = string.Equals(pluginId, "SnapFind.Plugin.Translation", StringComparison.OrdinalIgnoreCase);
+            bool hasHandle = instance.Host?.GetRegisteredHotkeys()
+                .Any(b => string.Equals(b.Id, hotkeyId, StringComparison.OrdinalIgnoreCase)) ?? false;
+
+            if (hasHandle)
+            {
+                try { instance.Host?.TryRebindHotkey(hotkeyId, ""); } catch { }
+            }
+            try { instance.Plugin.TryRebindHotkey(hotkeyId, ""); } catch { }
+
+            string mapKey = pluginId + "|" + hotkeyId;
+            ConfigManager.Current.PluginHotkeyGestures[mapKey] = "";
+            if (isTranslation && (string.Equals(hotkeyId, "open-translator", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(hotkeyId, "default", StringComparison.OrdinalIgnoreCase)))
+            {
+                ConfigManager.Current.TranslateHotkeyModifiers = "";
+                ConfigManager.Current.TranslateHotkeyKey = "";
+            }
+
+            try { instance.Host?.SettingsStore?.SetValue(hotkeyId, System.Text.Json.JsonSerializer.SerializeToElement("")); } catch { }
+            ConfigManager.Save();
+            return true;
+        }
+
+        /// <summary>恢复指定插件快捷键到清单声明的默认值。</summary>
+        public static (bool Ok, string Error) ResetPluginHotkeyToDefault(string pluginId, string hotkeyId)
+        {
+            if (!_loadedPlugins.TryGetValue(pluginId, out LoadedPluginInstance? instance))
+            {
+                return (false, "Plugin is not loaded.");
+            }
+
+            string defaultGesture = "";
+            PluginHotkeyDeclaration? decl = instance.Manifest.Hotkeys?
+                .FirstOrDefault(h => string.Equals(h.Id, hotkeyId, StringComparison.OrdinalIgnoreCase));
+            if (decl != null)
+            {
+                defaultGesture = decl.Default ?? "";
+            }
+            else if (string.Equals(hotkeyId, "default", StringComparison.OrdinalIgnoreCase))
+            {
+                defaultGesture = instance.Manifest.DefaultHotkey ?? "";
+            }
+
+            string mapKey = pluginId + "|" + hotkeyId;
+            ConfigManager.Current.PluginHotkeyGestures.Remove(mapKey);
+
+            if (string.IsNullOrWhiteSpace(defaultGesture))
+            {
+                ClearPluginHotkey(pluginId, hotkeyId);
+                return (true, "");
+            }
+
+            return TrySetPluginHotkey(pluginId, hotkeyId, defaultGesture);
         }
 
         private static bool IsReservedCoreGesture(HotkeyGesture gesture)

@@ -1,5 +1,13 @@
 namespace SnapFind
 {
+    /// <summary>GitHub Release 单个附件资产信息。</summary>
+    public class GitHubReleaseAsset
+    {
+        public string Name { get; set; } = "";
+        public string DownloadUrl { get; set; } = "";
+        public long Size { get; set; }
+    }
+
     /// <summary>GitHub Release 的轻量模型（更新检查与发布说明共用）。</summary>
     public class GitHubRelease
     {
@@ -17,5 +25,8 @@ namespace SnapFind
 
         public long Size { get; set; }
         public long DurationMs { get; set; }
+
+        /// <summary>Release 下所有附件资产列表。</summary>
+        public System.Collections.Generic.List<GitHubReleaseAsset> Assets { get; set; } = new();
     }
 }

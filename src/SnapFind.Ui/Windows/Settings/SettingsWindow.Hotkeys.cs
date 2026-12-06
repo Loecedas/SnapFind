@@ -149,15 +149,22 @@ namespace SnapFind
 
         /// <summary>正在等待按键的快捷键槽位。旧实现用两个 bool 表示同一件事，
         /// 存在「两个都为 true」「都忘记置回」等非法状态；现在只有一个来源。</summary>
-        private enum HotkeySlot { None, Screenshot, ControlPanel }
+        private enum HotkeySlot { None, Screenshot, ControlPanel, Plugin }
 
         private HotkeySlot _recordingSlot = HotkeySlot.None;
         // 两个槽位各自的“刚取消”时间戳：防止“失焦取消 → 同一次点击又立刻重开”的抖动。
         private long _lastScreenshotCancelTick = 0;
         private long _lastPanelCancelTick = 0;
+        private long _lastPluginCancelTick = 0;
 
         private bool _isRecordingScreenshot => _recordingSlot == HotkeySlot.Screenshot;
         private bool _isRecordingPanel => _recordingSlot == HotkeySlot.ControlPanel;
+        private bool _isRecordingPlugin => _recordingSlot == HotkeySlot.Plugin;
+
+        private string _prevScreenshotModifiers = "";
+        private string _prevScreenshotKey = "";
+        private string _prevPanelModifiers = "";
+        private string _prevPanelKey = "";
 
         /// <summary>统一入口：录制槽位互斥，切换时不需要调用方手动清理另一个 bool。</summary>
         private void SetRecordingSlot(HotkeySlot slot)
@@ -173,9 +180,24 @@ namespace SnapFind
             {
                 if (slot == HotkeySlot.Screenshot) _lastScreenshotCancelTick = Environment.TickCount64;
                 else if (slot == HotkeySlot.ControlPanel) _lastPanelCancelTick = Environment.TickCount64;
+                else if (slot == HotkeySlot.Plugin) _lastPluginCancelTick = Environment.TickCount64;
             }
             // 结束录制后把键盘焦点交还窗口，避免后续在同一窗口再次录制时收不到按键/Esc
             try { Keyboard.Focus(this); } catch { }
+        }
+
+        private void CancelAnyActiveHotkeyRecording()
+        {
+            if (_isRecordingScreenshot) CancelScreenshotRecording();
+            else if (_isRecordingPanel) CancelControlPanelRecording();
+            else if (_isRecordingPlugin) CancelPluginHotkeyRecording();
+        }
+
+        private void ClearActiveHotkeyOnBlankClick()
+        {
+            if (_isRecordingScreenshot) ClearScreenshotRecording();
+            else if (_isRecordingPanel) ClearControlPanelRecording();
+            else if (_isRecordingPlugin) ClearPluginHotkeyRecording();
         }
 
         private void StartRecordingScreenshot()
@@ -185,7 +207,16 @@ namespace SnapFind
                 return;
             }
 
+            CancelAnyActiveHotkeyRecording();
             ShowStatusDefault();
+
+            // 暂存旧热键并临时注销系统占用（保证重按原组合键也能成功）；若按 Esc/再点槽位则恢复，若点其他空白处则清空
+            _prevScreenshotModifiers = _recordedModifiers;
+            _prevScreenshotKey = _recordedKey;
+            _recordedModifiers = "";
+            _recordedKey = "";
+            ApplyRecordedHotkeys();
+
             SetRecordingSlot(HotkeySlot.Screenshot);
             try { Keyboard.Focus(this); } catch { }
 
@@ -231,8 +262,22 @@ namespace SnapFind
         private void CancelScreenshotRecording()
         {
             if (!_isRecordingScreenshot) return;
+            _recordedModifiers = _prevScreenshotModifiers;
+            _recordedKey = _prevScreenshotKey;
             EndRecording(HotkeySlot.Screenshot, cancelled: true);
             UpdateHotkeyTextBoxDisplay(animate: true);
+            ApplyRecordedHotkeys();
+        }
+
+        private void ClearScreenshotRecording()
+        {
+            if (!_isRecordingScreenshot) return;
+            _recordedModifiers = "";
+            _recordedKey = "";
+            EndRecording(HotkeySlot.Screenshot, cancelled: true);
+            UpdateHotkeyTextBoxDisplay(animate: true);
+            MarkDirty();
+            ApplyRecordedHotkeys();
         }
 
         private void StartRecordingControlPanel()
@@ -242,7 +287,16 @@ namespace SnapFind
                 return;
             }
 
+            CancelAnyActiveHotkeyRecording();
             ShowStatusDefault();
+
+            // 暂存旧热键并临时注销系统占用（保证重按原组合键也能成功）；若按 Esc/再点槽位则恢复，若点其他空白处则清空
+            _prevPanelModifiers = _recordedControlPanelModifiers;
+            _prevPanelKey = _recordedControlPanelKey;
+            _recordedControlPanelModifiers = "";
+            _recordedControlPanelKey = "";
+            ApplyRecordedHotkeys();
+
             SetRecordingSlot(HotkeySlot.ControlPanel);
             try { Keyboard.Focus(this); } catch { }
 
@@ -288,8 +342,22 @@ namespace SnapFind
         private void CancelControlPanelRecording()
         {
             if (!_isRecordingPanel) return;
+            _recordedControlPanelModifiers = _prevPanelModifiers;
+            _recordedControlPanelKey = _prevPanelKey;
             EndRecording(HotkeySlot.ControlPanel, cancelled: true);
             UpdateControlPanelHotkeyTextBoxDisplay(animate: true);
+            ApplyRecordedHotkeys();
+        }
+
+        private void ClearControlPanelRecording()
+        {
+            if (!_isRecordingPanel) return;
+            _recordedControlPanelModifiers = "";
+            _recordedControlPanelKey = "";
+            EndRecording(HotkeySlot.ControlPanel, cancelled: true);
+            UpdateControlPanelHotkeyTextBoxDisplay(animate: true);
+            MarkDirty();
+            ApplyRecordedHotkeys();
         }
 
         internal void HotkeySlot_Click(object sender, MouseButtonEventArgs e)
@@ -445,6 +513,45 @@ namespace SnapFind
             {
                 HandleHotkeyKey(true, e);
             }
+            else if (_isRecordingPlugin)
+            {
+                HandlePluginHotkeyKey(e);
+            }
+        }
+
+        protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
+        {
+            base.OnPreviewMouseDown(e);
+            if (_recordingSlot == HotkeySlot.None) return;
+
+            DependencyObject? source = e.OriginalSource as DependencyObject;
+            if (_isRecordingScreenshot && ScreenshotSlotBorder != null && IsDescendantOf(source, ScreenshotSlotBorder)) return;
+            if (_isRecordingPanel && ControlPanelSlotBorder != null && IsDescendantOf(source, ControlPanelSlotBorder)) return;
+            if (_isRecordingPlugin && _recordingPluginSlotBorder != null && IsDescendantOf(source, _recordingPluginSlotBorder)) return;
+
+            // 点击其他空白处才算清空此快捷键
+            ClearActiveHotkeyOnBlankClick();
+        }
+
+        protected override void OnDeactivated(EventArgs e)
+        {
+            base.OnDeactivated(e);
+            if (_recordingSlot != HotkeySlot.None)
+            {
+                CancelAnyActiveHotkeyRecording();
+            }
+        }
+
+        private static bool IsDescendantOf(DependencyObject? node, DependencyObject ancestor)
+        {
+            while (node != null)
+            {
+                if (ReferenceEquals(node, ancestor)) return true;
+                node = node is Visual or System.Windows.Media.Media3D.Visual3D
+                    ? VisualTreeHelper.GetParent(node)
+                    : LogicalTreeHelper.GetParent(node);
+            }
+            return false;
         }
 
         private void CancelHotkeyRecord_Click(object sender, RoutedEventArgs e)
@@ -613,16 +720,29 @@ namespace SnapFind
             return !HotkeyCombo.TryParseKey(key, out uint vk) || !HotkeyCombo.IsBareKeyAllowed(vk);
         }
 
+        internal void BtnResetScreenshotHotkey_Click(object sender, RoutedEventArgs e)
+        {
+            CancelAnyActiveHotkeyRecording();
+            _recordedModifiers = "Control,Shift";
+            _recordedKey = "G";
+            UpdateHotkeyTextBoxDisplay(animate: true);
+            ApplyRecordedHotkeys();
+            MarkDirty();
+        }
+
+        internal void BtnResetControlPanelHotkey_Click(object sender, RoutedEventArgs e)
+        {
+            CancelAnyActiveHotkeyRecording();
+            _recordedControlPanelModifiers = "Control,Alt";
+            _recordedControlPanelKey = "C";
+            UpdateControlPanelHotkeyTextBoxDisplay(animate: true);
+            ApplyRecordedHotkeys();
+            MarkDirty();
+        }
+
         internal void BtnResetHotkeys_Click(object sender, RoutedEventArgs e)
         {
-            if (_isRecordingScreenshot)
-            {
-                CancelScreenshotRecording();
-            }
-            if (_isRecordingPanel)
-            {
-                CancelControlPanelRecording();
-            }
+            CancelAnyActiveHotkeyRecording();
 
             _recordedModifiers = "Control,Shift";
             _recordedKey = "G";
@@ -631,6 +751,7 @@ namespace SnapFind
             UpdateHotkeyTextBoxDisplay();
             UpdateControlPanelHotkeyTextBoxDisplay();
             ApplyRecordedHotkeys();
+            ResetAllPluginHotkeysToDefault();
             MarkDirty();
         }
 
