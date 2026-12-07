@@ -52,6 +52,7 @@ namespace SnapFind
             long doneBytes = 0;
 
             using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(AppUserAgent.Value);
 
             foreach (TierFile file in files)
             {
