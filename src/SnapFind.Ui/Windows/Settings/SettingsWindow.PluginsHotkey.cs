@@ -327,15 +327,9 @@ namespace SnapFind
 
                 var slotBorder = new Border
                 {
-                    Width = 200,
-                    Height = 38,
-                    CornerRadius = new WpfCornerRadius(4),
-                    BorderThickness = new Thickness(1),
-                    Cursor = WpfCursors.Hand,
+                    Style = TryFindResource("HotkeySlotBorder") as Style,
                     Child = keycapsPanel
                 };
-                slotBorder.SetResourceReference(Border.BackgroundProperty, "CardBg");
-                slotBorder.SetResourceReference(Border.BorderBrushProperty, "BorderMedium");
                 Motion.SetPressScale(slotBorder, true);
                 slotBorder.MouseLeftButtonDown += (_, e) =>
                 {
@@ -350,12 +344,7 @@ namespace SnapFind
 
                 var resetBtn = new WpfButton
                 {
-                    Style = _styleModernButton,
-                    Width = 32,
-                    Height = 32,
-                    Padding = new Thickness(0),
-                    Margin = new Thickness(8, 0, 0, 0),
-                    VerticalAlignment = VerticalAlignment.Center,
+                    Style = TryFindResource("HotkeyResetButton") as Style,
                     ToolTip = Localization.BtnResetHotkeys
                 };
                 if (TryFindResource("GeoRotate") is System.Windows.Media.Geometry geoRotate)

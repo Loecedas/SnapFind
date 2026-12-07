@@ -272,7 +272,6 @@ public static class Localization
     public static string MsgNoDownloadLink => IsEnglish ? "No download link was available. Opening the releases page." : "未获取到下载链接，已打开发布页。";
     public static string MsgOpenFolderFailed => IsEnglish ? "Couldn't open the folder. Open it manually." : "无法打开目录，请手动打开。";
     public static string MsgPluginCommandFailed => IsEnglish ? "The extension command failed." : "扩展插件命令执行失败。";
-    public static string TrayMenuExtensions => IsEnglish ? "Extensions" : "插件";
     public static string BtnExport => IsEnglish ? "Export" : "导出";
     public static string BtnContinue => IsEnglish ? "Continue" : "继续";
     public static string PluginOcrConsentTitle => IsEnglish ? "Use extension OCR engine?" : "使用插件 OCR 引擎？";

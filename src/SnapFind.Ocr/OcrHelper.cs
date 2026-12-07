@@ -132,8 +132,6 @@ namespace SnapFind
 
         }
 
-
-
         private static readonly ScriptModelInfo[] ScriptModels =
 
         {
@@ -160,8 +158,6 @@ namespace SnapFind
 
         };
 
-
-
         // 语系引擎池（惰性加载）与重赛状态。_fallbackLock 只保护这两个字段与引擎池，与主引擎的 _lock 分离。
 
         private static readonly Dictionary<string, object> _scriptEngines = new(StringComparer.OrdinalIgnoreCase);
@@ -181,8 +177,6 @@ namespace SnapFind
         // 语系包安装/删除期间暂停该语系的引擎创建，避免文件替换过程中被重新加载占用。
 
         private static readonly HashSet<string> _scriptPackUpdating = new(StringComparer.OrdinalIgnoreCase);
-
-
 
         private static Task? _initTask;
 
@@ -260,8 +254,6 @@ namespace SnapFind
 
         private static OcrLoadingWindow? _loadingWindow;
 
-
-
         /// <summary>
 
         /// 后台精修后的更准确识别结果。
@@ -271,8 +263,6 @@ namespace SnapFind
         /// </summary>
 
         public static event Action<string>? RefinedTextReady;
-
-
 
         static OcrHelper()
         {
@@ -302,8 +292,6 @@ namespace SnapFind
         // Start initialization asynchronously in the background using the user-selected model
 
         public static void Warmup() => StartInitialize();
-
-
 
         public static void StartInitialize()
         {
@@ -425,8 +413,6 @@ namespace SnapFind
 
             }
 
-
-
             if (engineToDispose != null)
 
             {
@@ -434,8 +420,6 @@ namespace SnapFind
                 DisposeEngineWhenIdle(engineToDispose);
 
             }
-
-
 
             if (task.IsCompleted)
 
@@ -450,8 +434,6 @@ namespace SnapFind
                 return;
 
             }
-
-
 
             // 引擎尚未就绪：给出"识别中"的即时反馈，并在后台等待初始化完成，
 
@@ -489,13 +471,9 @@ namespace SnapFind
 
             }
 
-
-
             EnsureEngineAvailable();
 
         }
-
-
 
         /// <summary>
 
@@ -521,8 +499,6 @@ namespace SnapFind
 
             }
 
-
-
             if (!ready)
 
             {
@@ -536,8 +512,6 @@ namespace SnapFind
             }
 
         }
-
-
 
         private static long _loadingSessionId;
 
@@ -716,16 +690,11 @@ namespace SnapFind
             }
         }
 
-
-
-
         // 触发：主模型（PP-OCRv6）输出的文本块"可疑"（识别置信度低 / 空文本 / 只剩标点），
 
         // 或整图零文本块（v6 字典外文字会被整体丢弃，如韩语、阿拉伯语）。
 
         // 处理：后台按优先级用语系模型重赛，胜者结果经 RefinedTextReady 就地回填，不阻塞主链路。
-
-
 
         /// <summary>
 

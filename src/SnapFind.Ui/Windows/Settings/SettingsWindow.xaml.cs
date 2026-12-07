@@ -326,6 +326,7 @@ namespace SnapFind
         private System.Windows.Controls.TextBlock UpdateStatusReadyText => AboutTab.UpdateStatusReadyText;
         private System.Windows.Controls.TextBlock AboutDiagRuntimeText => AboutTab.AboutDiagRuntimeText;
         private System.Windows.Controls.TextBlock AboutBentoDiagBadgeText => AboutTab.AboutBentoDiagBadgeText;
+        private System.Windows.Controls.TextBlock AboutDiagStatusDetailText => AboutTab.AboutDiagStatusDetailText;
         private System.Windows.Controls.TextBlock AboutTagOfflineText => AboutTab.AboutTagOfflineText;
         private System.Windows.Controls.TextBlock AboutDiagRuntimeLabel => AboutTab.AboutDiagRuntimeLabel;
         private System.Windows.Controls.Button BtnCheckUpdateNow => AboutTab.BtnCheckUpdateNow;

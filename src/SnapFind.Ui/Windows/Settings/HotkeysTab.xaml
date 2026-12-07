@@ -53,7 +53,7 @@
                                                             <TextBlock TextWrapping="Wrap" x:Name="BadgeScreenshotActionText" Text="从任意窗口框选并识别。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                            <Border x:Name="ScreenshotSlotBorder" primitives:Motion.PressScale="True" Width="200" Height="38" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderMedium}" BorderThickness="1" CornerRadius="4" Cursor="Hand" MouseLeftButtonDown="HotkeySlot_Click">
+                                                            <Border x:Name="ScreenshotSlotBorder" primitives:Motion.PressScale="True" Style="{StaticResource HotkeySlotBorder}" MouseLeftButtonDown="HotkeySlot_Click">
                                                                 <Grid>
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
@@ -65,7 +65,7 @@
                                                                     </Grid>
                                                                 </Grid>
                                                             </Border>
-                                                            <Button x:Name="BtnResetScreenshotHotkey" Click="BtnResetScreenshotHotkey_Click" Style="{StaticResource ModernButton}" Width="32" Height="32" Padding="0" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="恢复默认">
+                                                            <Button x:Name="BtnResetScreenshotHotkey" Click="BtnResetScreenshotHotkey_Click" Style="{StaticResource HotkeyResetButton}" ToolTip="恢复默认">
                                                                 <Viewbox Width="13" Height="13" Stretch="Uniform">
                                                                     <Canvas Width="24" Height="24">
                                                                         <Path Data="{StaticResource GeoRotate}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
@@ -84,7 +84,7 @@
                                                             <TextBlock TextWrapping="Wrap" x:Name="BadgeTrayActionText" Text="打开或关闭设置窗口。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                            <Border x:Name="ControlPanelSlotBorder" primitives:Motion.PressScale="True" Width="200" Height="38" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderMedium}" BorderThickness="1" CornerRadius="4" Cursor="Hand" MouseLeftButtonDown="ControlPanelHotkeySlot_Click">
+                                                            <Border x:Name="ControlPanelSlotBorder" primitives:Motion.PressScale="True" Style="{StaticResource HotkeySlotBorder}" MouseLeftButtonDown="ControlPanelHotkeySlot_Click">
                                                                 <Grid>
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
@@ -96,7 +96,7 @@
                                                                     </Grid>
                                                                 </Grid>
                                                             </Border>
-                                                            <Button x:Name="BtnResetControlPanelHotkey" Click="BtnResetControlPanelHotkey_Click" Style="{StaticResource ModernButton}" Width="32" Height="32" Padding="0" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="恢复默认">
+                                                            <Button x:Name="BtnResetControlPanelHotkey" Click="BtnResetControlPanelHotkey_Click" Style="{StaticResource HotkeyResetButton}" ToolTip="恢复默认">
                                                                 <Viewbox Width="13" Height="13" Stretch="Uniform">
                                                                     <Canvas Width="24" Height="24">
                                                                         <Path Data="{StaticResource GeoRotate}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
