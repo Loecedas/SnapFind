@@ -170,6 +170,33 @@ namespace SnapFind.Tests
             }
         }
 
+        /// <summary>
+        /// 最大的几个文件只能靠拆分变小，不许继续变大。
+        /// 数字是**非空行**，超了说明又往里堆代码了。
+        /// </summary>
+        [Fact]
+        public void ListedLargeFilesDoNotGrow()
+        {
+            var limits = new Dictionary<string, int>
+            {
+                ["src/App/App.xaml.cs"] = 1603,
+                ["src/SnapFind.Plugins/PluginManager.cs"] = 1826,
+                ["src/SnapFind.Ui/Windows/Capture/CaptureOverlayWindow.xaml.cs"] = 1334,
+                ["src/SnapFind.Ui/Windows/Settings/SettingsWindow.xaml.cs"] = 1223
+            };
+
+            var offenders = new List<string>();
+            foreach ((string relative, int limit) in limits)
+            {
+                string path = Path.Combine(Root, relative.Replace('/', Path.DirectorySeparatorChar));
+                Assert.True(File.Exists(path), $"{relative} 不存在了，请同步更新这份清单");
+                int count = File.ReadAllLines(path).Count(line => line.Trim().Length > 0);
+                if (count > limit) offenders.Add($"{relative}: {count} > {limit}");
+            }
+
+            Assert.Empty(offenders);
+        }
+
         [Fact]
         public void UiWindowsFollowNamingConvention()
         {
