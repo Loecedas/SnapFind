@@ -669,7 +669,7 @@ namespace SnapFind
                 AllowAutoRedirect = true
             };
             var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(10) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(AppUserAgent.Value);
             return client;
         }
 

@@ -63,7 +63,6 @@ namespace SnapFind
     public static partial class ModelPacks
     {
         private const string ManifestResourceName = "SnapFind.Resources.modelpacks.json";
-        private const string UserAgent = "SnapFind/2.7.17";
 
         // 串行化所有语系包文件操作（下载/删除），避免并发替换同一目录。
         private static readonly SemaphoreSlim FileGate = new SemaphoreSlim(1, 1);

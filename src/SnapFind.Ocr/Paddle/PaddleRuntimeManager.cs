@@ -448,7 +448,7 @@ namespace SnapFind
         private static HttpClient CreateHttpClient()
         {
             var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("SnapFind/2.5.5");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(AppUserAgent.Value);
             return client;
         }
 

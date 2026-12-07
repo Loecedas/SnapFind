@@ -504,7 +504,10 @@ namespace SnapFind
             bool paddleInstalled = false;
             try { paddleInstalled = PaddleRuntimeManager.IsInstalledFor(ConfigManager.Current.OcrModel); } catch { }
 
-            (bool screenshotHotkey, bool panelHotkey, bool _) = (RuntimeStatus.HotkeyRegistration.Screenshot, RuntimeStatus.HotkeyRegistration.ControlPanel, RuntimeStatus.HotkeyRegistration.Translate);
+            // 未请求的热键（用户禁用 / 插件未启用）不算失败，只看 Satisfied。
+            HotkeyRegistrationResult hotkeys = RuntimeStatus.HotkeyRegistration;
+            bool screenshotHotkey = hotkeys.ScreenshotSatisfied;
+            bool panelHotkey = hotkeys.ControlPanelSatisfied;
 
             string engine = ConfigManager.NormalizeOcrEngine(ConfigManager.Current.OcrEngine);
             string? model = snapshot?.CurrentModel;
@@ -555,7 +558,7 @@ namespace SnapFind
                     : (Localization.IsEnglish ? "Attention" : "需检查");
                 AboutBentoDiagBadgeText.Foreground = statusOk
                     ? (System.Windows.Media.Brush)FindResource("SuccessGreen")
-                    : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xB4, 0x53, 0x09));
+                    : (System.Windows.Media.Brush)FindResource("WarningInk");
             }
             if (AboutDiagBadgeBorder != null)
             {
@@ -565,6 +568,15 @@ namespace SnapFind
                 AboutDiagBadgeBorder.BorderBrush = statusOk
                     ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xCD, 0xE8, 0xDA))
                     : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF0, 0xD9, 0xB5));
+            }
+
+            // 失败时把具体原因写出来：只给一个「需检查」用户不知道该修什么。
+            if (AboutDiagStatusDetailText != null)
+            {
+                AboutDiagStatusDetailText.Text = statusOk
+                    ? ""
+                    : (Localization.IsEnglish ? "Reason: " : "原因：") + statusText;
+                AboutDiagStatusDetailText.Visibility = statusOk ? Visibility.Collapsed : Visibility.Visible;
             }
 
             string osArch = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString();

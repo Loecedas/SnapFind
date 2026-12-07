@@ -201,6 +201,8 @@
                                                 <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center">
                                                     <TextBlock x:Name="AboutBentoDiagTitleText" Text="运行环境与诊断" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}"/>
                                                     <TextBlock Text="反馈问题时复制诊断报告（不含截图或识别文本）。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
+                                                    <TextBlock x:Name="AboutDiagStatusDetailText" Visibility="Collapsed" FontSize="11.5"
+                                                               TextWrapping="Wrap" Foreground="{DynamicResource WarningInk}" Margin="0,6,24,0"/>
                                                 </StackPanel>
                                                 <Border x:Name="AboutDiagBadgeBorder" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource SuccessGreenSoft}" BorderBrush="{DynamicResource SuccessGreenBorder}" BorderThickness="1" CornerRadius="5" Padding="7,2">
                                                     <TextBlock x:Name="AboutBentoDiagBadgeText" Text="环境正常" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}"/>

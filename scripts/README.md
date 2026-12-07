@@ -47,7 +47,7 @@ libs/
 **注意**
 
 - `libs/` 已存在时会秒跳过；只有加 `-Force` 才强制重新下载。
-- `build.ps1 -Full` 会自动检查 7 个语系模型，缺失时以 `-Full -WithScriptModels` 补拉，不会静默打出残缺的 “-full” 包。
+- `build.ps1 -Full` 会自动检查 7 个语系模型，缺失时以 `-Full -WithScriptModels` 补拉，不会静默打出残缺的“-full”包。
 - 拉到一半失败只需重跑，脚本会补齐缺失文件。
 
 ---

@@ -361,7 +361,9 @@ namespace SnapFind
                 FontSize = 12,
                 IsHitTestVisible = false,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                Margin = multiline ? new Thickness(11, 9, 11, 0) : new Thickness(11, 0, 11, 0),
+                // 13 = 1 边框 + 10 Padding + 2 TextBoxView 固定内缩：hint 要和框内文字首像素对齐，
+                // 否则空框时的提示文字会比用户输入的字靠左（见 LESSONS.md 第 9 条）。
+                Margin = multiline ? new Thickness(13, 9, 13, 0) : new Thickness(13, 0, 13, 0),
                 VerticalAlignment = multiline ? VerticalAlignment.Top : VerticalAlignment.Center
             };
             hint.SetResourceReference(TextBlock.ForegroundProperty, "TextMuted");

@@ -15,8 +15,6 @@ using SnapFind.Plugin.Abstractions;
 using Application = System.Windows.Application;
 using MessageBox = System.Windows.MessageBox;
 
-
-
 namespace SnapFind
 
 {
@@ -29,87 +27,13 @@ namespace SnapFind
 
         private static extern bool DestroyIcon(IntPtr handle);
 
-
-
         [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
 
         private static extern bool SetDllDirectory(string lpPathName);
 
-
-
         [DllImport("dwmapi.dll")]
 
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-
-
-
-        [DllImport("user32.dll", SetLastError = true)]
-
-        private static extern IntPtr CreatePopupMenu();
-
-
-
-        [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
-
-        private static extern bool AppendMenu(IntPtr hMenu, uint uFlags, uint uIDNewItem, string lpNewItem);
-
-
-
-        [DllImport("user32.dll", SetLastError = true)]
-
-        private static extern bool DestroyMenu(IntPtr hMenu);
-
-
-
-        [DllImport("user32.dll", SetLastError = true)]
-
-        private static extern int TrackPopupMenu(IntPtr hMenu, uint uFlags, int x, int y, int nReserved, IntPtr hWnd, IntPtr prcRect);
-
-
-
-        [DllImport("user32.dll")]
-
-        private static extern bool GetCursorPos(out POINT lpPoint);
-
-
-
-        [DllImport("user32.dll")]
-
-        private static extern bool SetForegroundWindow(IntPtr hWnd);
-
-
-
-        [DllImport("user32.dll")]
-
-        private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
-
-
-
-        [StructLayout(LayoutKind.Sequential)]
-
-        private struct POINT
-
-        {
-
-            public int X;
-
-            public int Y;
-
-        }
-
-
-
-        private const uint MF_STRING = 0x00000000;
-
-        private const uint MF_POPUP = 0x00000010;
-
-        private const uint MF_SEPARATOR = 0x00000800;
-
-        private const uint TPM_RETURNCMD = 0x0100;
-
-        private const uint TPM_RIGHTBUTTON = 0x0002;
-
-
 
         private static Mutex? _mutex;
         private static bool _ownsMutex;
@@ -128,8 +52,14 @@ namespace SnapFind
         // 改核心键不会动它。
         private int _translationHotkeySlot;
 
+        /// <summary>翻译插件通过 hotkeys 声明自己注册了 open-translator（新 API 插件走这条）。</summary>
+        private static bool TranslationPluginOwnsHotkey =>
+            PluginManager.HasRegisteredHostHotkey("SnapFind.Plugin.Translation", "open-translator");
+
+        /// <summary>翻译热键生效：宿主兜底槽位已注册，或插件自己注册了它声明的热键。</summary>
         private bool TranslationHotkeyRegistered =>
-            _translationHotkeySlot != 0 && PluginHotkeyRegistry.IsRegistered(_translationHotkeySlot);
+            (_translationHotkeySlot != 0 && PluginHotkeyRegistry.IsRegistered(_translationHotkeySlot))
+            || TranslationPluginOwnsHotkey;
 
         /// <summary>热键注册结果的一行诊断文本。</summary>
         public static string HotkeyRegistrationDiagnostics
@@ -188,17 +118,11 @@ namespace SnapFind
 
         private readonly Stack<RegionActionHistoryItem> _multiSessionUndoStack = new Stack<RegionActionHistoryItem>();
 
-
-
         private static readonly IntPtr DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = new IntPtr(-4);
-
-
 
         [DllImport("user32.dll", SetLastError = true)]
 
         private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
-
-
 
         // 命令行体检模式需要把结果写回调用方的控制台
         [DllImport("kernel32.dll", SetLastError = true)]
@@ -237,8 +161,6 @@ namespace SnapFind
             Environment.Exit(exitCode);
             return true;
         }
-
-
 
         /// <summary>
         /// OCR 子进程模式：`SnapFind.exe --ocr-worker`，不启托盘、不抢单实例锁，
@@ -314,8 +236,6 @@ namespace SnapFind
 
             Motion.InstallGlobalBehaviors();
 
-
-
             // 初始化系统高 DPI 上下文为 Per-Monitor V2，避免多屏幕混合缩放时出现乘积级畸变
 
             try
@@ -328,8 +248,6 @@ namespace SnapFind
 
             catch { }
 
-
-
             // 优先拦截更新部署模式，以防启动 WPF 和 Mutex 实例冲突
 
             if (e.Args.Length > 0 && e.Args[0] == "--update-mode")
@@ -341,8 +259,6 @@ namespace SnapFind
                 return;
 
             }
-
-
 
 #if USE_RAPID_OCR
 
@@ -398,8 +314,6 @@ namespace SnapFind
 
 #endif
 
-
-
             // 异步自动清理上一次更新遗留的临时更新器、PowerShell 脚本和临时解压目录
 
             Task.Run(() =>
@@ -415,8 +329,6 @@ namespace SnapFind
                     string cacheDir = System.IO.Path.Combine(baseDir, "cache");
 
                     string updaterExe = System.IO.Path.Combine(cacheDir, "temp_updater.exe");
-
-
 
                     // 等待最多 5 秒，直到 temp_updater.exe 进程完全退出并释放文件锁
 
@@ -445,8 +357,6 @@ namespace SnapFind
                         }
 
                     }
-
-
 
                     string scriptPath = System.IO.Path.Combine(cacheDir, "update.ps1");
 
@@ -477,8 +387,6 @@ namespace SnapFind
                         try { System.IO.Directory.Delete(tempDir, true); } catch { }
 
                     }
-
-
 
                     // 清理更新完成后遗留在 cache 目录下的安装包与便携包
 
@@ -518,8 +426,6 @@ namespace SnapFind
 
             });
 
-
-
             // 1. Single Instance check
 
             _mutex = new Mutex(true, "SnapFind-SingleInstance-Mutex-Key", out bool isNewInstance);
@@ -538,8 +444,6 @@ namespace SnapFind
 
             }
 
-
-
             // Load Configuration
 
             ConfigManager.Load();
@@ -549,13 +453,9 @@ namespace SnapFind
 
             LegacyOcrMigration.RunOnce();
 
-
-
             // Apply System Theme
 
             ApplyTheme();
-
-
 
             // Self-heal autostart path if enabled
 
@@ -567,8 +467,6 @@ namespace SnapFind
 
             }
 
-
-
             // Trim process working set on startup asynchronously after WPF loop starts
 
             Dispatcher.BeginInvoke(new Action(() =>
@@ -577,8 +475,6 @@ namespace SnapFind
                 OcrHelper.OptimizeMemory();
 
             }), System.Windows.Threading.DispatcherPriority.Background);
-
-
 
             // 2. Initialize a dummy hidden window to receive hotkey window messages
 
@@ -605,8 +501,6 @@ namespace SnapFind
             helper.EnsureHandle();
 
             MainWindow = null;
-
-
 
             // 3. Initialize Tray Icon
 
@@ -641,15 +535,11 @@ namespace SnapFind
 
             RuntimeStatus.StagedStateProvider = () => _multiSessionRegions.Count == 0 ? StagedSnippetsState.Empty : StagedSnippetsState.Staged;
 
-
-
             // 4. Register Global Hotkey
 
             _hotkeyHelper = new HotkeyHelper();
 
             RegisterHotkey();
-
-
 
             // 5. Initialize dynamic plugin architecture.
 
@@ -664,8 +554,6 @@ namespace SnapFind
             RegisterTranslationHotkey();
 
             RaisePluginEvent(PluginEventKind.AppStarted, source: "startup");
-
-
 
             // 6. OCR 预热：默认不做。托盘常驻期间若在启动阶段就拉起 onnxruntime + 模型，
             //    常驻内存会平白多出几十 MB；改为第一次识别时按需加载（OcrHelper 会自动重建引擎）。
@@ -696,8 +584,6 @@ namespace SnapFind
 
         }
 
-
-
         private void InitializeTrayIcon()
 
         {
@@ -709,9 +595,6 @@ namespace SnapFind
                 _notifyIcon = new NotifyIcon();
 
                 _notifyIcon.Text = Localization.TrayToolTip;
-
-
-
 
                 Icon icon = CreateDynamicTrayIcon();
 
@@ -730,8 +613,6 @@ namespace SnapFind
                 DiagLog.Error("Tray", "InitializeTrayIcon failed", ex);
 
             }
-
-
 
             if (_notifyIcon != null)
 
@@ -760,8 +641,6 @@ namespace SnapFind
             }
 
         }
-
-
 
         public void UpdateTrayMenuLanguage()
 
@@ -833,204 +712,6 @@ namespace SnapFind
 
         }
 
-
-
-        private void ShowNativeContextMenu()
-
-        {
-
-            IntPtr hMenu = CreatePopupMenu();
-
-            if (hMenu == IntPtr.Zero) return;
-
-
-
-            // Add standard items without emojis, completely plain text
-
-            AppendMenu(hMenu, MF_STRING, 1, Localization.TrayMenuScreenshot);
-
-            if (PluginManager.IsTranslationPluginAvailable)
-
-            {
-
-                AppendMenu(hMenu, MF_STRING, 4, Localization.TrayMenuTranslate);
-
-            }
-
-
-
-            // 插件自定义命令：子菜单，命令 ID 从 1000 开始（与核心菜单 1–4 隔离）。
-
-            var pluginCommands = PluginManager.GetCommands();
-
-            if (pluginCommands.Count > 0)
-
-            {
-
-                IntPtr pluginMenu = CreatePopupMenu();
-
-                if (pluginMenu != IntPtr.Zero)
-
-                {
-
-                    for (int i = 0; i < pluginCommands.Count; i++)
-
-                    {
-
-                        try
-
-                        {
-
-                            string label = pluginCommands[i].PluginName + " - " + pluginCommands[i].Command.DisplayName;
-
-                            AppendMenu(pluginMenu, MF_STRING, (uint)(1000 + i), label);
-
-                        }
-
-                        catch (Exception ex)
-
-                        {
-
-                            try { DiagLog.Warn("Plugin", "command label failed: " + ex.Message); } catch { }
-
-                        }
-
-                    }
-
-                    AppendMenu(hMenu, MF_POPUP | MF_STRING, (uint)pluginMenu, Localization.TrayMenuExtensions);
-
-                }
-
-            }
-
-
-
-            AppendMenu(hMenu, MF_STRING, 5, Localization.TrayMenuCheckUpdate);
-
-            AppendMenu(hMenu, MF_SEPARATOR, 0, string.Empty);
-
-            AppendMenu(hMenu, MF_STRING, 2, Localization.TrayMenuControlPanel);
-
-            AppendMenu(hMenu, MF_STRING, 3, Localization.TrayMenuExit);
-
-
-
-            // We need a window handle to own the popup menu and receive commands.
-
-            // We use our _dummyHookWindow handle.
-
-            var hwnd = new System.Windows.Interop.WindowInteropHelper(_dummyHookWindow).Handle;
-
-
-
-            // Make sure the dummy window is active so the menu closes when clicking outside
-
-            SetForegroundWindow(hwnd);
-
-
-
-            GetCursorPos(out POINT pt);
-
-
-
-            // Show the native context menu
-
-            int cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.X, pt.Y, 0, hwnd, IntPtr.Zero);
-
-
-
-            DestroyMenu(hMenu);
-
-
-
-            PostMessage(hwnd, 0x0000, IntPtr.Zero, IntPtr.Zero); // WM_NULL = 0x0000
-
-
-
-            // Handle native menu click commands
-
-            switch (cmd)
-
-            {
-
-                case 1:
-
-                    StartScreenshot();
-
-                    break;
-
-                case 2:
-
-                    OpenSettings();
-
-                    break;
-
-                case 3:
-
-                    ExitApp();
-
-                    break;
-
-                case 4:
-
-                    PluginManager.ShowTranslationWindow();
-
-                    break;
-
-                case 5:
-
-                    _ = CheckForUpdatesAsync(openSettingsWhenFound: true);
-
-                    break;
-
-                default:
-
-                    if (cmd >= 1000)
-
-                    {
-
-                        RunPluginCommandFromMenu(cmd - 1000, pluginCommands);
-
-                    }
-
-                    break;
-
-            }
-
-        }
-
-
-
-        private void RunPluginCommandFromMenu(int index, IReadOnlyList<PluginManager.PluginCommandEntry> commands)
-
-        {
-
-            if (index < 0 || index >= commands.Count) return;
-
-
-
-            PluginManager.PluginCommandEntry entry = commands[index];
-
-            _ = Dispatcher.BeginInvoke(new Action(async () =>
-
-            {
-
-                (bool ok, string error) = await PluginManager.ExecuteCommandAsync(entry.PluginId, entry.CommandId);
-
-                if (!ok)
-
-                {
-
-                    ModernDialog.Show(Localization.MsgPluginCommandFailed, Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Error, details: error);
-
-                }
-
-            }));
-
-        }
-
-
-
         private Icon CreateDynamicTrayIcon()
 
         {
@@ -1059,8 +740,6 @@ namespace SnapFind
 
             catch { }
 
-
-
             try
 
             {
@@ -1087,8 +766,6 @@ namespace SnapFind
 
             catch { }
 
-
-
             using var bmp = new Bitmap(32, 32);
 
             using (var g = Graphics.FromImage(bmp))
@@ -1099,15 +776,11 @@ namespace SnapFind
 
                 g.Clear(Color.Transparent);
 
-
-
                 // Draw circular background (accent blue)
 
                 using var brush = new SolidBrush(Color.FromArgb(0, 120, 215));
 
                 g.FillEllipse(brush, 2, 2, 28, 28);
-
-
 
                 // Draw magnifying glass
 
@@ -1124,8 +797,6 @@ namespace SnapFind
             return Icon.FromHandle(_trayIconHandle);
 
         }
-
-
 
         /// <summary>
         /// 托盘常驻时的定时整理：只在没有推理进行时跑（RequestMemoryTrim 内部会等待并节流），
@@ -1244,19 +915,13 @@ namespace SnapFind
 
             if (_dummyHookWindow == null || _hotkeyHelper == null) return;
 
-
-
             string mods = ConfigManager.Current.HotkeyModifiers;
 
             string key = ConfigManager.Current.HotkeyKey;
 
-
-
             string cpMods = ConfigManager.Current.ControlPanelHotkeyModifiers;
 
             string cpKey = ConfigManager.Current.ControlPanelHotkeyKey;
-
-
 
             HotkeyRegistrationResult result = _hotkeyHelper.Register(_dummyHookWindow,
 
@@ -1304,7 +969,7 @@ namespace SnapFind
             }
 
             if (!PluginManager.IsTranslationPluginAvailable) return;
-            if (PluginManager.HasRegisteredHostHotkey("SnapFind.Plugin.Translation", "open-translator")) return;
+            if (TranslationPluginOwnsHotkey) return;
 
             string modifiers = ConfigManager.Current.TranslateHotkeyModifiers ?? "";
             string key = ConfigManager.Current.TranslateHotkeyKey ?? "";
@@ -1321,8 +986,6 @@ namespace SnapFind
             }
         }
 
-
-
         public void ReRegisterHotkey()
 
         {
@@ -1332,8 +995,6 @@ namespace SnapFind
             RegisterHotkey();
 
         }
-
-
 
         private string GetScreenshotHotkeyDisplay()
 
@@ -1348,8 +1009,6 @@ namespace SnapFind
             return string.IsNullOrEmpty(mods) ? key : $"{mods}+{key}";
 
         }
-
-
 
         private void ClearMultiSession()
 
@@ -1382,8 +1041,6 @@ namespace SnapFind
             _multiSessionUndoStack.Clear();
 
         }
-
-
 
         private async void ProcessMultiRegionsAndOpenEditWindow(List<SelectedRegionItem> regions)
         {
@@ -1430,8 +1087,6 @@ namespace SnapFind
 
             }
 
-
-
             if (ConfigManager.Current.AutoCopyToClipboard && ConfigManager.Current.DoNotOpenEditWindow)
 
             {
@@ -1448,8 +1103,6 @@ namespace SnapFind
 
             }
 
-
-
             // Spawn edit window
 
             var editWin = new ResultWindow(mergedText, boundingUnion);
@@ -1462,8 +1115,6 @@ namespace SnapFind
 
         }
 
-
-
         private bool SetClipboardTextSafely(string text)
 
         {
@@ -1471,8 +1122,6 @@ namespace SnapFind
             return ClipboardHelper.SetText(text);
 
         }
-
-
 
         /// <summary>广播插件事件；fire-and-forget，单个插件超时/异常不会影响主流程。</summary>
 
@@ -1504,23 +1153,17 @@ namespace SnapFind
 
         }
 
-
-
         private void StartScreenshot()
 
         {
 
             OcrHelper.Warmup();
 
-
-
             if (!CaptureSessionRules.CanStart(_captureSession.State)) return;
 
             if (!_captureSession.TryTransition(CaptureSessionState.Capturing, "start")) return;
 
             RaisePluginEvent(PluginEventKind.CaptureStarted, source: "hotkey");
-
-
 
             // Immediately hide and close floating session bar if active to avoid capturing lingering DWM frames
 
@@ -1536,11 +1179,7 @@ namespace SnapFind
 
             }
 
-
-
             _screenshotWindows.Clear();
-
-
 
             try
 
@@ -1556,8 +1195,6 @@ namespace SnapFind
 
                     _screenshotWindows.Add(screenWin);
 
-
-
                     screenWin.OnScreenshotCompleted += async (bitmap, rect) =>
 
                     {
@@ -1569,8 +1206,6 @@ namespace SnapFind
                         ClearMultiSession();
 
                         RaisePluginEvent(PluginEventKind.CaptureCompleted, count: 1);
-
-
 
                         // Run OCR in background（同时拿到块坐标：表格插件需要）
                         var tableTcs = _pluginTableCaptureTcs;
@@ -1634,8 +1269,6 @@ namespace SnapFind
 
                         bitmap.Dispose(); // Memory-only, release immediately
 
-
-
                         if (ConfigManager.Current.AutoCopyToClipboard && ConfigManager.Current.DoNotOpenEditWindow)
 
                         {
@@ -1654,8 +1287,6 @@ namespace SnapFind
 
                         }
 
-
-
                         // Spawn edit window
 
                         var editWin = new ResultWindow(text, rect);
@@ -1667,8 +1298,6 @@ namespace SnapFind
                         RaisePluginEvent(PluginEventKind.ResultWindowOpened, text, "single");
 
                     };
-
-
 
                     screenWin.OnMultiScreenshotCompleted += (regions) =>
 
@@ -1682,8 +1311,6 @@ namespace SnapFind
 
                         _multiSessionBarWindow = null;
 
-
-
                         var allRegions = new List<SelectedRegionItem>(_multiSessionRegions);
 
                         if (regions != null && regions.Count > 0)
@@ -1693,8 +1320,6 @@ namespace SnapFind
                             allRegions.AddRange(regions);
 
                         }
-
-
 
                         _multiSessionRegions.Clear();
 
@@ -1716,13 +1341,9 @@ namespace SnapFind
 
                         RaisePluginEvent(PluginEventKind.CaptureCompleted, count: allRegions.Count);
 
-
-
                         ProcessMultiRegionsAndOpenEditWindow(allRegions);
 
                     };
-
-
 
                     screenWin.OnSwitchWindowRequested += (regions, openDrawer) =>
 
@@ -1734,8 +1355,6 @@ namespace SnapFind
 
                         CloseAllScreenshotWindows();
 
-
-
                         if (regions != null && regions.Count > 0)
 
                         {
@@ -1743,8 +1362,6 @@ namespace SnapFind
                             _multiSessionRegions.AddRange(regions);
 
                         }
-
-
 
                         if (_multiSessionRegions.Count > 0)
 
@@ -1763,8 +1380,6 @@ namespace SnapFind
                         }
 
                     };
-
-
 
                     screenWin.OnCancelRequested += () =>
 
@@ -1793,8 +1408,6 @@ namespace SnapFind
                         }
 
                     };
-
-
 
                     screenWin.Closed += (s, e) =>
 
@@ -1836,8 +1449,6 @@ namespace SnapFind
 
                 }
 
-
-
                 // Show every monitor overlay first, then activate only the monitor under the cursor.
                 // Activating every overlay in sequence causes focus races when Settings is in front.
                 foreach (var win in _screenshotWindows)
@@ -1874,8 +1485,6 @@ namespace SnapFind
 
         }
 
-
-
         private void ShowMultiSessionBarWindow(bool openDrawer = false)
 
         {
@@ -1883,8 +1492,6 @@ namespace SnapFind
             _multiSessionBarWindow?.Close();
 
             _multiSessionBarWindow = new StagedSnippetsWindow(_multiSessionRegions, GetScreenshotHotkeyDisplay(), _multiSessionUndoStack.Count > 0, openDrawer);
-
-
 
             _multiSessionBarWindow.OnContinueRequested += () =>
 
@@ -1897,8 +1504,6 @@ namespace SnapFind
                 StartScreenshot();
 
             };
-
-
 
             _multiSessionBarWindow.OnReorderRequested += (fromIndex, toIndex) =>
 
@@ -1914,8 +1519,6 @@ namespace SnapFind
 
                     _multiSessionRegions.Insert(toIndex, item);
 
-
-
                     _multiSessionUndoStack.Push(new RegionActionHistoryItem
 
                     {
@@ -1928,15 +1531,11 @@ namespace SnapFind
 
                     });
 
-
-
                     _multiSessionBarWindow.RefreshStagedList(_multiSessionRegions, _multiSessionUndoStack.Count > 0);
 
                 }
 
             };
-
-
 
             _multiSessionBarWindow.OnDeleteRegionRequested += (index) =>
 
@@ -1950,8 +1549,6 @@ namespace SnapFind
 
                     _multiSessionRegions.RemoveAt(index);
 
-
-
                     _multiSessionUndoStack.Push(new RegionActionHistoryItem
 
                     {
@@ -1963,8 +1560,6 @@ namespace SnapFind
                         TargetIndex = index
 
                     });
-
-
 
                     if (_multiSessionRegions.Count == 0)
 
@@ -1989,8 +1584,6 @@ namespace SnapFind
                 }
 
             };
-
-
 
             _multiSessionBarWindow.OnUndoRequested += () =>
 
@@ -2032,15 +1625,11 @@ namespace SnapFind
 
                     }
 
-
-
                     _multiSessionBarWindow?.RefreshStagedList(_multiSessionRegions, _multiSessionUndoStack.Count > 0);
 
                 }
 
             };
-
-
 
             _multiSessionBarWindow.OnCompleteRequested += () =>
 
@@ -2049,8 +1638,6 @@ namespace SnapFind
                 _multiSessionBarWindow?.Close();
 
                 _multiSessionBarWindow = null;
-
-
 
                 var all = new List<SelectedRegionItem>(_multiSessionRegions);
 
@@ -2072,13 +1659,9 @@ namespace SnapFind
 
                 _multiSessionUndoStack.Clear();
 
-
-
                 ProcessMultiRegionsAndOpenEditWindow(all);
 
             };
-
-
 
             _multiSessionBarWindow.OnCopyRequested += async () =>
 
@@ -2162,8 +1745,6 @@ namespace SnapFind
 
                 if (parts.Length != 2) return false;
 
-
-
                 var texts = new List<string>();
 
                 foreach (var region in _multiSessionRegions.ToList())
@@ -2176,15 +1757,11 @@ namespace SnapFind
 
                 }
 
-
-
                 var result = await PluginManager.ExecuteExportAsync(parts[0], parts[1], texts, _multiSessionBarWindow);
 
                 return result.Ok;
 
             };
-
-
 
             _multiSessionBarWindow.OnClearRequested += () =>
 
@@ -2198,8 +1775,6 @@ namespace SnapFind
 
             };
 
-
-
             _multiSessionBarWindow.OnCancelRequested += () =>
 
             {
@@ -2211,8 +1786,6 @@ namespace SnapFind
                 ClearMultiSession();
 
             };
-
-
 
             _multiSessionBarWindow.Show();
 
@@ -2234,8 +1807,6 @@ namespace SnapFind
                 _captureSession.TryTransition(CaptureSessionState.Closing, "close-all");
 
             }
-
-
 
             try
 
@@ -2279,8 +1850,6 @@ namespace SnapFind
 
         }
 
-
-
         internal void OpenSettings(string tab = "settings")
 
         {
@@ -2302,8 +1871,6 @@ namespace SnapFind
                 }
 
             }
-
-
 
             var settingsWin = new SettingsWindow(tab);
 
@@ -2518,8 +2085,6 @@ namespace SnapFind
             return texts;
         }
 
-
-
         private void ToggleSettings()
 
         {
@@ -2553,8 +2118,6 @@ namespace SnapFind
 
             }
 
-
-
             var settingsWin = new SettingsWindow("settings");
 
             settingsWin.ClipboardService = AppServices.Clipboard;
@@ -2564,8 +2127,6 @@ namespace SnapFind
             settingsWin.Activate();
 
         }
-
-
 
         public void OpenAbout()
 
@@ -2589,8 +2150,6 @@ namespace SnapFind
 
             }
 
-
-
             var settingsWin = new SettingsWindow("about");
 
             settingsWin.ClipboardService = AppServices.Clipboard;
@@ -2598,8 +2157,6 @@ namespace SnapFind
             settingsWin.Show();
 
         }
-
-
 
         public void OpenNotifications(GitHubRelease? releaseInfo = null)
 
@@ -2631,8 +2188,6 @@ namespace SnapFind
 
             }
 
-
-
             var settingsWin = new SettingsWindow("notifications", releaseInfo);
 
             settingsWin.ClipboardService = AppServices.Clipboard;
@@ -2640,8 +2195,6 @@ namespace SnapFind
             settingsWin.Show();
 
         }
-
-
 
         private void ExitApp()
 
@@ -2651,21 +2204,15 @@ namespace SnapFind
 
         }
 
-
-
         protected override void OnExit(ExitEventArgs e)
         {
             try { DiagLog.Info("Lifecycle", "Exit"); DiagLog.Flush(); } catch { }
             // Dispose OCR Engine
             OcrHelper.Dispose();
 
-
-
             // Unregister hotkey
 
             _hotkeyHelper?.Dispose();
-
-
 
             // Dispose Tray Icon
 
@@ -2679,8 +2226,6 @@ namespace SnapFind
 
             }
 
-
-
             // Free Icon handle
 
             if (_trayIconHandle != IntPtr.Zero)
@@ -2693,26 +2238,18 @@ namespace SnapFind
 
             }
 
-
-
             // Close dummy window
 
             _dummyHookWindow?.Close();
-
-
 
             // Release Mutex
             try { SnapFind.OcrWorker.OcrWorkerRuntime.Shutdown(); } catch { }
 
             ReleaseSingleInstanceMutex();
 
-
-
             base.OnExit(e);
 
         }
-
-
 
         /// <summary>
         /// 释放单实例 Mutex。Mutex 有线程归属：非持有线程调用 ReleaseMutex 会抛
@@ -2758,8 +2295,6 @@ namespace SnapFind
 
                 if (string.IsNullOrEmpty(exePath)) return;
 
-
-
                 using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
 
                 if (key != null)
@@ -2778,8 +2313,6 @@ namespace SnapFind
 
         }
 
-
-
         private void RunUpdateDeploymentFlow(string[] args)
 
         {
@@ -2789,8 +2322,6 @@ namespace SnapFind
             string packagePath = "";
 
             string destDir = "";
-
-
 
             for (int i = 1; i < args.Length; i++)
 
@@ -2803,8 +2334,6 @@ namespace SnapFind
                 else if (args[i] == "--dest" && i + 1 < args.Length) destDir = args[++i];
 
             }
-
-
 
             try
 
@@ -2828,8 +2357,6 @@ namespace SnapFind
 
                 }
 
-
-
                 string tempExtractDir = Path.Combine(destDir, "cache", "temp_update");
 
                 if (Directory.Exists(tempExtractDir))
@@ -2841,8 +2368,6 @@ namespace SnapFind
                 }
 
                 Directory.CreateDirectory(tempExtractDir);
-
-
 
                 if (packagePath.EndsWith(".7z.exe", StringComparison.OrdinalIgnoreCase))
 
@@ -2934,8 +2459,6 @@ namespace SnapFind
 
                 }
 
-
-
                 // 寻找源目录（优先穿透查找包含 SnapFind.exe 的深层或平铺根目录）
 
                 string sourceDir = tempExtractDir;
@@ -2958,19 +2481,13 @@ namespace SnapFind
 
                 }
 
-
-
                 // 递归覆盖拷贝
 
                 CopyDirectoryRecursive(sourceDir, destDir);
 
-
-
                 try { Directory.Delete(tempExtractDir, true); } catch { }
 
                 try { File.Delete(packagePath); } catch { }
-
-
 
                 // 重启新版本
 
@@ -3020,8 +2537,6 @@ namespace SnapFind
 
         }
 
-
-
         private void CopyDirectoryRecursive(string source, string target)
 
         {
@@ -3037,8 +2552,6 @@ namespace SnapFind
                 Directory.CreateDirectory(Path.Combine(target, relDir));
 
             }
-
-
 
             foreach (string newPath in Directory.GetFiles(source, "*.*", SearchOption.AllDirectories))
 
@@ -3103,8 +2616,5 @@ namespace SnapFind
         }
 
     }
-
-
-
 
 }
