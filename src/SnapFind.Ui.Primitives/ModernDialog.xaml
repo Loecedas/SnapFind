@@ -10,9 +10,9 @@
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         SizeToContent="WidthAndHeight"
-        MinWidth="360"
-        MaxWidth="480"
-        MaxHeight="480"
+        MinWidth="460"
+        MaxWidth="560"
+        MaxHeight="520"
         FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI, sans-serif"
         SnapsToDevicePixels="True"
         UseLayoutRounding="True"
@@ -86,7 +86,7 @@
             </Grid.RowDefinitions>
 
             <!-- 1. Header: Modern Icon Badge + Title + SVG Close Button -->
-            <Grid x:Name="HeaderArea" Grid.Row="0" Margin="20,18,16,6">
+            <Grid x:Name="HeaderArea" Grid.Row="0" Margin="22,18,18,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -117,6 +117,9 @@
                            Grid.Column="1"
                            FontSize="15"
                            FontWeight="SemiBold"
+                           LineHeight="18"
+                           LineStackingStrategy="BlockLineHeight"
+                           Padding="0,1,0,0"
                            Foreground="{DynamicResource TextMain}"
                            VerticalAlignment="Center"/>
 
@@ -130,18 +133,18 @@
             </Grid>
 
             <!-- 2. Body Text: 长文本可滚动，避免超出屏幕 -->
-            <ScrollViewer Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto"
+            <ScrollViewer Grid.Row="1" MaxHeight="340" VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <TextBlock x:Name="MessageText"
                            FontSize="14"
                            LineHeight="22"
                            Foreground="{DynamicResource TextSecondary}"
                            TextWrapping="Wrap"
-                           Margin="20,2,20,20"/>
+                           Margin="22,2,22,20"/>
             </ScrollViewer>
 
             <!-- 3. Bottom Action Bar: Separated subtle background -->
-            <Border Grid.Row="2" Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="20,4,20,16">
+            <Border Grid.Row="2" Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="22,4,22,18">
                 <StackPanel x:Name="ButtonsPanel"
                             x:FieldModifier="public"
                             Orientation="Horizontal"

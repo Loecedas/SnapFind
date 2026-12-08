@@ -41,7 +41,7 @@ namespace SnapFind
 
         private NotifyIcon? _notifyIcon;
 
-        private Window? _dummyHookWindow;
+        private System.Windows.Interop.HwndSource? _hotkeyHookSource;
 
         private HotkeyHelper? _hotkeyHelper;
 
@@ -185,11 +185,8 @@ namespace SnapFind
 
         private void Application_Startup(object sender, StartupEventArgs e)
         {
-            // 体检模式最先处理：不启动托盘、不抢单实例锁
-            if (TryRunPluginVerify(e.Args)) return;
-
-            // OCR 子进程模式同样必须在单实例锁之前退出去
-            if (TryRunOcrWorker(e.Args)) return;
+            // 体检与 OCR 子进程模式均须在单实例锁之前退出
+            if (TryRunPluginVerify(e.Args) || TryRunOcrWorker(e.Args)) return;
 
             DispatcherUnhandledException += (s, args) =>
             {
@@ -476,29 +473,15 @@ namespace SnapFind
 
             }), System.Windows.Threading.DispatcherPriority.Background);
 
-            // 2. Initialize a dummy hidden window to receive hotkey window messages
-
-            _dummyHookWindow = new Window
-
-            {
-
-                Width = 0,
-
-                Height = 0,
-
-                WindowStyle = WindowStyle.None,
-
-                ShowInTaskbar = false,
-
-                Visibility = Visibility.Hidden
-
-            };
-
-            // Force creation of handle in background silently without showing or flashing it
-
-            var helper = new WindowInteropHelper(_dummyHookWindow);
-
-            helper.EnsureHandle();
+            // 2. Initialize a lightweight hidden HwndSource (WS_POPUP | WS_EX_TOOLWINDOW) for hotkeys & tray menu
+            _hotkeyHookSource = new System.Windows.Interop.HwndSource(
+                new System.Windows.Interop.HwndSourceParameters("SnapFind.HotkeyHook")
+                {
+                    Width = 0,
+                    Height = 0,
+                    WindowStyle = unchecked((int)0x80000000), // WS_POPUP
+                    ExtendedWindowStyle = 0x00000080          // WS_EX_TOOLWINDOW
+                });
 
             MainWindow = null;
 
@@ -546,6 +529,7 @@ namespace SnapFind
             //    托盘与热键宿主已就绪：插件可以立即注册热键、发通知，而不是“假成功”。
 
             PluginHotkeyRegistry.Attach(_hotkeyHelper);
+            PluginHotkeyRegistry.OnExecuted = () => OcrHelper.RequestMemoryTrim(250);
 
             PluginManager.InitializeAll();
 
@@ -720,7 +704,7 @@ namespace SnapFind
 
             {
 
-                var sri = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/app.ico"));
+                var sri = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"));
 
                 if (sri != null)
 
@@ -730,7 +714,7 @@ namespace SnapFind
 
                     {
 
-                        return new Icon(stream);
+                        return new Icon(stream, System.Windows.Forms.SystemInformation.SmallIconSize);
 
                     }
 
@@ -798,19 +782,20 @@ namespace SnapFind
 
         }
 
-        /// <summary>
-        /// 托盘常驻时的定时整理：只在没有推理进行时跑（RequestMemoryTrim 内部会等待并节流），
-        /// 把长时间不用的页还给系统，避免任务管理器里的内存数字只升不降。
-        /// </summary>
+        /// <summary>托盘常驻定时整理：无可见窗口时每 30 秒归还冷页工作集，每 3 分钟做一次常规空闲整理。</summary>
         private void ScheduleIdleMemoryTrim()
         {
-            var timer = new System.Windows.Threading.DispatcherTimer
-            {
-                Interval = TimeSpan.FromMinutes(3)
-            };
+            int tickCount = 0;
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
             timer.Tick += (_, _) =>
             {
-                try { OcrHelper.RequestMemoryTrim(0); } catch { }
+                try
+                {
+                    tickCount++;
+                    if (tickCount % 6 == 0) { OcrHelper.RequestMemoryTrim(0); return; }
+                    if (!Windows.Cast<Window>().Any(w => w.IsVisible)) OcrHelper.TrimWorkingSet();
+                }
+                catch { }
             };
             timer.Start();
         }
@@ -834,6 +819,7 @@ namespace SnapFind
                 finally
                 {
                     OcrHelper.OptimizeMemory();
+                    OcrHelper.TrimAfterUiRender(300, trimWorkingSet: true);
                 }
             };
             timer.Start();
@@ -913,7 +899,7 @@ namespace SnapFind
 
         {
 
-            if (_dummyHookWindow == null || _hotkeyHelper == null) return;
+            if (_hotkeyHookSource == null || _hotkeyHelper == null) return;
 
             string mods = ConfigManager.Current.HotkeyModifiers;
 
@@ -923,7 +909,7 @@ namespace SnapFind
 
             string cpKey = ConfigManager.Current.ControlPanelHotkeyKey;
 
-            HotkeyRegistrationResult result = _hotkeyHelper.Register(_dummyHookWindow,
+            HotkeyRegistrationResult result = _hotkeyHelper.Register(_hotkeyHookSource.Handle,
 
                 mods, key, StartScreenshot,
 
@@ -1222,10 +1208,7 @@ namespace SnapFind
                             {
                                 tableTcs.TrySetException(ex);
                             }
-                            finally
-                            {
-                                bitmap.Dispose();
-                            }
+                            finally { bitmap.Dispose(); OcrHelper.OptimizeMemory(); }
                             return;
                         }
 
@@ -1260,9 +1243,8 @@ namespace SnapFind
                             }
 
                             pluginTcs.TrySetResult(new CaptureResult { Text = text, PngImage = png });
-
                             bitmap.Dispose();
-
+                            OcrHelper.OptimizeMemory();
                             return;
 
                         }
@@ -1836,7 +1818,7 @@ namespace SnapFind
 
             {
 
-                OcrHelper.OptimizeMemory();
+                Dispatcher.BeginInvoke(() => _ = Task.Run(OcrHelper.TrimNow), System.Windows.Threading.DispatcherPriority.Background);
 
                 if (!_captureSession.Is(CaptureSessionState.Idle))
 
@@ -2238,9 +2220,9 @@ namespace SnapFind
 
             }
 
-            // Close dummy window
-
-            _dummyHookWindow?.Close();
+            // Dispose lightweight hotkey hook window
+            _hotkeyHookSource?.Dispose();
+            _hotkeyHookSource = null;
 
             // Release Mutex
             try { SnapFind.OcrWorker.OcrWorkerRuntime.Shutdown(); } catch { }

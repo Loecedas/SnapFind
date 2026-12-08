@@ -84,8 +84,8 @@ namespace SnapFind
             if (MessageText.Parent is not System.Windows.Controls.ScrollViewer host) return;
 
             host.Content = null;
-            MessageText.Margin = new Thickness(18, 8, 18, 10);
-            customContent.Margin = new Thickness(18, 0, 18, 16);
+            MessageText.Margin = new Thickness(22, 2, 22, 6);
+            customContent.Margin = new Thickness(22, 0, 22, 18);
 
             var stack = new System.Windows.Controls.StackPanel();
             stack.Children.Add(MessageText);

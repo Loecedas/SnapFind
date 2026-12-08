@@ -311,6 +311,34 @@ namespace SnapFind
                     continue;
                 }
 
+                // 3.5 Blockquote (> ...)
+                if (trimmed.StartsWith("> "))
+                {
+                    inList = false;
+                    string quoteText = trimmed.Substring(2).Trim();
+                    var quoteBorder = new Border
+                    {
+                        BorderBrush = (System.Windows.Media.Brush?)System.Windows.Application.Current.TryFindResource("BrandBlueBorder") ?? borderColor,
+                        BorderThickness = new Thickness(3, 0, 0, 0),
+                        Background = System.Windows.Media.Brushes.Transparent,
+                        Padding = new Thickness(10, 2, 0, 2),
+                        Margin = new Thickness(0, 4, 0, 6)
+                    };
+                    var quoteTb = new TextBlock
+                    {
+                        FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji, Segoe UI Variable Text, Microsoft YaHei UI, sans-serif"),
+                        FontSize = 12.5,
+                        Foreground = textColor,
+                        LineHeight = 20,
+                        LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                        TextWrapping = TextWrapping.Wrap
+                    };
+                    AppendInlineMarkdown(quoteTb.Inlines, quoteText, codeBgColor, codeFgColor, isDark);
+                    quoteBorder.Child = quoteTb;
+                    target.Children.Add(quoteBorder);
+                    continue;
+                }
+
                 // 4. Regular Paragraph / Text
                 var paraTb = new TextBlock
                 {
@@ -361,7 +389,10 @@ namespace SnapFind
                 }
                 else if (match.Groups["link"].Success)
                 {
-                    inlines.Add(BuildHyperlink(match.Groups["linkText"].Value, match.Groups["linkUrl"].Value));
+                    var link = BuildHyperlink("", match.Groups["linkUrl"].Value);
+                    link.Inlines.Clear();
+                    AppendInlineMarkdown(link.Inlines, match.Groups["linkText"].Value, codeBg, codeFg, isDark);
+                    inlines.Add(link);
                 }
                 else if (match.Groups["issue"].Success)
                 {

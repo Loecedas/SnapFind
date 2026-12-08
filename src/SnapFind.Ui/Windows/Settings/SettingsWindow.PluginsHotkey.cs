@@ -349,21 +349,15 @@ namespace SnapFind
                 };
                 if (TryFindResource("GeoRotate") is System.Windows.Media.Geometry geoRotate)
                 {
-                    var path = new System.Windows.Shapes.Path
+                    var icon = new LucideIcon
                     {
                         Data = geoRotate,
-                        Style = TryFindResource("IconGlyphStyle") as Style
+                        Width = 14,
+                        Height = 14,
+                        StrokeThickness = 2
                     };
-                    path.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextSecondary");
-                    var canvas = new Canvas { Width = 24, Height = 24 };
-                    canvas.Children.Add(path);
-                    resetBtn.Content = new Viewbox
-                    {
-                        Width = 13,
-                        Height = 13,
-                        Stretch = System.Windows.Media.Stretch.Uniform,
-                        Child = canvas
-                    };
+                    icon.SetResourceReference(LucideIcon.StrokeProperty, "TextSecondary");
+                    resetBtn.Content = icon;
                 }
                 resetBtn.Click += (_, e) =>
                 {

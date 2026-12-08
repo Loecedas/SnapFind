@@ -20,13 +20,13 @@ namespace SnapFind
         private static readonly RapidOcrOptions CodeOptions = RapidOcrOptions.Default with
         {
             DoAngle = false,
-            MaxSideLen = 1600,
-            ImgResize = 1280,
+            MaxSideLen = 1200,
+            ImgResize = 1200,
             TextScore = 0.25f,
             BoxScoreThresh = 0.2f,
             BoxThresh = 0.15f,
             UnClipRatio = 1.8f,
-            RecMaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount)
+            RecMaxDegreeOfParallelism = Math.Min(2, Environment.ProcessorCount)
         };
 
         /// <summary>

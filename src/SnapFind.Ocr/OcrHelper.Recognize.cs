@@ -150,6 +150,7 @@ namespace SnapFind
                         using var sessionOptions = RapidOcr.GetDefaultSessionOptions(Math.Min(4, Environment.ProcessorCount));
                         sessionOptions.EnableCpuMemArena = false;
                         sessionOptions.EnableMemoryPattern = false;
+                        sessionOptions.InterOpNumThreads = 1;
                         rapid.InitModels(
                             CreateRapidModelSet(
                                 rapidModel,
@@ -540,7 +541,7 @@ namespace SnapFind
 
 
         private static readonly RapidOcrOptions RefineOptions =
-            RapidOcrOptions.Default with { DoAngle = false, MaxSideLen = 1600, ImgResize = 1200, RecMaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount) };
+            RapidOcrOptions.Default with { DoAngle = false, MaxSideLen = 1200, ImgResize = 1200, RecMaxDegreeOfParallelism = Math.Min(2, Environment.ProcessorCount) };
 
         private static string? ResolveRapidModelsDir()
         {

@@ -220,5 +220,128 @@ namespace SnapFind
                 Assets = assetList
             };
         }
+
+        private static readonly string[] ContainerHeadings =
+        {
+            "更新内容", "更新日志", "What's New", "Changelog", "Changes", "Release Notes"
+        };
+
+        private static readonly (string Token, string[] Aliases)[] KnownPluginAliases =
+        {
+            ("TableOcr", new[] { "表格识别", "Table OCR", "TableOcr" }),
+            ("CodeScanner", new[] { "二维码与条码", "二维码", "QR & Barcode", "CodeScanner" }),
+            ("CaptureStudio", new[] { "截图工坊", "Screenshot Studio", "CaptureStudio" }),
+            ("Translation", new[] { "划词翻译", "翻译", "Translation", "Translate" })
+        };
+
+        /// <summary>将插件发布说明裁剪为仅包含本次可更新插件的小节，移除未安装插件与冗余汇总引用。</summary>
+        public static string FilterPluginChangelogForUpdated(
+            string body,
+            IReadOnlyCollection<(string Name, string Id)> updatedPlugins)
+        {
+            if (string.IsNullOrWhiteSpace(body) || updatedPlugins == null || updatedPlugins.Count == 0)
+            {
+                return "";
+            }
+
+            string[] lines = body.Replace("\r\n", "\n").Split('\n');
+            var kept = new List<string>(lines.Length);
+            var fallback = new List<string>(lines.Length);
+            string? pendingSectionHeader = null;
+            bool seenPluginHeading = false;
+            bool inMatchedPluginSection = false;
+
+            foreach (string raw in lines)
+            {
+                string trimmed = raw.Trim();
+
+                if (trimmed.StartsWith(">", StringComparison.Ordinal)
+                    && (trimmed.Contains("本次更新", StringComparison.Ordinal)
+                        || trimmed.Contains("This update", StringComparison.OrdinalIgnoreCase)
+                        || trimmed.Contains("Updated extensions", StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                fallback.Add(raw);
+
+                if (trimmed.StartsWith("## ", StringComparison.Ordinal) || trimmed.StartsWith("### ", StringComparison.Ordinal))
+                {
+                    string cleanHeading = trimmed.TrimStart('#', ' ').Replace("**", "").Replace("`", "").Trim();
+                    if (ContainerHeadings.Any(h => string.Equals(cleanHeading, h, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        pendingSectionHeader = raw;
+                        inMatchedPluginSection = false;
+                        continue;
+                    }
+
+                    seenPluginHeading = true;
+                    inMatchedPluginSection = MatchesUpdatedPlugin(cleanHeading, updatedPlugins);
+                    if (inMatchedPluginSection)
+                    {
+                        if (!string.IsNullOrEmpty(pendingSectionHeader))
+                        {
+                            if (kept.Count > 0 && !string.IsNullOrWhiteSpace(kept[^1])) kept.Add("");
+                            kept.Add(pendingSectionHeader);
+                            pendingSectionHeader = null;
+                        }
+                        if (kept.Count > 0 && !string.IsNullOrWhiteSpace(kept[^1])) kept.Add("");
+                        kept.Add(raw);
+                    }
+                    continue;
+                }
+
+                if (inMatchedPluginSection)
+                {
+                    if (kept.Count == 0 && string.IsNullOrWhiteSpace(raw)) continue;
+                    kept.Add(raw);
+                }
+            }
+
+            if (!seenPluginHeading)
+            {
+                return string.Join(Environment.NewLine, fallback).Trim();
+            }
+
+            return string.Join(Environment.NewLine, kept).Trim();
+        }
+
+        private static bool MatchesUpdatedPlugin(
+            string cleanHeading,
+            IReadOnlyCollection<(string Name, string Id)> updatedPlugins)
+        {
+            foreach (var (name, id) in updatedPlugins)
+            {
+                if (!string.IsNullOrWhiteSpace(name)
+                    && cleanHeading.Contains(name.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
+                if (!string.IsNullOrWhiteSpace(id))
+                {
+                    string trimmedId = id.Trim();
+                    if (cleanHeading.Contains(trimmedId, StringComparison.OrdinalIgnoreCase)) return true;
+
+                    int lastDot = trimmedId.LastIndexOf('.');
+                    string shortId = lastDot >= 0 ? trimmedId[(lastDot + 1)..] : trimmedId;
+                    if (!string.IsNullOrWhiteSpace(shortId)
+                        && cleanHeading.Contains(shortId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+
+                    foreach (var (token, aliases) in KnownPluginAliases)
+                    {
+                        if (trimmedId.Contains(token, StringComparison.OrdinalIgnoreCase)
+                            && aliases.Any(alias => cleanHeading.Contains(alias, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
     }
 }

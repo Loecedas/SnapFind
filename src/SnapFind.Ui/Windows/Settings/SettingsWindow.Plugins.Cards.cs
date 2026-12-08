@@ -164,17 +164,13 @@ namespace SnapFind
 
             object? iconResource = Application.Current?.TryFindResource(
                 plugin.Id == "SnapFind.Plugin.Translation" ? "GeoLanguages" : "GeoPlug");
-            iconBorder.Child = new System.Windows.Shapes.Path
+            iconBorder.Child = new LucideIcon
             {
                 Data = (iconResource as Geometry) ?? Geometry.Empty,
                 Stroke = plugin.IsActive ? blue : mute,
                 StrokeThickness = 1.8,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-                StrokeLineJoin = PenLineJoin.Round,
                 Width = 20,
                 Height = 20,
-                Stretch = Stretch.Uniform,
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                 VerticalAlignment = System.Windows.VerticalAlignment.Center
             };
@@ -252,7 +248,7 @@ namespace SnapFind
                 iconBorder.BorderBrush = active
                     ? ResBrush("BrandBlueBorder", 0xB9, 0xD9, 0xF3)
                     : line;
-                if (iconBorder.Child is System.Windows.Shapes.Path icon)
+                if (iconBorder.Child is LucideIcon icon)
                 {
                     icon.Stroke = active ? blue : mute;
                 }
@@ -282,6 +278,10 @@ namespace SnapFind
                         pluginSettingsSection.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
                     }
                     RefreshPluginsSummary();
+                    if (!active)
+                    {
+                        Dispatcher.BeginInvoke(new Action(() => _ = Task.Run(OcrHelper.TrimNow)), System.Windows.Threading.DispatcherPriority.Background);
+                    }
                 }
                 catch (Exception ex)
                 {

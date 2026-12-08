@@ -125,6 +125,9 @@
     <!-- GeoFeedback (Lucide · message-square-warning): 问题反馈改用带警示的对话气泡，与普通 info、帮助问号、成功提示彻底分开。 -->
     <Geometry x:Key="GeoFeedback">M22 17 A2 2 0 0 1 20 19 L6.828 19 A2 2 0 0 0 5.414 19.586 L3.212 21.788 A0.71 0.71 0 0 1 2 21.286 L2 5 A2 2 0 0 1 4 3 L20 3 A2 2 0 0 1 22 5 Z M12 15 L12.01 15 M12 7 L12 11</Geometry>
 
+    <!-- GeoGrip (Lucide · grip-vertical): 悬浮工具栏 6 点拖拽手柄，统一 24×24 坐标系与 1.8/2.0 描边。 -->
+    <Geometry x:Key="GeoGrip">M9 5 A1 1 0 1 0 9 7 A1 1 0 1 0 9 5 Z M9 11 A1 1 0 1 0 9 13 A1 1 0 1 0 9 11 Z M9 17 A1 1 0 1 0 9 19 A1 1 0 1 0 9 17 Z M15 5 A1 1 0 1 0 15 7 A1 1 0 1 0 15 5 Z M15 11 A1 1 0 1 0 15 13 A1 1 0 1 0 15 11 Z M15 17 A1 1 0 1 0 15 19 A1 1 0 1 0 15 17 Z</Geometry>
+
     <!-- 统一功能图标描边样式：统一 1.8 笔宽与圆角端点，默认前景色透明填充 -->
     <Style x:Key="IconGlyphStyle" TargetType="Path">
         <Setter Property="StrokeThickness" Value="1.8"/>

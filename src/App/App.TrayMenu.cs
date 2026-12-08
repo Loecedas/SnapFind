@@ -29,6 +29,9 @@ namespace SnapFind
         [DllImport("user32.dll")]
         private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
         [StructLayout(LayoutKind.Sequential)]
         private struct POINT
         {
@@ -86,10 +89,10 @@ namespace SnapFind
             AppendMenu(hMenu, MF_STRING, (IntPtr)2, Localization.TrayMenuControlPanel);
             AppendMenu(hMenu, MF_STRING, (IntPtr)3, Localization.TrayMenuExit);
 
-            // 弹窗菜单需要一个 owner 窗口来接收命令；用常驻的隐藏窗口。
-            var hwnd = new System.Windows.Interop.WindowInteropHelper(_dummyHookWindow).Handle;
-
-            // 激活 owner，点击菜单外部时菜单才会关闭。
+            // 弹窗菜单需要一个可见的 0×0 WS_POPUP owner 窗口才能通过 SetForegroundWindow 拿到前台焦点，
+            // 否则点击菜单外部时不会收到失焦消息，导致菜单一直悬在屏幕上。
+            var hwnd = _hotkeyHookSource?.Handle ?? IntPtr.Zero;
+            if (hwnd != IntPtr.Zero) ShowWindow(hwnd, 8); // SW_SHOWNA
             SetForegroundWindow(hwnd);
 
             GetCursorPos(out POINT pt);
@@ -97,6 +100,7 @@ namespace SnapFind
 
             DestroyMenu(hMenu);
             PostMessage(hwnd, 0x0000, IntPtr.Zero, IntPtr.Zero); // WM_NULL = 0x0000
+            if (hwnd != IntPtr.Zero) ShowWindow(hwnd, 0); // SW_HIDE
 
             switch (cmd)
             {

@@ -84,6 +84,26 @@ namespace SnapFind.Tests
         }
 
         [Fact]
+        public void FormatBlocks_SmallIconOffset_DoesNotAddLeadingSpaces()
+        {
+            var blocks = new List<OcrBlockInfo>
+            {
+                new OcrBlockInfo { Text = "Releases 34", X = 10, Y = 10, Width = 90, Height = 20 },
+                new OcrBlockInfo { Text = "  v2.5.9Latest", X = 30, Y = 40, Width = 110, Height = 20 },
+                new OcrBlockInfo { Text = "19 hours ago", X = 30, Y = 70, Width = 105, Height = 20 },
+                new OcrBlockInfo { Text = "+ 33 releases", X = 10, Y = 100, Width = 100, Height = 20 }
+            };
+
+            string result = OcrLayoutEngine.FormatBlocks(blocks);
+            string[] lines = result.Split(new[] { Environment.NewLine }, StringSplitOptions.None);
+            Assert.Equal(4, lines.Length);
+            Assert.Equal("Releases 34", lines[0]);
+            Assert.Equal("v2.5.9Latest", lines[1]);
+            Assert.Equal("19 hours ago", lines[2]);
+            Assert.Equal("+ 33 releases", lines[3]);
+        }
+
+        [Fact]
         public void TerminalPunctuation_RecognizesCommonLanguages()
         {
             Assert.True(OcrLayoutEngine.IsTerminalPunctuation("Hello world."));

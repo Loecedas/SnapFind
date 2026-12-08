@@ -142,7 +142,7 @@ namespace SnapFind
             };
             _headerImage = new Image
             {
-                Source = new BitmapImage(new Uri("pack://application:,,,/Assets/app.png")),
+                Source = AppBrandIcon.Logo,
                 Width = 18,
                 Height = 18,
                 Stretch = Stretch.Uniform,
@@ -175,7 +175,8 @@ namespace SnapFind
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = Brush("TextMain", Color.FromRgb(0x0F, 0x17, 0x2A)),
-                VerticalAlignment = VerticalAlignment.Center
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 2)
             });
             _headerGrid.Children.Add(brand);
 

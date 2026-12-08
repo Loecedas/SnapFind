@@ -302,8 +302,6 @@ namespace SnapFind
         private System.Windows.Controls.TextBlock BtnGetPluginsText => PluginsTab.BtnGetPluginsText;
         private System.Windows.Controls.Button BtnCheckPluginUpdate => PluginsTab.BtnCheckPluginUpdate;
         private System.Windows.Controls.TextBlock BtnCheckPluginUpdateText => PluginsTab.BtnCheckPluginUpdateText;
-        private System.Windows.Controls.Button BtnPluginReleaseNotes => PluginsTab.BtnPluginReleaseNotes;
-        private System.Windows.Controls.TextBlock BtnPluginReleaseNotesText => PluginsTab.BtnPluginReleaseNotesText;
         private System.Windows.Controls.TextBlock PluginsEmptyDescText => PluginsTab.PluginsEmptyDescText;
         private System.Windows.Controls.Border PluginsEmptyStateBorder => PluginsTab.PluginsEmptyStateBorder;
         private System.Windows.Controls.Border PluginsNoticeBorder => PluginsTab.PluginsNoticeBorder;
@@ -985,12 +983,11 @@ namespace SnapFind
             // 订阅控件变更：合并短时间内的连续修改后立即保存并应用
             AttachDirtyTracking();
 
-            // Trim memory footprint actively after UI is fully painted
-            Dispatcher.BeginInvoke(new Action(async () =>
+            // 首次渲染进入空闲后轻量清理 XAML 临时托管对象，并归还一次性初始化工作集
+            Dispatcher.BeginInvoke(new Action(() =>
             {
-                await Task.Delay(800);
-                OcrHelper.OptimizeMemory();
-            }), System.Windows.Threading.DispatcherPriority.Background);
+                OcrHelper.TrimAfterUiRender(250, trimWorkingSet: true);
+            }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         private void LoadSettingsConfig()
@@ -1143,7 +1140,6 @@ namespace SnapFind
             BtnImportPluginText.Text = Localization.BtnImportPlugin;
             BtnGetPluginsText.Text = Localization.BtnGetPlugins;
             BtnCheckPluginUpdateText.Text = Localization.BtnCheckPluginUpdate;
-            BtnPluginReleaseNotesText.Text = Localization.BtnPluginReleaseNotes;
             BtnOpenPluginFolderText.Text = Localization.BtnOpenPluginFolder;
             BtnRefreshPluginsText.Text = Localization.BtnRefreshPlugins;
             PluginsEmptyTitleText.Text = Localization.PluginsEmptyTitle;

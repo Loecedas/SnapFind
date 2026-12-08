@@ -50,11 +50,10 @@
                                                     <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
-                                                <!-- 与托盘 / 任务栏 / 安装包同源的真实图标 -->
+                                                <!-- 纯矢量应用图标 -->
                                                 <Image x:Name="AboutLogoImage" Grid.Column="0" Width="88" Height="88"
-                                                       Source="pack://application:,,,/Assets/app.png" Stretch="Uniform"
-                                                       VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"
-                                                       CacheMode="BitmapCache">
+                                                       Source="{x:Static primitives:AppBrandIcon.Logo}" Stretch="Uniform"
+                                                       VerticalAlignment="Center">
                                                     <Image.Effect>
                                                         <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.22" Color="#0D305A"/>
                                                     </Image.Effect>
@@ -69,15 +68,15 @@
                                                     <TextBlock x:Name="AboutIntroContentText" Text="框选、识别、复制与检索，全部在本机完成。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0"/>
                                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                                         <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                                                            <Viewbox Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoCheck}" Stroke="{DynamicResource SuccessGreen}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
+                                                            <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoCheck}" Stroke="{DynamicResource SuccessGreen}" Margin="0,0,5,0" VerticalAlignment="Center"/>
                                                             <TextBlock x:Name="AboutTagOfflineText" Text="OCR 本地运行" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                         <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                                                            <Viewbox Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoShield}" Stroke="{DynamicResource SuccessGreen}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
+                                                            <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoShield}" Stroke="{DynamicResource SuccessGreen}" Margin="0,0,5,0" VerticalAlignment="Center"/>
                                                             <TextBlock x:Name="AboutTagPrivacyText" Text="截图不上传" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                         <StackPanel Orientation="Horizontal">
-                                                            <Viewbox Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoInfo}" Stroke="{DynamicResource SuccessGreen}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
+                                                            <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoInfo}" Stroke="{DynamicResource SuccessGreen}" Margin="0,0,5,0" VerticalAlignment="Center"/>
                                                             <TextBlock Text="无第三方遥测" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                     </StackPanel>
@@ -96,21 +95,21 @@
                                                 </Grid.ColumnDefinitions>
                                                 <Button Grid.Column="0" Click="AboutLinkGithub_Click" Style="{StaticResource CardLinkButton}" ToolTip="github.com/Loecedas/SnapFind">
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoGithubOutline}" Stroke="{DynamicResource TextSecondary}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
+                                                        <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoGithubOutline}" Stroke="{DynamicResource TextSecondary}" Margin="0,0,7,0" VerticalAlignment="Center"/>
                                                         <TextBlock x:Name="AboutLinkGithubText" Text="GitHub 仓库" FontSize="12" FontWeight="Medium" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                 </Button>
                                                 <Border Grid.Column="1" Width="1" Height="16" Background="{DynamicResource BorderLight}" VerticalAlignment="Center"/>
                                                 <Button Grid.Column="2" Click="AboutLinkWebsite_Click" Style="{StaticResource CardLinkButton}" ToolTip="snapfind.baseye.org">
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoGlobe}" Stroke="{DynamicResource TextSecondary}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
+                                                        <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoGlobe}" Stroke="{DynamicResource TextSecondary}" Margin="0,0,7,0" VerticalAlignment="Center"/>
                                                         <TextBlock x:Name="AboutLinkWebsiteText" Text="官方网站" FontSize="12" FontWeight="Medium" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                 </Button>
                                                 <Border Grid.Column="3" Width="1" Height="16" Background="{DynamicResource BorderLight}" VerticalAlignment="Center"/>
                                                 <Button Grid.Column="4" Click="AboutLinkIssues_Click" Style="{StaticResource CardLinkButton}" ToolTip="github.com/Loecedas/SnapFind/issues">
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoFeedback}" Stroke="{DynamicResource TextSecondary}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
+                                                        <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoFeedback}" Stroke="{DynamicResource TextSecondary}" Margin="0,0,7,0" VerticalAlignment="Center"/>
                                                         <TextBlock x:Name="AboutLinkIssuesText" Text="问题反馈" FontSize="12" FontWeight="Medium" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                 </Button>
@@ -133,7 +132,7 @@
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <Button x:Name="BtnOpenReleaseNotes" Click="BtnOpenReleaseNotes_Click" Style="{StaticResource ModernButton}" Height="26" Padding="8,0" ToolTip="查看完整更新日志">
                                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <Viewbox Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoFile}" Stroke="{DynamicResource BrandBlue}" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
+                                                            <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoFile}" Stroke="{DynamicResource BrandBlue}" Margin="0,0,5,0" VerticalAlignment="Center"/>
                                                             <TextBlock x:Name="BtnOpenReleaseNotesText" Text="更新日志" FontSize="12" Foreground="{DynamicResource BrandBlue}" VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                     </Button>
@@ -273,7 +272,7 @@
                                                 <WrapPanel Orientation="Horizontal">
                                                     <Button x:Name="BtnCopyDiagButton" Click="BtnCopyDiag_Click" Style="{StaticResource PrimaryButton}" Height="30" Padding="11,0" Margin="0,0,8,0">
                                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <Viewbox Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource GeoCopy}" Stroke="White" Style="{StaticResource IconGlyphStyle}"/></Canvas></Viewbox>
+                                                            <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoCopy}" Stroke="White" Margin="0,0,5,0" VerticalAlignment="Center"/>
                                                             <TextBlock x:Name="BtnCopyDiagText" Text="复制诊断报告" FontSize="12" VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                     </Button>

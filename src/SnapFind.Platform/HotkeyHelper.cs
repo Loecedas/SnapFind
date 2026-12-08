@@ -45,6 +45,24 @@ namespace SnapFind
                             string? modifiersStr, string? keyStr, Action onScreenshotPressed,
                             string? cpModifiersStr, string? cpKeyStr, Action onControlPanelPressed)
         {
+            return RegisterCore(() => new WindowInteropHelper(window).EnsureHandle(),
+                modifiersStr, keyStr, onScreenshotPressed,
+                cpModifiersStr, cpKeyStr, onControlPanelPressed);
+        }
+
+        public HotkeyRegistrationResult Register(IntPtr hwnd,
+                            string? modifiersStr, string? keyStr, Action onScreenshotPressed,
+                            string? cpModifiersStr, string? cpKeyStr, Action onControlPanelPressed)
+        {
+            return RegisterCore(() => hwnd,
+                modifiersStr, keyStr, onScreenshotPressed,
+                cpModifiersStr, cpKeyStr, onControlPanelPressed);
+        }
+
+        private HotkeyRegistrationResult RegisterCore(Func<IntPtr> resolveHandle,
+                            string? modifiersStr, string? keyStr, Action onScreenshotPressed,
+                            string? cpModifiersStr, string? cpKeyStr, Action onControlPanelPressed)
+        {
             _onScreenshotPressed = onScreenshotPressed;
             _onControlPanelPressed = onControlPanelPressed;
 
@@ -55,8 +73,7 @@ namespace SnapFind
 
             if (_hWnd == IntPtr.Zero)
             {
-                var helper = new WindowInteropHelper(window);
-                _hWnd = helper.EnsureHandle();
+                _hWnd = resolveHandle();
 
                 _hwndSource = HwndSource.FromHwnd(_hWnd);
                 _hwndSource?.AddHook(WndProc);

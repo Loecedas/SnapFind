@@ -65,6 +65,12 @@ namespace SnapFind
         private ImageSource? BitmapToImageSource(Bitmap? bitmap)
         {
             if (bitmap == null) return null;
+            int maxSide = Math.Max(bitmap.Width, bitmap.Height);
+            BitmapSizeOptions sizeOptions = maxSide > 256
+                ? BitmapSizeOptions.FromWidthAndHeight(
+                    Math.Max(1, (int)Math.Round(bitmap.Width * 256.0 / maxSide)),
+                    Math.Max(1, (int)Math.Round(bitmap.Height * 256.0 / maxSide)))
+                : BitmapSizeOptions.FromEmptyOptions();
             IntPtr hBitmap = bitmap.GetHbitmap();
             try
             {
@@ -72,7 +78,7 @@ namespace SnapFind
                     hBitmap,
                     IntPtr.Zero,
                     Int32Rect.Empty,
-                    BitmapSizeOptions.FromEmptyOptions());
+                    sizeOptions);
                 // Freezing detaches the GDI handle from the dispatcher lifecycle so repeated
                 // refreshes of the session bar do not leak GDI Bitmap objects.
                 if (source.CanFreeze)

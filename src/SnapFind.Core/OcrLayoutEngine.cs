@@ -61,11 +61,21 @@ namespace SnapFind
                 return string.Join(Environment.NewLine, assembledLines.Select(line => line.Text.Trim())).TrimEnd();
             }
 
+            // 常见前置 SVG 图标/徽章（约 1~2 个字符宽度）会被 OCR 忽略，导致该行 MinX 略微右移；
+            // 仅当偏移明显大于图标占位宽度时才视作有意义的缩进。
+            double minIndentOffset = characterWidth * 2.3;
+
             return string.Join(Environment.NewLine, assembledLines.Select(line =>
             {
-                int indentColumns = (int)Math.Round(Math.Max(0, line.MinX - left) / characterWidth);
+                double offset = Math.Max(0, line.MinX - left);
+                if (offset < minIndentOffset)
+                {
+                    return line.Text.Trim();
+                }
+
+                int indentColumns = (int)Math.Round(offset / characterWidth);
                 string indent = new string(' ', Math.Min(24, indentColumns));
-                return indent + line.Text.TrimEnd();
+                return indent + line.Text.Trim();
             })).TrimEnd();
         }
 
@@ -154,7 +164,7 @@ namespace SnapFind
             return (text ?? string.Empty)
                 .Replace("\r\n", "\n")
                 .Replace('\r', '\n')
-                .TrimEnd();
+                .Trim();
         }
 
         private static bool ShouldAddHorizontalSpace(string previous, string current, double gap, double characterHeight)

@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:SnapFind;assembly=SnapFind.Infrastructure"
+        xmlns:prim="clr-namespace:SnapFind;assembly=SnapFind.Ui.Primitives"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         WindowStyle="SingleBorderWindow"
         ResizeMode="NoResize"
@@ -273,12 +274,7 @@
                 <!-- Left: Title & Badge -->
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- Shared Document Icon (GeoFile) -->
-                    <Viewbox Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,7,0">
-                        <Canvas Width="24" Height="24">
-                            <Path Data="{StaticResource GeoFile}" Style="{StaticResource IconGlyphStyle}"
-                                  Stroke="{DynamicResource ThemeSubText}" Fill="Transparent"/>
-                        </Canvas>
-                    </Viewbox>
+                    <prim:LucideIcon Width="16" Height="16" Data="{StaticResource GeoFile}" Stroke="{DynamicResource ThemeSubText}" VerticalAlignment="Center" Margin="0,0,7,0"/>
                     <TextBlock x:Name="TitleTextBlock"
                                Text="{x:Static local:Localization.EditResultTitle}"
                                Foreground="{DynamicResource ThemeText}"
@@ -327,11 +323,7 @@
                             WindowChrome.IsHitTestVisibleInChrome="True"
                             Style="{StaticResource CaptionButton}"
                             Margin="0,0,3,0">
-                        <Viewbox Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Canvas Width="24" Height="24">
-                                <Path Data="{StaticResource GeoMinus}" Style="{StaticResource IconGlyphStyle}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Fill="Transparent"/>
-                            </Canvas>
-                        </Viewbox>
+                        <prim:LucideIcon Width="16" Height="16" Data="{StaticResource GeoMinus}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
 
                     <!-- Close Button -->
@@ -339,11 +331,7 @@
                             Click="CloseButton_Click"
                             WindowChrome.IsHitTestVisibleInChrome="True"
                             Style="{StaticResource CloseCaptionButton}">
-                        <Viewbox Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Canvas Width="24" Height="24">
-                                <Path x:Name="CloseIconPath" Data="{StaticResource GeoClose}" Style="{StaticResource IconGlyphStyle}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Fill="Transparent"/>
-                            </Canvas>
-                        </Viewbox>
+                        <prim:LucideIcon Width="16" Height="16" Data="{StaticResource GeoClose}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
                 </StackPanel>
             </Grid>
@@ -407,12 +395,7 @@
                         VerticalAlignment="Center"
                         Padding="8,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Viewbox x:Name="SettingsBtnIcon" Width="16" Height="16" Stretch="Uniform" Margin="0,0,4,0" VerticalAlignment="Center">
-                            <Canvas Width="24" Height="24">
-                                <Path Data="{StaticResource GeoSettings}" Style="{StaticResource IconGlyphStyle}"
-                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Fill="Transparent"/>
-                            </Canvas>
-                        </Viewbox>
+                        <prim:LucideIcon x:Name="SettingsBtnIcon" Width="16" Height="16" Data="{StaticResource GeoSettings}" Margin="0,0,4,0" VerticalAlignment="Center"/>
                         <TextBlock x:Name="SettingsBtnText" Text="{x:Static local:Localization.BtnSettings}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
@@ -432,12 +415,7 @@
                             Padding="8,0"
                             Margin="6,0,0,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Viewbox x:Name="TranslateBtnIcon" Width="16" Height="16" Stretch="Uniform" Margin="0,0,4,0" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource GeoLanguages}" Style="{StaticResource IconGlyphStyle}"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Fill="Transparent"/>
-                                </Canvas>
-                            </Viewbox>
+                            <prim:LucideIcon x:Name="TranslateBtnIcon" Width="16" Height="16" Data="{StaticResource GeoLanguages}" Margin="0,0,4,0" VerticalAlignment="Center"/>
                             <TextBlock x:Name="TranslateBtnText" Text="{x:Static local:Localization.BtnTranslate}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -449,12 +427,7 @@
                             Padding="8,0"
                             Margin="6,0,0,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Viewbox x:Name="CopyBtnIcon" Width="16" Height="16" Stretch="Uniform" Margin="0,0,4,0" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource GeoCopy}" Style="{StaticResource IconGlyphStyle}"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Fill="Transparent"/>
-                                </Canvas>
-                            </Viewbox>
+                            <prim:LucideIcon x:Name="CopyBtnIcon" Width="16" Height="16" Data="{StaticResource GeoCopy}" Margin="0,0,4,0" VerticalAlignment="Center"/>
                             <TextBlock x:Name="CopyBtnText" Text="{x:Static local:Localization.BtnCopy}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -466,11 +439,7 @@
                             Padding="8,0"
                             Margin="6,0,0,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Viewbox x:Name="SearchBtnIcon" Width="16" Height="16" Stretch="Uniform" Margin="0,0,4,0" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource GeoSearch}" Style="{StaticResource IconGlyphStyle}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Fill="Transparent"/>
-                                </Canvas>
-                            </Viewbox>
+                            <prim:LucideIcon x:Name="SearchBtnIcon" Width="16" Height="16" Data="{StaticResource GeoSearch}" Margin="0,0,4,0" VerticalAlignment="Center"/>
                             <TextBlock x:Name="SearchBtnText" Text="{x:Static local:Localization.BtnSearch}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
