@@ -74,7 +74,6 @@
 
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
-    <Resource Include="Assets\app.png" />
   </ItemGroup>
 
   <!-- NuGet 会带出 onnxruntime 的静态导入库（.lib）和符号，运行时完全用不到，

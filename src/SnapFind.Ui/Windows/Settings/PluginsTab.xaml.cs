@@ -17,7 +17,6 @@ namespace SnapFind
         private void BtnOpenPluginFolder_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnOpenPluginFolder_Click(sender, e);
         private void BtnGetPlugins_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnGetPlugins_Click(sender, e);
         private void BtnCheckPluginUpdate_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnCheckPluginUpdate_Click(sender, e);
-        private void BtnPluginReleaseNotes_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnPluginReleaseNotes_Click(sender, e);
         private void PluginsDropZone_DragOver(object sender, System.Windows.DragEventArgs e) => Owner?.PluginsDropZone_DragOver(sender, e);
         private void PluginsDropZone_Drop(object sender, System.Windows.DragEventArgs e) => Owner?.PluginsDropZone_Drop(sender, e);
     }

@@ -13,98 +13,56 @@
                             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" CanContentScroll="False">
                                 <StackPanel x:Name="PageRoot" Tag="24,24,24,32" Margin="24,24,24,32">
                                     <!-- Page Header -->
-                                    <Grid Margin="0,0,0,20">
+                                    <StackPanel Margin="0,0,0,14">
+                                        <TextBlock x:Name="PluginsTitleText" Text="扩展插件" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}"/>
+                                        <TextBlock x:Name="PluginsDescText" Text="扩展插件为可选功能，导入后立即加载，可随时停用或移除；基础截图与 OCR 不依赖插件。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="PluginsStatusText" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+
+                                    <!-- Toolbar（独立一行，不再与左侧状态文字争抢宽度） -->
+                                    <Grid Margin="0,0,0,12">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" Margin="0,0,12,0">
-                                            <TextBlock x:Name="PluginsTitleText" Text="扩展插件" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}"/>
-                                            <TextBlock x:Name="PluginsDescText" Text="扩展插件为可选功能，导入后立即加载，可随时停用或移除；基础截图与 OCR 不依赖插件。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                                            <Button x:Name="BtnPluginReleaseNotes" Click="BtnPluginReleaseNotes_Click"
-                                                    Style="{StaticResource ModernButton}" Height="28" Padding="10,0"
-                                                    Margin="0,0,8,0"
+                                        <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button x:Name="BtnGetPlugins" Click="BtnGetPlugins_Click"
+                                                    Style="{StaticResource ModernButton}" Margin="0,0,8,0"
                                                     ToolTip="https://github.com/Loecedas/SnapFind.Plugin/releases">
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Viewbox Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="{StaticResource GeoFile}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
-                                                        </Canvas>
-                                                    </Viewbox>
-                                                    <TextBlock x:Name="BtnPluginReleaseNotesText" Text="更新日志" FontSize="12" VerticalAlignment="Center"/>
+                                                    <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoExternal}" Stroke="{DynamicResource BrandBlue}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="BtnGetPluginsText" Text="获取扩展插件" Foreground="{DynamicResource BrandBlue}" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Button>
                                             <Button x:Name="BtnCheckPluginUpdate" Click="BtnCheckPluginUpdate_Click"
-                                                    Style="{StaticResource ModernButton}" Height="28" Padding="10,0"
-                                                    Margin="0,0,8,0"
+                                                    Style="{StaticResource ModernButton}" Margin="0,0,8,0"
                                                     ToolTip="https://github.com/Loecedas/SnapFind.Plugin/releases">
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Viewbox Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="{StaticResource GeoRotate}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
-                                                        </Canvas>
-                                                    </Viewbox>
-                                                    <TextBlock x:Name="BtnCheckPluginUpdateText" Text="检查更新" FontSize="12" VerticalAlignment="Center"/>
+                                                    <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoRotate}" Stroke="{DynamicResource TextSecondary}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="BtnCheckPluginUpdateText" Text="检查更新" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Button>
-                                            <Button x:Name="BtnGetPlugins" Click="BtnGetPlugins_Click"
-                                                    Style="{StaticResource ModernButton}" Height="28" Padding="10,0"
-                                                    ToolTip="https://github.com/Loecedas/SnapFind.Plugin/releases">
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Viewbox Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="{StaticResource GeoExternal}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource BrandBlue}"/>
-                                                        </Canvas>
-                                                    </Viewbox>
-                                                    <TextBlock x:Name="BtnGetPluginsText" Text="获取扩展插件" FontSize="12" Foreground="{DynamicResource BrandBlue}" VerticalAlignment="Center"/>
-                                                </StackPanel>
-                                            </Button>
-                                        </StackPanel>
-                                    </Grid>
-
-                                    <!-- Toolbar -->
-                                    <!-- 两列：左文字、右按钮各占一列。
-                                         之前两者在同一个单元格里，窗口一窄文字就被按钮盖住。 -->
-                                    <Grid Margin="0,0,0,12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="PluginsStatusText" Grid.Column="0" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap"/>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        </WrapPanel>
+                                        <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                             <Button x:Name="BtnImportPlugin" Click="BtnImportPlugin_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="{StaticResource GeoDownload}" Style="{StaticResource IconGlyphStyle}" Stroke="#FFFFFF"/>
-                                                        </Canvas>
-                                                    </Viewbox>
+                                                    <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoDownload}" Stroke="#FFFFFF" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                                     <TextBlock x:Name="BtnImportPluginText" Text="导入扩展插件"/>
                                                 </StackPanel>
                                             </Button>
                                             <Button x:Name="BtnOpenPluginFolder" Click="BtnOpenPluginFolder_Click" Style="{StaticResource ModernButton}" Margin="0,0,8,0">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="{StaticResource GeoFolder}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
-                                                        </Canvas>
-                                                    </Viewbox>
+                                                    <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoFolder}" Stroke="{DynamicResource TextSecondary}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                                     <TextBlock x:Name="BtnOpenPluginFolderText" Text="打开扩展插件目录"/>
                                                 </StackPanel>
                                             </Button>
                                             <Button x:Name="BtnRefreshPlugins" Click="BtnRefreshPlugins_Click" Style="{StaticResource ModernButton}">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Viewbox Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="{StaticResource GeoRotate}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
-                                                        </Canvas>
-                                                    </Viewbox>
+                                                    <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoRotate}" Stroke="{DynamicResource TextSecondary}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                                     <TextBlock x:Name="BtnRefreshPluginsText" Text="刷新"/>
                                                 </StackPanel>
                                             </Button>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </Grid>
 
                                     <!-- 导入结果提示已改为页面左下角浮层（见文件末尾 PluginsNoticeBorder）：
@@ -114,11 +72,7 @@
                                     <Border x:Name="PluginsEmptyStateBorder" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="8" Padding="28,32" Margin="0,0,0,10">
                                         <StackPanel HorizontalAlignment="Center">
                                             <Border Width="56" Height="56" CornerRadius="14" Background="{DynamicResource SubtleNoteBg}" HorizontalAlignment="Center" Margin="0,0,0,14">
-                                                <Viewbox Width="28" Height="28" Stretch="Uniform">
-                                                    <Canvas Width="24" Height="24">
-                                                        <Path Data="{StaticResource GeoPlug}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
-                                                    </Canvas>
-                                                </Viewbox>
+                                                <primitives:LucideIcon Width="28" Height="28" Data="{StaticResource GeoPlug}" Stroke="{DynamicResource TextSecondary}"/>
                                             </Border>
                                             <TextBlock x:Name="PluginsEmptyTitleText" Text="暂无扩展插件" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}" HorizontalAlignment="Center"/>
                                             <TextBlock x:Name="PluginsEmptyDescText" Text="点「导入扩展插件」选择 .zip 插件包。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" MaxWidth="440" TextWrapping="Wrap" TextAlignment="Center"/>
@@ -146,11 +100,7 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <Viewbox Grid.Column="0" Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center">
-                                        <Canvas Width="24" Height="24">
-                                            <Path Data="{StaticResource GeoPlug}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource BrandBlue}" Fill="Transparent"/>
-                                        </Canvas>
-                                    </Viewbox>
+                                    <primitives:LucideIcon Grid.Column="0" Width="16" Height="16" Data="{StaticResource GeoPlug}" Stroke="{DynamicResource BrandBlue}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="1" x:Name="PluginsNoticeText"
                                                FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" Foreground="{DynamicResource TextMain}"/>

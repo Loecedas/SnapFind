@@ -57,10 +57,9 @@
                     </Grid.ColumnDefinitions>
                     <!-- Brand Section Left -->
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="11,0,0,0" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="False">
-                        <!-- 与关于页、托盘、任务栏、安装包同源的真实应用图标 -->
+                        <!-- 纯矢量应用图标 -->
                         <Image Width="28" Height="28" Margin="0,0,10,0"
-                               Source="pack://application:,,,/Assets/app.png" Stretch="Uniform"
-                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                               Source="{x:Static primitives:AppBrandIcon.Logo}" Stretch="Uniform"/>
                         <TextBlock x:Name="WindowTitleText" Text="SnapFind 设置" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
@@ -73,11 +72,7 @@
                                         <Setter.Value>
                                             <ControlTemplate TargetType="Button">
                                                 <Border x:Name="btnBorder" Background="Transparent">
-                                                    <Viewbox Width="17" Height="17" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="{StaticResource GeoMinus}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
-                                                        </Canvas>
-                                                    </Viewbox>
+                                                    <primitives:LucideIcon Width="16" Height="16" Data="{StaticResource GeoMinus}" Stroke="{DynamicResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
@@ -109,11 +104,7 @@
                                     </Setter>
                                 </Style>
                             </Button.Style>
-                            <Viewbox Width="17" Height="17" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path x:Name="MaximizeIconPath" Data="{StaticResource GeoMaximize}" Style="{StaticResource IconGlyphStyle}" Stroke="{DynamicResource TextSecondary}"/>
-                                </Canvas>
-                            </Viewbox>
+                            <primitives:LucideIcon x:Name="MaximizeIconPath" Width="16" Height="16" Data="{StaticResource GeoMaximize}" Stroke="{DynamicResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Button>
                         <Button Style="{StaticResource CloseButtonStyle}"
                                 Click="CancelButton_Click"
@@ -138,7 +129,7 @@
                         <!-- General -->
                         <RadioButton x:Name="RadioGeneral" GroupName="Sidebar" Click="Sidebar_Click" Tag="general" Style="{StaticResource SidebarRadio}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Viewbox Width="18" Height="18" Stretch="Uniform" Margin="0" VerticalAlignment="Center"><Path Data="{StaticResource GeoGrid}" Style="{StaticResource IconGlyphStyle}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/></Viewbox>
+                                <primitives:LucideIcon Width="18" Height="18" Data="{StaticResource GeoGrid}" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="LabelRadioGeneral" Text="通用" VerticalAlignment="Center" Margin="11,-1,0,0"/>
                             </StackPanel>
                         </RadioButton>
@@ -146,7 +137,7 @@
                         <!-- Hotkeys -->
                         <RadioButton x:Name="RadioHotkeys" GroupName="Sidebar" Click="Sidebar_Click" Tag="hotkeys" Style="{StaticResource SidebarRadio}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Viewbox Width="18" Height="18" Stretch="Uniform" Margin="0" VerticalAlignment="Center"><Path Data="{StaticResource GeoKeyboard}" Style="{StaticResource IconGlyphStyle}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/></Viewbox>
+                                <primitives:LucideIcon Width="18" Height="18" Data="{StaticResource GeoKeyboard}" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="LabelRadioHotkeys" Text="快捷键" VerticalAlignment="Center" Margin="11,-1,0,0"/>
                             </StackPanel>
                         </RadioButton>
@@ -154,7 +145,7 @@
                         <!-- Capture -->
                         <RadioButton x:Name="RadioCapture" GroupName="Sidebar" Click="Sidebar_Click" Tag="capture" Style="{StaticResource SidebarRadio}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Viewbox Width="18" Height="18" Stretch="Uniform" Margin="0" VerticalAlignment="Center"><Path Data="{StaticResource GeoScan}" Style="{StaticResource IconGlyphStyle}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/></Viewbox>
+                                <primitives:LucideIcon Width="18" Height="18" Data="{StaticResource GeoScan}" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="LabelRadioCapture" Text="截图与识别" VerticalAlignment="Center" Margin="11,-1,0,0"/>
                             </StackPanel>
                         </RadioButton>
@@ -162,7 +153,7 @@
                         <!-- OCR -->
                         <RadioButton x:Name="RadioOcr" GroupName="Sidebar" Click="Sidebar_Click" Tag="ocr" Style="{StaticResource SidebarRadio}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Viewbox Width="18" Height="18" Stretch="Uniform" Margin="0" VerticalAlignment="Center"><Path Data="{StaticResource GeoCpu}" Style="{StaticResource IconGlyphStyle}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/></Viewbox>
+                                <primitives:LucideIcon Width="18" Height="18" Data="{StaticResource GeoCpu}" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="LabelRadioOcr" Text="OCR 与语言" VerticalAlignment="Center" Margin="11,-1,0,0"/>
                             </StackPanel>
                         </RadioButton>
@@ -176,7 +167,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel x:Name="PluginNavContent" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
-                                    <Viewbox Width="18" Height="18" Stretch="Uniform" Margin="0" VerticalAlignment="Center"><Path Data="{StaticResource GeoPlug}" Style="{StaticResource IconGlyphStyle}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/></Viewbox>
+                                    <primitives:LucideIcon Width="18" Height="18" Data="{StaticResource GeoPlug}" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="LabelRadioPlugins" Text="扩展插件" VerticalAlignment="Center" Margin="11,-1,0,0"/>
                                 </StackPanel>
                                 <!-- 计数徽标：贴右侧，留 8px 内边距避开窄侧栏裁切 -->
@@ -189,7 +180,7 @@
                         <!-- About -->
                         <RadioButton x:Name="RadioAbout" GroupName="Sidebar" Click="Sidebar_Click" Tag="about" Style="{StaticResource SidebarRadio}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Viewbox Width="18" Height="18" Stretch="Uniform" Margin="0" VerticalAlignment="Center"><Path Data="{StaticResource GeoInfo}" Style="{StaticResource IconGlyphStyle}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/></Viewbox>
+                                <primitives:LucideIcon Width="18" Height="18" Data="{StaticResource GeoInfo}" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="LabelRadioAbout" Text="关于" VerticalAlignment="Center" Margin="11,-1,0,0"/>
                             </StackPanel>
                         </RadioButton>
