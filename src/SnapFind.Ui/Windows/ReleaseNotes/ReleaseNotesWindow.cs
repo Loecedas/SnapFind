@@ -18,10 +18,10 @@ namespace SnapFind
         private readonly Panel _bodyHost;
         private readonly Button? _openReleaseButton;
 
-        public ReleaseNotesWindow(string tagName, string? releaseUrl, string markdown, bool isEnglish)
-            : base(isEnglish
+        public ReleaseNotesWindow(string tagName, string? releaseUrl, string markdown, bool isEnglish, string? customTitle = null)
+            : base(customTitle ?? (isEnglish
                 ? $"{tagName} release notes"
-                : $"{tagName} 更新日志", isEnglish)
+                : $"{tagName} 更新日志"), isEnglish)
         {
             // 正文由调用方填充（复用关于页同一套 markdown 渲染）
             var body = new StackPanel();

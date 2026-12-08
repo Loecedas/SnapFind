@@ -29,43 +29,17 @@ namespace SnapFind
             catch { }
         }
 
-        /// <summary>「更新日志」：查看插件仓库最新版本的更新日志。</summary>
-        internal async void BtnPluginReleaseNotes_Click(object sender, RoutedEventArgs e)
-        {
-            if (BtnPluginReleaseNotes != null) BtnPluginReleaseNotes.IsEnabled = false;
-            try
-            {
-                GitHubRelease? release = _pluginReleaseInfo ?? await ReleaseCatalog.FetchAsync(
-                    ReleaseCatalog.PluginGitHubApiUrl,
-                    isInstalled: false,
-                    CancellationToken.None);
-
-                if (!IsLoaded) return;
-
-                if (release == null)
-                {
-                    ModernDialog.Show(Localization.MsgNoReleaseFound, Localization.TitleError,
-                        MessageBoxButton.OK, MessageBoxImage.Error, owner: this);
-                    return;
-                }
-
-                _pluginReleaseInfo = release;
-                ShowPluginReleaseNotesDialog(release, includeStatusHeader: false);
-            }
-            catch (Exception ex)
-            {
-                ModernDialog.Show(Localization.MsgNoReleaseFound, Localization.TitleError,
-                    MessageBoxButton.OK, MessageBoxImage.Error, owner: this, details: ex.Message);
-            }
-            finally
-            {
-                if (BtnPluginReleaseNotes != null) BtnPluginReleaseNotes.IsEnabled = true;
-            }
-        }
-
         /// <summary>「检查更新」：比对插件仓库 GitHub 最新发布的插件列表与本地已安装插件（支持自动下载并更新/安装）。</summary>
         internal async void BtnCheckPluginUpdate_Click(object sender, RoutedEventArgs e)
         {
+            var installed = PluginManager.GetInstalledPlugins()
+                .ToDictionary(p => p.Id, p => p, StringComparer.OrdinalIgnoreCase);
+            if (installed.Count == 0)
+            {
+                ShowNoExtensionsImportedDialog(sender, e);
+                return;
+            }
+
             if (BtnCheckPluginUpdate != null) BtnCheckPluginUpdate.IsEnabled = false;
             if (BtnCheckPluginUpdateText != null)
             {
@@ -83,15 +57,11 @@ namespace SnapFind
 
                 if (release == null)
                 {
-                    ModernDialog.Show(Localization.MsgNoReleaseFound, Localization.TitleError,
-                        MessageBoxButton.OK, MessageBoxImage.Error, owner: this);
+                    ShowPluginUpdateCheckUnavailableDialog(sender, e);
                     return;
                 }
 
                 _pluginReleaseInfo = release;
-
-                var installed = PluginManager.GetInstalledPlugins()
-                    .ToDictionary(p => p.Id, p => p, StringComparer.OrdinalIgnoreCase);
 
                 var updatedPlugins = new List<(string Name, string Id, string LocalVer, string RemoteVer, GitHubReleaseAsset Asset)>();
                 var newPlugins = new List<(string Id, string RemoteVer, GitHubReleaseAsset Asset)>();
@@ -123,34 +93,28 @@ namespace SnapFind
                 }
 
                 // 若没有任何插件资产可解析（异常情况），回退为整仓 tag 比对
-                if (release.Assets.Count == 0 || (updatedPlugins.Count == 0 && newPlugins.Count == 0 && installed.Count == 0))
+                if (release.Assets.Count == 0 || (updatedPlugins.Count == 0 && newPlugins.Count == 0))
                 {
                     string cleanTag = release.TagName.TrimStart('v', 'V');
                     bool isAllLatest = Version.TryParse(cleanTag, out Version? latestVer)
-                        && installed.Count > 0
                         && installed.Values.All(p =>
                             Version.TryParse(p.Version.TrimStart('v', 'V'), out Version? cur) && cur >= latestVer);
                     if (isAllLatest)
                     {
-                        ModernDialog.Show(Localization.MsgAlreadyLatest(cleanTag), Localization.TitleInfo,
-                            MessageBoxButton.OK, MessageBoxImage.Information, owner: this);
+                        ShowAllExtensionsLatestDialog(installed.Count);
                         return;
                     }
                     ShowPluginReleaseNotesDialog(release, includeStatusHeader: true);
                     return;
                 }
 
-                if (updatedPlugins.Count == 0 && newPlugins.Count == 0)
+                if (updatedPlugins.Count == 0)
                 {
-                    string msg = Localization.IsEnglish
-                        ? $"All installed extensions are up to date ({release.TagName})."
-                        : $"当前已安装插件均为最新版本（{release.TagName}），暂无新增或更新。";
-                    ModernDialog.Show(msg, Localization.TitleInfo,
-                        MessageBoxButton.OK, MessageBoxImage.Information, owner: this);
+                    ShowAllExtensionsLatestDialog(installed.Count);
                     return;
                 }
 
-                string diffMarkdown = BuildPluginDiffMarkdown(release, updatedPlugins, newPlugins);
+                string diffMarkdown = BuildPluginDiffMarkdown(release, updatedPlugins, new List<(string Id, string RemoteVer, GitHubReleaseAsset Asset)>());
                 string pageUrl = string.Equals(release.Source, "gitee", StringComparison.OrdinalIgnoreCase)
                     ? ReleaseCatalog.PluginGiteeReleasesPageUrl
                     : ReleaseCatalog.PluginReleasesPageUrl;
@@ -158,64 +122,29 @@ namespace SnapFind
                     release.TagName,
                     pageUrl,
                     diffMarkdown,
-                    Localization.IsEnglish)
+                    Localization.IsEnglish,
+                    Localization.IsEnglish ? "Extension Updates" : "扩展插件更新")
                 {
                     Owner = this
                 };
 
-                var actionButtons = new List<Button>();
-                if (updatedPlugins.Count > 0 && newPlugins.Count > 0)
+                var all = updatedPlugins.Select(x => (x.Id, x.Asset)).ToList();
+                string label = Localization.IsEnglish
+                    ? $"Download & update ({updatedPlugins.Count})"
+                    : $"自动下载并更新 ({updatedPlugins.Count})";
+                var installBtn = FluentDialogWindow.CreateFooterButton(label, primary: true);
+                installBtn.Click += async (_, _) =>
                 {
-                    var updateOnlyBtn = FluentDialogWindow.CreateFooterButton(
-                        Localization.IsEnglish ? $"Update installed ({updatedPlugins.Count})" : $"仅更新已有 ({updatedPlugins.Count})",
-                        primary: false);
-                    var installAllBtn = FluentDialogWindow.CreateFooterButton(
-                        Localization.IsEnglish ? $"Download & install all ({updatedPlugins.Count + newPlugins.Count})" : $"全部下载并安装 ({updatedPlugins.Count + newPlugins.Count})",
-                        primary: true);
+                    installBtn.IsEnabled = false;
+                    await DownloadAndInstallPluginAssetsAsync(win, installBtn, all);
+                };
 
-                    updateOnlyBtn.Click += async (_, _) =>
-                    {
-                        updateOnlyBtn.IsEnabled = false;
-                        installAllBtn.IsEnabled = false;
-                        await DownloadAndInstallPluginAssetsAsync(win, updateOnlyBtn, updatedPlugins.Select(x => (x.Id, x.Asset)).ToList());
-                    };
-                    installAllBtn.Click += async (_, _) =>
-                    {
-                        updateOnlyBtn.IsEnabled = false;
-                        installAllBtn.IsEnabled = false;
-                        var all = updatedPlugins.Select(x => (x.Id, x.Asset))
-                            .Concat(newPlugins.Select(x => (x.Id, x.Asset)))
-                            .ToList();
-                        await DownloadAndInstallPluginAssetsAsync(win, installAllBtn, all);
-                    };
-
-                    actionButtons.Add(updateOnlyBtn);
-                    actionButtons.Add(installAllBtn);
-                }
-                else
-                {
-                    var all = updatedPlugins.Select(x => (x.Id, x.Asset))
-                        .Concat(newPlugins.Select(x => (x.Id, x.Asset)))
-                        .ToList();
-                    string label = updatedPlugins.Count > 0
-                        ? (Localization.IsEnglish ? $"Download & update ({updatedPlugins.Count})" : $"自动下载并更新 ({updatedPlugins.Count})")
-                        : (Localization.IsEnglish ? $"Download & install ({newPlugins.Count})" : $"自动下载并安装 ({newPlugins.Count})");
-                    var installBtn = FluentDialogWindow.CreateFooterButton(label, primary: true);
-                    installBtn.Click += async (_, _) =>
-                    {
-                        installBtn.IsEnabled = false;
-                        await DownloadAndInstallPluginAssetsAsync(win, installBtn, all);
-                    };
-                    actionButtons.Add(installBtn);
-                }
-
-                win.SetPrimaryActions(actionButtons.ToArray());
+                win.SetPrimaryActions(installBtn);
                 win.ShowDialog();
             }
             catch (Exception ex)
             {
-                ModernDialog.Show(Localization.MsgNoReleaseFound, Localization.TitleError,
-                    MessageBoxButton.OK, MessageBoxImage.Error, owner: this, details: ex.Message);
+                ShowPluginUpdateCheckUnavailableDialog(sender, e, ex.Message);
             }
             finally
             {
@@ -403,7 +332,10 @@ namespace SnapFind
                 }
             }
 
-            string body = ExtractLocalizedChangelog(release.Body);
+            string rawBody = TrimPluginCatalogAndInstallSections(ExtractLocalizedChangelog(release.Body));
+            string body = updated.Count > 0
+                ? ReleaseCatalog.FilterPluginChangelogForUpdated(rawBody, updated.Select(x => (x.Name, x.Id)).ToList())
+                : rawBody;
             if (!string.IsNullOrWhiteSpace(body))
             {
                 sb.AppendLine();
@@ -415,10 +347,42 @@ namespace SnapFind
             return sb.ToString().TrimEnd();
         }
 
+        /// <summary>插件更新弹窗只展示“本次更新 / 更新内容”，裁掉后半段的静态“插件列表 / 安装方式”说明。</summary>
+        private static string TrimPluginCatalogAndInstallSections(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body)) return "";
+
+            string[] lines = body.Replace("\r\n", "\n").Split('\n');
+            var kept = new List<string>(lines.Length);
+            foreach (string raw in lines)
+            {
+                string trimmed = raw.Trim();
+                if (trimmed.StartsWith("## ", StringComparison.Ordinal) || trimmed.StartsWith("### ", StringComparison.Ordinal))
+                {
+                    string heading = trimmed.TrimStart('#', ' ');
+                    if (heading.Contains("插件列表", StringComparison.Ordinal)
+                        || heading.Contains("包含插件", StringComparison.Ordinal)
+                        || heading.Contains("包含的插件", StringComparison.Ordinal)
+                        || heading.Contains("安装方式", StringComparison.Ordinal)
+                        || heading.Contains("如何安装", StringComparison.Ordinal)
+                        || heading.Contains("Included Extension", StringComparison.OrdinalIgnoreCase)
+                        || heading.Contains("Plugin List", StringComparison.OrdinalIgnoreCase)
+                        || heading.Contains("Installation", StringComparison.OrdinalIgnoreCase)
+                        || heading.Contains("How to Install", StringComparison.OrdinalIgnoreCase))
+                    {
+                        break;
+                    }
+                }
+                kept.Add(raw);
+            }
+
+            return string.Join(Environment.NewLine, kept).Trim();
+        }
+
         private void ShowPluginReleaseNotesDialog(GitHubRelease release, bool includeStatusHeader)
         {
             string cleanTag = release.TagName.TrimStart('v', 'V');
-            string body = ExtractLocalizedChangelog(release.Body);
+            string body = TrimPluginCatalogAndInstallSections(ExtractLocalizedChangelog(release.Body));
             string markdown;
             if (includeStatusHeader)
             {
@@ -446,6 +410,88 @@ namespace SnapFind
                 Owner = this
             };
             win.ShowDialog();
+        }
+
+        private void ShowNoExtensionsImportedDialog(object sender, RoutedEventArgs e)
+        {
+            string title = Localization.IsEnglish ? "Extension Updates" : "扩展插件更新";
+            string lead = Localization.IsEnglish
+                ? "No extensions imported yet."
+                : "当前尚未导入任何扩展插件";
+            string sub = Localization.IsEnglish
+                ? "Download extension packages from the releases page and import them to use."
+                : "可前往发布页下载插件包，再导入使用。";
+            MessageBoxResult choice = ModernDialog.Show(
+                lead,
+                title,
+                MessageBoxButton.OKCancel,
+                MessageBoxImage.Information,
+                owner: this,
+                confirmLabel: Localization.IsEnglish ? "Get Extensions" : "获取扩展插件",
+                cancelLabel: Localization.IsEnglish ? "Close" : "关闭",
+                customContent: CreateMutedSubText(sub),
+                primaryLast: true);
+            if (choice == MessageBoxResult.OK)
+            {
+                BtnGetPlugins_Click(sender, e);
+            }
+        }
+
+        private void ShowAllExtensionsLatestDialog(int installedCount)
+        {
+            string title = Localization.IsEnglish ? "Extension Updates" : "扩展插件更新";
+            string lead = Localization.IsEnglish
+                ? $"All {installedCount} installed extension(s) are up to date."
+                : $"当前已安装的 {installedCount} 个扩展插件均为最新版本";
+            string sub = Localization.IsEnglish
+                ? "Checked against the latest release; no updates are needed."
+                : "已与云端最新发布核对完毕，暂无需要更新的内容。";
+            ModernDialog.Show(
+                lead,
+                title,
+                MessageBoxButton.OK,
+                MessageBoxImage.Information,
+                owner: this,
+                confirmLabel: Localization.IsEnglish ? "OK" : "知道了",
+                customContent: CreateMutedSubText(sub));
+        }
+
+        private void ShowPluginUpdateCheckUnavailableDialog(object sender, RoutedEventArgs e, string? details = null)
+        {
+            string title = Localization.IsEnglish ? "Extension Updates" : "扩展插件更新";
+            string lead = Localization.IsEnglish
+                ? "Unable to fetch update information right now."
+                : "暂时无法获取更新信息";
+            string sub = Localization.IsEnglish
+                ? "Please check your network connection and try again, or open the releases page."
+                : "请检查网络连接后重试，也可前往发布页手动查看。";
+            MessageBoxResult choice = ModernDialog.Show(
+                lead,
+                title,
+                MessageBoxButton.OKCancel,
+                MessageBoxImage.Warning,
+                owner: this,
+                details: details,
+                confirmLabel: Localization.IsEnglish ? "Open Releases" : "打开发布页",
+                cancelLabel: Localization.IsEnglish ? "Close" : "关闭",
+                customContent: CreateMutedSubText(sub),
+                primaryLast: true);
+            if (choice == MessageBoxResult.OK)
+            {
+                BtnGetPlugins_Click(sender, e);
+            }
+        }
+
+        private System.Windows.Controls.TextBlock CreateMutedSubText(string text)
+        {
+            return new System.Windows.Controls.TextBlock
+            {
+                Text = text,
+                FontSize = 13,
+                LineHeight = 20,
+                Foreground = TryFindResource("TextMuted") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.Gray,
+                TextWrapping = TextWrapping.Wrap
+            };
         }
 
         private static string BuildPluginUpdateStatusLine(string cleanTag, string rawTag)

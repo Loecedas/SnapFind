@@ -66,5 +66,36 @@ namespace SnapFind.Tests
 
             Assert.Equal("auto", config.UpdateDownloadSource);
         }
+
+        [Fact]
+        public void FilterPluginChangelogForUpdated_KeepsOnlyUpdatedInstalledPlugins()
+        {
+            string body = string.Join("\n", new[]
+            {
+                "> 本次更新：二维码与条码 (`v1.0.1`)、截图工坊 (`v1.2.1`)、表格识别 (`v1.0.3`)",
+                "",
+                "## 更新内容",
+                "",
+                "### 二维码与条码 `v1.0.1`",
+                "- 解码优化",
+                "",
+                "### 截图工坊 `v1.2.1`",
+                "- 历史快照磁盘持久化",
+                "",
+                "### 表格识别 `v1.0.3`",
+                "- 新增短命独立推理子进程"
+            });
+
+            string filtered = ReleaseCatalog.FilterPluginChangelogForUpdated(
+                body,
+                new[] { ("表格识别", "SnapFind.Plugin.TableOcr") });
+
+            Assert.DoesNotContain("本次更新", filtered);
+            Assert.DoesNotContain("二维码与条码", filtered);
+            Assert.DoesNotContain("截图工坊", filtered);
+            Assert.Contains("## 更新内容", filtered);
+            Assert.Contains("### 表格识别 `v1.0.3`", filtered);
+            Assert.Contains("新增短命独立推理子进程", filtered);
+        }
     }
 }

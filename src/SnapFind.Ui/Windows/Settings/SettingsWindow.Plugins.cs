@@ -510,10 +510,12 @@ namespace SnapFind
             bool panelHotkey = hotkeys.ControlPanelSatisfied;
 
             string engine = ConfigManager.NormalizeOcrEngine(ConfigManager.Current.OcrEngine);
-            string? model = snapshot?.CurrentModel;
+            string? model = GetModelFromCombo(engine);
             if (string.IsNullOrWhiteSpace(model))
             {
-                model = ConfigManager.Current.OcrModel;
+                model = !string.IsNullOrWhiteSpace(snapshot?.CurrentModel)
+                    ? snapshot.CurrentModel
+                    : ConfigManager.GetModelForEngine(engine);
             }
 
             string initError = snapshot?.InitError ?? "";
@@ -950,20 +952,16 @@ namespace SnapFind
             => Application.Current?.TryFindResource(key) as System.Windows.Media.Brush
                ?? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
 
-        private static System.Windows.Shapes.Path CreatePluginActionIcon(string resourceKey, System.Windows.Media.Brush stroke)
+        private static LucideIcon CreatePluginActionIcon(string resourceKey, System.Windows.Media.Brush stroke)
         {
             object? res = Application.Current?.TryFindResource(resourceKey);
-            return new System.Windows.Shapes.Path
+            return new LucideIcon
             {
                 Data = (res as Geometry) ?? Geometry.Empty,
                 Stroke = stroke,
-                StrokeThickness = 1.8,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-                StrokeLineJoin = PenLineJoin.Round,
-                Width = 12,
-                Height = 12,
-                Stretch = Stretch.Uniform,
+                StrokeThickness = 2,
+                Width = 14,
+                Height = 14,
                 Margin = new Thickness(0, 0, 5, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
