@@ -76,6 +76,7 @@ namespace SnapFind
             _pluginReleaseInfo = null;
             _releaseInfo = null;
             OcrHelper.OptimizeMemory();
+            OcrHelper.TrimAfterUiRender(350, trimWorkingSet: true);
         }
 
     }

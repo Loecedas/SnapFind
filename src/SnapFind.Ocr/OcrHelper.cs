@@ -102,11 +102,10 @@ namespace SnapFind
         private static readonly RapidOcrOptions RapidOptions = RapidOcrOptions.Default with
         {
             DoAngle = false,
-            MaxSideLen = 1600,
-            ImgResize = 1280,
-            // 多行并行识别：实测 2048px 屏摄 -30%、文档图 -9%（文本零变化）。
-            // 上限跟 CPU 核心取小，避免小机器线程争抢反而变慢。
-            RecMaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount)
+            MaxSideLen = 1200,
+            ImgResize = 1200,
+            // 控制识别并行度为 2，平衡延迟与并发推理激活内存峰值。
+            RecMaxDegreeOfParallelism = Math.Min(2, Environment.ProcessorCount)
         };
 
 
@@ -587,6 +586,7 @@ namespace SnapFind
                     using var sessionOptions = RapidOcr.GetDefaultSessionOptions(Math.Min(4, Environment.ProcessorCount));
                     sessionOptions.EnableCpuMemArena = false;
                     sessionOptions.EnableMemoryPattern = false;
+                    sessionOptions.InterOpNumThreads = 1;
                     rapidEngine.InitModels(CreateRapidModelSet(rapidModel, det, cls, rec, keys), sessionOptions);
 
                     lock (_lock)

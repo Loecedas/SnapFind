@@ -12,6 +12,14 @@ namespace SnapFind
         private static readonly object Gate = new object();
         private static HotkeyHelper? _helper;
 
+        /// <summary>插件热键或命令执行结束后的宿主钩子（用于触发平滑内存回收）。</summary>
+        public static Action? OnExecuted { get; set; }
+
+        public static void NotifyExecuted()
+        {
+            try { OnExecuted?.Invoke(); } catch { }
+        }
+
         public static bool IsReady
         {
             get { lock (Gate) { return _helper != null; } }
@@ -36,7 +44,11 @@ namespace SnapFind
                 return false;
             }
 
-            return helper.TryRegisterExtra(gesture, callback, out id, out error);
+            return helper.TryRegisterExtra(gesture, () =>
+            {
+                try { callback(); }
+                finally { NotifyExecuted(); }
+            }, out id, out error);
         }
 
         public static void Unregister(int id)

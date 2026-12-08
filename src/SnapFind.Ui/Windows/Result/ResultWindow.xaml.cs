@@ -799,11 +799,8 @@ namespace SnapFind
             // 使得任务管理器中的内存占用快速回落至平稳基线（约 25MB~35MB）。
 
             Dispatcher.BeginInvoke(new Action(() =>
-
             {
-
-                OcrHelper.RequestMemoryTrim(800);
-
+                OcrHelper.TrimAfterUiRender(150);
             }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
         }

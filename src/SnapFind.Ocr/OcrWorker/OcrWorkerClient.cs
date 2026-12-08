@@ -20,7 +20,8 @@ namespace SnapFind.OcrWorker
     {
         private static readonly object Sync = new();
         private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(30);
-        private static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(5);
+        // 45 秒空闲即释放 worker，兼顾连续截图热复用与闲时内存归零
+        private static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(45);
 
         private static Process? _process;
         private static StreamWriter? _stdin;
@@ -130,7 +131,7 @@ namespace SnapFind.OcrWorker
                 return false;
             }
 
-            var startInfo = new ProcessStartInfo(exe, "--ocr-worker")
+            var startInfo = new ProcessStartInfo(exe)
             {
                 UseShellExecute = false,
                 RedirectStandardInput = true,
@@ -140,6 +141,16 @@ namespace SnapFind.OcrWorker
                 StandardOutputEncoding = System.Text.Encoding.UTF8,
                 StandardInputEncoding = System.Text.Encoding.UTF8
             };
+            if (string.Equals(Path.GetFileNameWithoutExtension(exe), "dotnet", StringComparison.OrdinalIgnoreCase))
+            {
+                string entryDll = Path.Combine(AppContext.BaseDirectory, "SnapFind.dll");
+                if (File.Exists(entryDll))
+                {
+                    startInfo.ArgumentList.Add("exec");
+                    startInfo.ArgumentList.Add(entryDll);
+                }
+            }
+            startInfo.ArgumentList.Add("--ocr-worker");
 
             var process = Process.Start(startInfo);
             if (process == null)

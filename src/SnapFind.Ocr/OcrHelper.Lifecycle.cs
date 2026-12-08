@@ -267,28 +267,7 @@ namespace SnapFind
                         return;
                     }
                     Interlocked.Exchange(ref _lastTrimTicks, _nowTicks);
-
-                    if (IsPaddleEngineActive())
-                    {
-                        lock (_syncLock)
-                        {
-                            FreeMklBuffers();
-                        }
-                    }
-
-                    // 大对象堆只有 Gen2 压缩回收才会真正交还，不压缩就会留碎片：
-                    // 表现为“工作集只有几 MB，但提交内存一直涨”。识别时的大位图全在 LOH 里。
-                    // 这里只在无推理在跑（上面已确认）+ 5 秒节流之后才做，停顿控制在几十毫秒。
-                    // LOH 只有 Gen2 压缩回收才会真正交还：不压缩时表现为“工作集几 MB、提交内存一直涨”。
-                    // 识别时的大位图全在 LOH；这里已在无推理在跑 + 5 秒节流之后，停顿可控。
-                    System.Runtime.GCSettings.LargeObjectHeapCompactionMode =
-                        System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-                    GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-
-                    using var process = System.Diagnostics.Process.GetCurrentProcess();
-
-                    EmptyWorkingSet(process.Handle);
-
+                    CompactAndTrimCore();
                 }
 
                 catch { }
@@ -303,6 +282,61 @@ namespace SnapFind
 
             });
 
+        }
+
+        /// <summary>
+        /// 立即执行一次完整回收（跳过节流），仅在确认无进程内推理时执行。
+        /// 适合在覆盖层关闭释放整屏帧后于后台线程立即调用。
+        /// </summary>
+        public static void TrimNow()
+        {
+            if (Volatile.Read(ref _inFlightCount) > 0) return;
+            try
+            {
+                Interlocked.Exchange(ref _lastTrimTicks, Environment.TickCount64);
+                CompactAndTrimCore();
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 窗口首次渲染完成后的轻量托管堆整理（不阻塞 UI，不受 5s 节流限制）。
+        /// 清理 XAML 解析、主题初始化与排版产生的临时对象；重型窗口可按需附加工作集归还。
+        /// </summary>
+        public static void TrimAfterUiRender(int delayMs = 150, bool trimWorkingSet = false)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    if (delayMs > 0) await Task.Delay(delayMs).ConfigureAwait(false);
+                    if (Volatile.Read(ref _inFlightCount) > 0) return;
+                    GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
+                    if (trimWorkingSet) TrimWorkingSet();
+                }
+                catch { }
+            });
+        }
+
+        private static void CompactAndTrimCore()
+        {
+            if (IsPaddleEngineActive())
+            {
+                lock (_syncLock)
+                {
+                    FreeMklBuffers();
+                }
+            }
+
+            // LOH 只有 Gen2 压缩回收才会真正交还；WPF 位图/HwndTarget 存在终结器链，
+            // 等待终结器后再补一次回收可更快释放非托管缓冲。
+            System.Runtime.GCSettings.LargeObjectHeapCompactionMode =
+                System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+
+            TrimWorkingSet();
         }
 
 

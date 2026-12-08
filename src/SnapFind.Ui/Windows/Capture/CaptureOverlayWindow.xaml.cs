@@ -406,27 +406,17 @@ public partial class CaptureOverlayWindow : Window
 
     private BitmapSource? BitmapToImageSource(Bitmap bitmap)
     {
-        if (bitmap == null)
-        {
-            return null;
-        }
-        IntPtr hbitmap = bitmap.GetHbitmap();
+        if (bitmap == null) return null;
+        // 直接通过 LockBits 创建冻结的 Bgra32 BitmapSource，避免 GetHbitmap() 产生额外一份 GDI HBITMAP 整屏拷贝。
+        var rect = new System.Drawing.Rectangle(0, 0, bitmap.Width, bitmap.Height);
+        var data = bitmap.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         try
         {
-            BitmapSource bitmapSource = Imaging.CreateBitmapSourceFromHBitmap(hbitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-            if (((Freezable)bitmapSource).CanFreeze)
-            {
-                ((Freezable)bitmapSource).Freeze();
-            }
-            // Freeze() 会把像素序列化进 WPF 自有的不可变托管存储，与 HBITMAP 解耦；
-            // 所以这里立刻 DeleteObject(hbitmap) 是安全的：返回的预览图存活期长于 GDI 位图，
-            // 也不再引用这块 HBITMAP。这是 0.3 能只保留一份整屏预览图（不常驻 GDI 副本）的前提。
+            var bitmapSource = BitmapSource.Create(bitmap.Width, bitmap.Height, 96, 96, PixelFormats.Bgra32, null, data.Scan0, data.Stride * bitmap.Height, data.Stride);
+            if (bitmapSource.CanFreeze) bitmapSource.Freeze();
             return bitmapSource;
         }
-        finally
-        {
-            DeleteObject(hbitmap);
-        }
+        finally { bitmap.UnlockBits(data); }
     }
 
     /// <summary>
@@ -494,9 +484,6 @@ public partial class CaptureOverlayWindow : Window
             return null;
         }
     }
-
-    [DllImport("gdi32.dll")]
-    private static extern bool DeleteObject(IntPtr hObject);
 
     private void CrosshairRenderTick(object? sender, EventArgs e)
     {
@@ -753,6 +740,7 @@ public partial class CaptureOverlayWindow : Window
                         else
                         {
                             _isCompleted = true;
+                            DisposeScreenSnapshot();
                             OnScreenshotCompleted?.Invoke(bitmap, absoluteRect);
                             Close();
                         }
@@ -1369,6 +1357,7 @@ public partial class CaptureOverlayWindow : Window
         if (_selectedRegions.Count > 0)
         {
             _isCompleted = true;
+            DisposeScreenSnapshot();
             this.OnMultiScreenshotCompleted?.Invoke(new List<SelectedRegionItem>(_selectedRegions));
             Close();
         }

@@ -519,10 +519,7 @@ namespace SnapFind
                 string.Equals(e.PluginId, pluginId, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(e.CommandId, commandId, StringComparison.OrdinalIgnoreCase));
 
-            if (entry == null)
-            {
-                return (false, "Command not found or its plugin is disabled.");
-            }
+            if (entry == null) return (false, "Command not found or its plugin is disabled.");
 
             bool enabled;
             try { enabled = entry.Command.IsEnabled; }
@@ -531,20 +528,17 @@ namespace SnapFind
                 RecordExtensionFault(pluginId, "command enabled check failed: " + ex.Message);
                 enabled = false;
             }
-
             if (!enabled) return (false, "Command is disabled.");
 
-            (bool ok, string error) = await PluginInvoker
-                .RunOnCallerThreadAsync(() => entry.Command.ExecuteAsync(new PluginCommandContext()), TimeSpan.FromSeconds(10))
-                .ConfigureAwait(true);
-
-            if (!ok)
+            try
             {
-                RecordExtensionFault(pluginId, "command '" + commandId + "' failed: " + error);
-                return (false, error);
+                (bool ok, string error) = await PluginInvoker
+                    .RunOnCallerThreadAsync(() => entry.Command.ExecuteAsync(new PluginCommandContext()), TimeSpan.FromSeconds(10))
+                    .ConfigureAwait(true);
+                if (!ok) { RecordExtensionFault(pluginId, "command '" + commandId + "' failed: " + error); return (false, error); }
+                return (true, "");
             }
-
-            return (true, "");
+            finally { PluginHotkeyRegistry.NotifyExecuted(); }
         }
 
         // ==================== 扩展点 v2：结果窗口动作 / 事件订阅 / 自定义设置 UI ====================
