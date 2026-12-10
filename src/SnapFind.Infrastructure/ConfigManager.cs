@@ -40,15 +40,38 @@ namespace SnapFind
 
         private static readonly object ConfigLock = new object();
 
+        public static bool IsAutoStartDisabledByWindows { get; private set; }
+
+        public static bool IsStartupApprovedDisabled(byte[]? data)
+            => data != null && data.Length > 0 && (data[0] & 0x01) != 0;
+
+        public static void ClearAutoStartDisabledFlag() => IsAutoStartDisabledByWindows = false;
+
         private static bool CheckRegistryAutoStart()
         {
             try
             {
                 using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false);
-                return key?.GetValue("SnapFind") != null;
+                if (key?.GetValue("SnapFind") == null)
+                {
+                    IsAutoStartDisabledByWindows = false;
+                    return false;
+                }
+
+                using var approvedKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", false);
+                if (approvedKey?.GetValue("SnapFind") is byte[] data && IsStartupApprovedDisabled(data))
+                {
+                    IsAutoStartDisabledByWindows = true;
+                    return false;
+                }
+
+                IsAutoStartDisabledByWindows = false;
+                return true;
             }
             catch
             {
+                IsAutoStartDisabledByWindows = false;
                 return false;
             }
         }

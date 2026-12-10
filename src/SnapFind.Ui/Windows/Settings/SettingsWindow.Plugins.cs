@@ -28,7 +28,7 @@ namespace SnapFind
     {
         // --- Plugins Page Code ---
 
-        private string GetPluginsDirectory()
+        private static string GetPluginsDirectory()
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             return Path.Combine(baseDir, "plugins");
@@ -61,12 +61,40 @@ namespace SnapFind
             }
         }
 
+        private static string? ResolveInstalledPluginFolderName(string pluginId)
+        {
+            if (string.IsNullOrWhiteSpace(pluginId)) return null;
+            try
+            {
+                foreach (PluginInfo p in PluginManager.GetInstalledPlugins())
+                {
+                    if (string.Equals(p.Id, pluginId, StringComparison.OrdinalIgnoreCase)
+                        && !string.IsNullOrWhiteSpace(p.Location))
+                    {
+                        string dirName = Path.GetFileName(p.Location.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                        if (!string.IsNullOrWhiteSpace(dirName)) return dirName;
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
         private bool TryInstallPluginZip(string zipFilePath, string? preferredFolderName, out bool stagedUpdate, out string folderName, out string targetPluginDir)
+            => TryInstallPluginZip(zipFilePath, preferredFolderName, out stagedUpdate, out folderName, out targetPluginDir, out _);
+
+        private bool TryInstallPluginZip(string zipFilePath, string? preferredFolderName, out bool stagedUpdate, out string folderName, out string targetPluginDir, out string? errorMessage)
         {
             stagedUpdate = false;
-            folderName = !string.IsNullOrWhiteSpace(preferredFolderName)
-                ? preferredFolderName
-                : Path.GetFileNameWithoutExtension(zipFilePath);
+            errorMessage = null;
+            string? existingFolder = !string.IsNullOrWhiteSpace(preferredFolderName)
+                ? ResolveInstalledPluginFolderName(preferredFolderName)
+                : null;
+            folderName = !string.IsNullOrWhiteSpace(existingFolder)
+                ? existingFolder!
+                : (!string.IsNullOrWhiteSpace(preferredFolderName)
+                    ? preferredFolderName
+                    : Path.GetFileNameWithoutExtension(zipFilePath));
             targetPluginDir = "";
 
             string pluginsDir = GetPluginsDirectory();
@@ -121,8 +149,10 @@ namespace SnapFind
 
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                errorMessage = ex.Message;
+                DiagLog.Warn("Plugins", $"安装插件压缩包失败：{zipFilePath} — {ex.Message}");
                 return false;
             }
             finally
@@ -324,20 +354,12 @@ namespace SnapFind
 
             var result = ModernDialog.Show(
                 msg, title, MessageBoxButton.OKCancel, MessageBoxImage.Information,
+                owner: this,
                 confirmLabel: restartLabel, cancelLabel: laterLabel);
 
             if (result == MessageBoxResult.OK)
             {
-                try
-                {
-                    string? exe = Environment.ProcessPath;
-                    if (!string.IsNullOrEmpty(exe))
-                    {
-                        Process.Start(new ProcessStartInfo { FileName = exe, UseShellExecute = true });
-                    }
-                    System.Windows.Application.Current?.Shutdown();
-                }
-                catch { }
+                RestartApplicationNow();
             }
             else
             {
@@ -346,6 +368,20 @@ namespace SnapFind
                     : $"「{pluginName}」更新已暂存，重启 SnapFind 后生效";
                 ShowPluginsNotice(tip);
             }
+        }
+
+        private static void RestartApplicationNow()
+        {
+            try
+            {
+                string? exe = Environment.ProcessPath;
+                if (!string.IsNullOrEmpty(exe))
+                {
+                    Process.Start(new ProcessStartInfo { FileName = exe, UseShellExecute = true });
+                }
+                System.Windows.Application.Current?.Shutdown();
+            }
+            catch { }
         }
 
         /// <summary>目录本身含 plugin.json 就用它；否则只在「恰好一个子目录含清单」时下沉一层。</summary>
@@ -383,7 +419,7 @@ namespace SnapFind
         /// 激活 + 热加载 + 刷新列表；导入包与导入文件夹共用这段收尾。
         /// 返回 false 表示插件最终没有被加载成功（调用方必须据此决定是否报「导入成功」）。
         /// </summary>
-        private bool ActivateAndHotLoad(string pluginDir, string pluginName)
+        private static void PreparePluginActivation(string pluginName)
         {
             // 1) 先激活。失败不该中断后续加载（配置写失败也要尽量把插件挂上来）。
             try
@@ -404,13 +440,13 @@ namespace SnapFind
 
             try { HostActions.Current?.UpdateTrayMenuLanguage(); }
             catch (Exception ex) { DiagLog.Warn("Plugins", "重建托盘菜单失败：" + ex.Message); }
+        }
 
-            // 3) 真正加载：返回值必须检查，否则失败会被完全静默（正是"导入后不显示"的成因）。
-            bool loaded = false;
+        private bool FinishPluginActivation(string pluginDir, LoadedPluginInstance? instance, bool refreshTray)
+        {
+            bool loaded = instance != null;
             if (!string.IsNullOrEmpty(pluginDir) && Directory.Exists(pluginDir))
             {
-                var instance = PluginManager.LoadAndRegisterPlugin(pluginDir);
-                loaded = instance != null;
                 if (!loaded)
                 {
                     string reason = PluginManager.LoadFailures.Count > 0
@@ -423,11 +459,32 @@ namespace SnapFind
                 catch (Exception ex) { DiagLog.Warn("Plugins", "刷新 OCR 引擎列表失败：" + ex.Message); }
             }
 
-            // 4) 只重画列表。
-            // 这里不能调 RescanPluginsDirectory：它会把插件目录整体卸载重载，
-            // 而加载是 UI 线程同步等待（单个最长 10 秒），会让导入直接卡住界面。
+            if (refreshTray)
+            {
+                try { HostActions.Current?.ReRegisterPluginHotkeys(); } catch { }
+                try { HostActions.Current?.UpdateTrayMenuLanguage(); } catch { }
+            }
+
             RefreshPluginsList();
             return loaded;
+        }
+
+        private async System.Threading.Tasks.Task<bool> ActivateAndHotLoadAsync(string pluginDir, string pluginName)
+        {
+            PreparePluginActivation(pluginName);
+            LoadedPluginInstance? instance = !string.IsNullOrEmpty(pluginDir) && Directory.Exists(pluginDir)
+                ? await System.Threading.Tasks.Task.Run(() => PluginManager.LoadAndRegisterPlugin(pluginDir))
+                : null;
+            return FinishPluginActivation(pluginDir, instance, refreshTray: true);
+        }
+
+        private bool ActivateAndHotLoad(string pluginDir, string pluginName)
+        {
+            PreparePluginActivation(pluginName);
+            LoadedPluginInstance? instance = !string.IsNullOrEmpty(pluginDir) && Directory.Exists(pluginDir)
+                ? PluginManager.LoadAndRegisterPlugin(pluginDir)
+                : null;
+            return FinishPluginActivation(pluginDir, instance, refreshTray: false);
         }
 
         // 插件页拖拽：直接拖 zip / dll / 插件文件夹进来
@@ -752,13 +809,26 @@ namespace SnapFind
 
         private static string BuildPluginsListSignature(System.Collections.Generic.List<PluginInfo> plugins)
         {
+            string pluginsDir = GetPluginsDirectory();
+            var pending = PendingPluginUpdateStore.GetAllPendingVersions(pluginsDir);
             var sb = new StringBuilder();
             foreach (var p in plugins)
             {
+                string? pendingVer = null;
+                if (!string.IsNullOrWhiteSpace(p.Id) && pending.TryGetValue(p.Id, out var byId))
+                    pendingVer = byId;
+                else if (!string.IsNullOrWhiteSpace(p.Location))
+                {
+                    string folder = Path.GetFileName(p.Location.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    if (!string.IsNullOrEmpty(folder) && pending.TryGetValue(folder, out var byFolder))
+                        pendingVer = byFolder;
+                }
+
                 sb.Append(p.Id).Append('|')
                   .Append(p.IsActive ? '1' : '0').Append('|')
                   .Append(p.Name).Append('|')
                   .Append(p.Version).Append('|')
+                  .Append(pendingVer ?? "").Append('|')
                   .Append(p.Description).Append('|')
                   .Append(p.Permissions?.Count ?? 0).Append('|')
                   .Append(p.Hotkeys?.Count ?? 0);
