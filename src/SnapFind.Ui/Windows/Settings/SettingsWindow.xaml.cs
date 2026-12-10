@@ -1225,7 +1225,7 @@ namespace SnapFind
             if (BadgeTrayActionText != null) BadgeTrayActionText.Text = Localization.BadgeTrayAction;
 
             if (LabelAutoStartTitleText != null) LabelAutoStartTitleText.Text = Localization.CheckAutoStartTitle;
-            if (LabelAutoStartDescText != null) LabelAutoStartDescText.Text = Localization.CheckAutoStartDesc;
+            if (LabelAutoStartDescText != null) LabelAutoStartDescText.Text = ConfigManager.IsAutoStartDisabledByWindows ? Localization.CheckAutoStartDisabledBySystemDesc : Localization.CheckAutoStartDesc;
             if (LabelAutoCopyTitleText != null) LabelAutoCopyTitleText.Text = Localization.CheckAutoCopyTitle;
             if (LabelAutoCopyDescText != null) LabelAutoCopyDescText.Text = Localization.CheckAutoCopyDesc;
             if (LabelDoNotOpenEditTitleText != null) LabelDoNotOpenEditTitleText.Text = Localization.CheckDoNotOpenEditWindowTitle;

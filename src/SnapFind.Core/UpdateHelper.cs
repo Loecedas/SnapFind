@@ -276,13 +276,43 @@ namespace SnapFind
             return null;
         }
 
-        public static async Task<byte[]?> TryGetBytesAsync(HttpClient client, string url, CancellationToken token)
+        public static Task<byte[]?> TryGetBytesAsync(HttpClient client, string url, CancellationToken token)
+            => TryGetBytesWithProgressAsync(client, url, progress: null, token);
+
+        public static async Task<byte[]?> TryGetBytesWithProgressAsync(
+            HttpClient client,
+            string url,
+            IProgress<(long BytesRead, long? TotalBytes)>? progress,
+            CancellationToken token)
         {
             try
             {
                 using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode) return null;
-                return await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false);
+
+                long? totalBytes = response.Content.Headers.ContentLength;
+                if (progress == null)
+                {
+                    return await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false);
+                }
+
+                await using Stream stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+                using var ms = totalBytes is > 0 and <= int.MaxValue
+                    ? new MemoryStream((int)totalBytes.Value)
+                    : new MemoryStream();
+                byte[] buffer = new byte[81920];
+                long totalRead = 0;
+                progress.Report((0, totalBytes));
+
+                int read;
+                while ((read = await stream.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+                {
+                    await ms.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
+                    totalRead += read;
+                    progress.Report((totalRead, totalBytes));
+                }
+
+                return ms.ToArray();
             }
             catch (OperationCanceledException)
             {

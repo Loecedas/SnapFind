@@ -784,12 +784,20 @@ namespace SnapFind
                 string exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName
                     ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SnapFind.exe");
 
-                using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
+                using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
                 if (key != null)
                 {
                     if (enable)
                     {
                         key.SetValue("SnapFind", $"\"{exePath}\"");
+                        using var approvedKey = Registry.CurrentUser.OpenSubKey(
+                            @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", true);
+                        approvedKey?.DeleteValue("SnapFind", false);
+                        ConfigManager.ClearAutoStartDisabledFlag();
+                        if (LabelAutoStartDescText != null)
+                        {
+                            LabelAutoStartDescText.Text = Localization.CheckAutoStartDesc;
+                        }
                     }
                     else
                     {

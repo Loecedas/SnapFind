@@ -177,15 +177,45 @@ namespace SnapFind
             leftPanel.Children.Add(iconBorder);
 
             var infoStack = new StackPanel { VerticalAlignment = System.Windows.VerticalAlignment.Center };
+            string? pendingVer = PendingPluginUpdateStore.GetPendingVersion(GetPluginsDirectory(), plugin.Location, plugin.Id);
 
-            infoStack.Children.Add(new TextBlock
+            var titleRow = new WrapPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+            titleRow.Children.Add(new TextBlock
             {
                 Text = string.IsNullOrWhiteSpace(plugin.Name) ? plugin.Id : plugin.Name,
                 FontWeight = FontWeights.SemiBold,
                 FontSize = 14.5,
                 Foreground = textMain,
-                TextTrimming = System.Windows.TextTrimming.CharacterEllipsis
+                TextTrimming = System.Windows.TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center
             });
+
+            if (!string.IsNullOrWhiteSpace(pendingVer))
+            {
+                var pendingBadge = new Border
+                {
+                    CornerRadius = new CornerRadius(5),
+                    Padding = new Thickness(7, 2, 7, 2),
+                    Margin = new Thickness(8, 0, 0, 0),
+                    BorderThickness = new Thickness(1),
+                    Background = ResBrush("SubtleNoteBg", 0xF1, 0xF5, 0xF9),
+                    BorderBrush = line,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                var pendingText = new TextBlock
+                {
+                    Text = Localization.IsEnglish
+                        ? $"Restart to apply (v{pendingVer})"
+                        : $"待重启生效 (v{pendingVer})",
+                    FontSize = 11,
+                    FontWeight = FontWeights.SemiBold
+                };
+                pendingText.SetResourceReference(TextBlock.ForegroundProperty, "WarningInk");
+                pendingBadge.Child = pendingText;
+                titleRow.Children.Add(pendingBadge);
+            }
+
+            infoStack.Children.Add(titleRow);
 
             string meta = "v" + plugin.Version;
             if (!string.IsNullOrWhiteSpace(plugin.Author))
@@ -215,6 +245,23 @@ namespace SnapFind
                 VerticalAlignment = System.Windows.VerticalAlignment.Center,
                 Margin = new Thickness(12, 0, 0, 0)
             };
+
+            if (!string.IsNullOrWhiteSpace(pendingVer))
+            {
+                var restartQuickBtn = new System.Windows.Controls.Button
+                {
+                    Content = Localization.IsEnglish ? "Restart now" : "立即重启",
+                    Style = _styleModernButton,
+                    Height = 26,
+                    Padding = new Thickness(10, 0, 10, 0),
+                    FontSize = 11.5,
+                    Margin = new Thickness(0, 0, 10, 0),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                restartQuickBtn.Click += (_, _) => RestartApplicationNow();
+                actionsPanel.Children.Add(restartQuickBtn);
+            }
+
             var stateText = new TextBlock
             {
                 Text = plugin.IsActive ? (Localization.IsEnglish ? "Enabled" : "已启用") : (Localization.IsEnglish ? "Disabled" : "已停用"),

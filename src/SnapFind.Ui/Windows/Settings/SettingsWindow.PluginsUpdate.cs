@@ -177,6 +177,30 @@ namespace SnapFind
                     if (cts.IsCancellationRequested || !IsLoaded) break;
 
                     (string id, GitHubReleaseAsset asset) = targets[i];
+                    int index = i;
+                    long lastReportTick = 0;
+                    var progress = new Progress<(long BytesRead, long? TotalBytes)>(p =>
+                    {
+                        if (cts.IsCancellationRequested || !IsLoaded) return;
+                        long now = Environment.TickCount64;
+                        if (p.BytesRead > 0 && p.BytesRead != p.TotalBytes && now - lastReportTick < 100) return;
+                        lastReportTick = now;
+
+                        if (p.TotalBytes is > 0)
+                        {
+                            int pct = (int)Math.Clamp(p.BytesRead * 100 / p.TotalBytes.Value, 0, 100);
+                            progressButton.Content = Localization.IsEnglish
+                                ? $"Downloading {index + 1}/{targets.Count} ({pct}%)…"
+                                : $"正在下载 {index + 1}/{targets.Count} ({pct}%)…";
+                        }
+                        else
+                        {
+                            progressButton.Content = Localization.IsEnglish
+                                ? $"Downloading {index + 1}/{targets.Count}…"
+                                : $"正在下载 {index + 1}/{targets.Count}…";
+                        }
+                    });
+
                     progressButton.Content = Localization.IsEnglish
                         ? $"Downloading {i + 1}/{targets.Count}…"
                         : $"正在下载 {i + 1}/{targets.Count}…";
@@ -185,7 +209,7 @@ namespace SnapFind
                     foreach (string url in UpdateHelper.BuildDownloadCandidates(asset.DownloadUrl, source))
                     {
                         if (cts.IsCancellationRequested) break;
-                        byte[]? candidate = await UpdateHelper.TryGetBytesAsync(client, url, cts.Token);
+                        byte[]? candidate = await UpdateHelper.TryGetBytesWithProgressAsync(client, url, progress, cts.Token);
                         if (candidate != null && candidate.Length >= 4
                             && candidate[0] == (byte)'P' && candidate[1] == (byte)'K'
                             && (asset.Size <= 0 || candidate.Length == asset.Size))
@@ -211,13 +235,19 @@ namespace SnapFind
                         ? $"Installing {i + 1}/{targets.Count}…"
                         : $"正在安装 {i + 1}/{targets.Count}…";
 
-                    if (TryInstallPluginZip(tempZip, id, out bool staged, out string folderName, out string targetDir))
+                    var installResult = await Task.Run(() =>
                     {
-                        if (staged)
+                        bool ok = TryInstallPluginZip(tempZip, id, out bool stagedOut, out string folderOut, out string targetOut, out string? errOut);
+                        return (ok, stagedOut, folderOut, targetOut, errOut);
+                    });
+
+                    if (installResult.ok)
+                    {
+                        if (installResult.stagedOut)
                         {
-                            stagedNames.Add(folderName);
+                            stagedNames.Add(installResult.folderOut);
                         }
-                        else if (ActivateAndHotLoad(targetDir, folderName))
+                        else if (await ActivateAndHotLoadAsync(installResult.targetOut, installResult.folderOut))
                         {
                             installedCount++;
                         }
@@ -228,13 +258,13 @@ namespace SnapFind
                     }
                     else
                     {
-                        failed.Add(id);
+                        failed.Add(string.IsNullOrWhiteSpace(installResult.errOut) ? id : $"{id}: {installResult.errOut}");
                     }
                 }
             }
             catch (OperationCanceledException)
             {
-                // 用户主动关闭弹窗取消下载
+                // 用户主动关闭弹窗取消剩余下载
             }
             catch (Exception ex)
             {
@@ -249,9 +279,13 @@ namespace SnapFind
                 }
             }
 
-            if (cts.IsCancellationRequested || !IsLoaded) return;
+            if (!IsLoaded) return;
+            if (cts.IsCancellationRequested && stagedNames.Count == 0 && installedCount == 0) return;
 
-            try { dialog.Close(); } catch { }
+            if (!cts.IsCancellationRequested)
+            {
+                try { dialog.Close(); } catch { }
+            }
             RefreshPluginsList(force: true);
             RefreshPluginHotkeysInHotkeysTab();
 

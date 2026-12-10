@@ -200,6 +200,7 @@ public static class Localization
     public static string CheckAutoStart => IsEnglish ? "Start with Windows" : "开机自动启动";
     public static string CheckAutoStartTitle => CheckAutoStart;
     public static string CheckAutoStartDesc => IsEnglish ? "Launches automatically when you sign in to Windows." : "开启后随 Windows 登录自动启动。";
+    public static string CheckAutoStartDisabledBySystemDesc => IsEnglish ? "Disabled in Windows Task Manager (Startup apps). Turn it back on and save to re-enable." : "已在 Windows 任务管理器启动项中被禁用，重新开启并保存即可恢复。";
     public static string CheckAutoCopy => IsEnglish ? "Copy after OCR" : "识别后自动复制";
     public static string CheckAutoCopyTitle => CheckAutoCopy;
     public static string CheckAutoCopyDesc => IsEnglish ? "Copies the text when capture and OCR finish." : "松开鼠标并识别完成后写入剪贴板。";
