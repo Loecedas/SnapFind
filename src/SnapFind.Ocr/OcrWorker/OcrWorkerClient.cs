@@ -2,25 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
+using System.IO.MemoryMappedFiles;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace SnapFind.OcrWorker
 {
-    /// <summary>
-    /// 父进程侧的 OCR 子进程客户端。
-    ///
-    /// - 首次调用/预热时拉起 <c>SnapFind.exe --ocr-worker</c>，之后复用同一进程；
-    /// - 空闲 5 分钟自动结束，避免长期占内存；
-    /// - 任何一步失败都返回 false，调用方回落到进程内识别，不会让截图功能不可用。
-    /// </summary>
     internal static class OcrWorkerClient
     {
         private static readonly object Sync = new();
         private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(30);
-        // 45 秒空闲即释放 worker，兼顾连续截图热复用与闲时内存归零
         private static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(45);
 
         private static Process? _process;
@@ -30,13 +24,11 @@ namespace SnapFind.OcrWorker
         private static int _failures;
         private static bool _disabled;
 
-        /// <summary>当前是否可用（被多次失败禁用后为 false）。</summary>
         internal static bool Available
         {
             get { lock (Sync) return !_disabled; }
         }
 
-        /// <summary>后台预热：提前拉起子进程并加载模型，避免第一次截图多等几百毫秒。</summary>
         internal static void Warmup()
         {
             if (!Available) return;
@@ -66,16 +58,27 @@ namespace SnapFind.OcrWorker
             if (!Available) return false;
 
             string? tempPath = null;
+            MemoryMappedFile? mmf = null;
+            MemoryMappedViewAccessor? accessor = null;
             lock (Sync)
             {
                 try
                 {
                     if (!EnsureStartedLocked()) return false;
 
-                    tempPath = Path.Combine(Path.GetTempPath(), "snapfind-ocr-" + Guid.NewGuid().ToString("N") + ".png");
-                    bitmap.Save(tempPath, System.Drawing.Imaging.ImageFormat.Png);
+                    WorkerRequest request;
+                    if (TryCreateSharedImage(bitmap, out mmf, out accessor, out WorkerRequest? shmRequest))
+                    {
+                        request = shmRequest!;
+                    }
+                    else
+                    {
+                        tempPath = Path.Combine(Path.GetTempPath(), "snapfind-ocr-" + Guid.NewGuid().ToString("N") + ".png");
+                        bitmap.Save(tempPath, ImageFormat.Png);
+                        request = new WorkerRequest { ImagePath = tempPath };
+                    }
 
-                    SendLocked(new WorkerRequest { ImagePath = tempPath });
+                    SendLocked(request);
                     WorkerResponse? response = ReadResponseLocked();
                     TouchIdleLocked();
 
@@ -106,11 +109,102 @@ namespace SnapFind.OcrWorker
                 }
                 finally
                 {
+                    accessor?.Dispose();
+                    mmf?.Dispose();
                     if (tempPath != null)
                     {
                         try { File.Delete(tempPath); } catch { }
                     }
                 }
+            }
+        }
+
+        private static unsafe bool TryCreateSharedImage(
+            Bitmap bitmap,
+            out MemoryMappedFile? mmf,
+            out MemoryMappedViewAccessor? accessor,
+            out WorkerRequest? request)
+        {
+            mmf = null;
+            accessor = null;
+            request = null;
+
+            Bitmap source = bitmap;
+            Bitmap? normalized = null;
+            BitmapData? data = null;
+            bool pointerAcquired = false;
+
+            try
+            {
+                if (bitmap.PixelFormat != PixelFormat.Format32bppArgb)
+                {
+                    normalized = bitmap.Clone(new Rectangle(0, 0, bitmap.Width, bitmap.Height), PixelFormat.Format32bppArgb);
+                    source = normalized;
+                }
+
+                data = source.LockBits(
+                    new Rectangle(0, 0, source.Width, source.Height),
+                    ImageLockMode.ReadOnly,
+                    PixelFormat.Format32bppArgb);
+
+                int width = source.Width;
+                int height = source.Height;
+                int rowBytes = width * 4;
+                int targetStride = data.Stride == rowBytes && data.Stride > 0 ? data.Stride : rowBytes;
+                long byteLength = (long)targetStride * height;
+                if (byteLength <= 0) return false;
+
+                string mapName = "Local\\SnapFindOcr_" + Guid.NewGuid().ToString("N");
+                mmf = MemoryMappedFile.CreateNew(mapName, byteLength, MemoryMappedFileAccess.ReadWrite);
+                accessor = mmf.CreateViewAccessor(0, byteLength, MemoryMappedFileAccess.Write);
+
+                byte* dstPtr = null;
+                accessor.SafeMemoryMappedViewHandle.AcquirePointer(ref dstPtr);
+                pointerAcquired = true;
+
+                byte* srcPtr = (byte*)data.Scan0;
+                if (data.Stride == targetStride && data.Stride > 0)
+                {
+                    Buffer.MemoryCopy(srcPtr, dstPtr, byteLength, byteLength);
+                }
+                else
+                {
+                    for (int y = 0; y < height; y++)
+                    {
+                        Buffer.MemoryCopy(srcPtr + (long)y * data.Stride, dstPtr + (long)y * targetStride, targetStride, rowBytes);
+                    }
+                }
+
+                request = new WorkerRequest
+                {
+                    MemoryMapName = mapName,
+                    Width = width,
+                    Height = height,
+                    Stride = targetStride,
+                    ByteLength = byteLength
+                };
+                return true;
+            }
+            catch
+            {
+                accessor?.Dispose();
+                mmf?.Dispose();
+                accessor = null;
+                mmf = null;
+                request = null;
+                return false;
+            }
+            finally
+            {
+                if (pointerAcquired && accessor != null)
+                {
+                    accessor.SafeMemoryMappedViewHandle.ReleasePointer();
+                }
+                if (data != null)
+                {
+                    source.UnlockBits(data);
+                }
+                normalized?.Dispose();
             }
         }
 

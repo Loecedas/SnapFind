@@ -33,7 +33,6 @@ $temp = Join-Path ([IO.Path]::GetTempPath()) "snapfind-libs"
 $required = @(
     "libs\rapid\onnxruntime.dll",
     "libs\rapid\onnxruntime_providers_shared.dll",
-    "libs\rapid\libSkiaSharp.dll",
     "libs\rapid\rapid_models\PP-OCRv6_det_tiny.onnx",
     "libs\rapid\rapid_models\PP-OCRv6_rec_tiny.onnx",
     "libs\rapid\rapid_models\ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
@@ -113,14 +112,11 @@ Write-Host "`n=== SnapFind libs/ 获取（官方源）===" -ForegroundColor Cyan
 Say "目标目录: $libs"
 Say "模式: $(if ($Full) { '完整（含 Paddle 原生库）' } else { '基础（编译 / 打基础包所需）' })"
 
+# 1. ONNX Runtime 原生库
 # ─────────────────────────────────────────────
-# 1. ONNX Runtime + SkiaSharp 原生库
-# ─────────────────────────────────────────────
-Write-Host "`n[1/4] ONNX Runtime & SkiaSharp" -ForegroundColor Yellow
+Write-Host "`n[1/4] ONNX Runtime" -ForegroundColor Yellow
 $ort = Get-NuGet "microsoft.ml.onnxruntime" "1.32.0"
 Expand-Selection $ort "runtimes/win-x64/native/" $rapid
-$skia = Get-NuGet "skiasharp.nativeassets.win32" "3.119.1"
-Expand-Selection $skia "runtimes/win-x64/native/" $rapid
 
 # ─────────────────────────────────────────────
 # 2. RapidOCR 默认模型与词表（ModelScope 官方）

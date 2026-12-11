@@ -9,7 +9,6 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Forms;
 using System.Windows.Interop;
 using SnapFind.Plugin.Abstractions;
 using Application = System.Windows.Application;
@@ -39,7 +38,8 @@ namespace SnapFind
         private static bool _ownsMutex;
         private static int _mutexOwnerThreadId;
 
-        private NotifyIcon? _notifyIcon;
+        private Win32TrayIcon? _trayIcon;
+        private Icon? _trayIconOwner;
 
         private System.Windows.Interop.HwndSource? _hotkeyHookSource;
 
@@ -549,7 +549,7 @@ namespace SnapFind
 
             }
 
-            ScheduleIdleMemoryTrim();
+            InitializeIdleTrimMonitoring();
 
             ScheduleStartupUpdateCheck();
 
@@ -569,75 +569,27 @@ namespace SnapFind
         }
 
         private void InitializeTrayIcon()
-
         {
-
             try
-
             {
+                if (_hotkeyHookSource == null) return;
 
-                _notifyIcon = new NotifyIcon();
-
-                _notifyIcon.Text = Localization.TrayToolTip;
-
-                Icon icon = CreateDynamicTrayIcon();
-
-                _notifyIcon.Icon = icon;
-
-                _notifyIcon.Visible = true;
-
-                DiagLog.Info("Tray", $"icon={(icon == null ? "null" : icon.Width + "x" + icon.Height)} visible={_notifyIcon.Visible} textLen={(Localization.TrayToolTip ?? "").Length}");
-
+                _trayIcon = new Win32TrayIcon(_hotkeyHookSource);
+                _trayIconOwner = CreateDynamicTrayIcon();
+                _trayIcon.Show(_trayIconOwner.Handle, Localization.TrayToolTip);
+                _trayIcon.RightClick += ShowNativeContextMenu;
+                _trayIcon.DoubleClick += StartScreenshot;
+                DiagLog.Info("Tray", $"icon={_trayIconOwner.Width}x{_trayIconOwner.Height} visible={_trayIcon.IsAdded} textLen={(Localization.TrayToolTip ?? "").Length}");
             }
-
             catch (Exception ex)
-
             {
-
                 DiagLog.Error("Tray", "InitializeTrayIcon failed", ex);
-
             }
-
-            if (_notifyIcon != null)
-
-            {
-
-                // Handle Right Click for native context menu
-
-                _notifyIcon.MouseUp += (s, e) =>
-
-                {
-
-                    if (e.Button == MouseButtons.Right)
-
-                    {
-
-                        ShowNativeContextMenu();
-
-                    }
-
-                };
-
-                // Double click to trigger screenshot
-
-                _notifyIcon.DoubleClick += (s, e) => StartScreenshot();
-
-            }
-
         }
 
         public void UpdateTrayMenuLanguage()
-
         {
-
-            if (_notifyIcon != null)
-
-            {
-
-                _notifyIcon.Text = Localization.TrayToolTip;
-
-            }
-
+            _trayIcon?.UpdateToolTip(Localization.TrayToolTip);
         }
 
         /// <summary>
@@ -679,21 +631,13 @@ namespace SnapFind
         /// <summary>宿主提供给插件的非阻塞通知（托盘气泡）。</summary>
 
         public static void ShowTrayNotification(string title, string message)
-
         {
-
             try
-
             {
-
                 App? app = Current as App;
-
-                app?._notifyIcon?.ShowBalloonTip(4000, string.IsNullOrWhiteSpace(title) ? "SnapFind" : title, message ?? "", ToolTipIcon.Info);
-
+                app?._trayIcon?.ShowBalloonTip(string.IsNullOrWhiteSpace(title) ? "SnapFind" : title, message ?? "", 4000);
             }
-
             catch { }
-
         }
 
         private Icon CreateDynamicTrayIcon()
@@ -711,11 +655,9 @@ namespace SnapFind
                 {
 
                     using (System.IO.Stream stream = sri.Stream)
-
                     {
-
-                        return new Icon(stream, System.Windows.Forms.SystemInformation.SmallIconSize);
-
+                        var (iconW, iconH) = MonitorHelper.GetSmallIconSize();
+                        return new Icon(stream, new System.Drawing.Size(iconW, iconH));
                     }
 
                 }
@@ -782,23 +724,7 @@ namespace SnapFind
 
         }
 
-        /// <summary>托盘常驻定时整理：无可见窗口时每 30 秒归还冷页工作集，每 3 分钟做一次常规空闲整理。</summary>
-        private void ScheduleIdleMemoryTrim()
-        {
-            int tickCount = 0;
-            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-            timer.Tick += (_, _) =>
-            {
-                try
-                {
-                    tickCount++;
-                    if (tickCount % 6 == 0) { OcrHelper.RequestMemoryTrim(0); return; }
-                    if (!Windows.Cast<Window>().Any(w => w.IsVisible)) OcrHelper.TrimWorkingSet();
-                }
-                catch { }
-            };
-            timer.Start();
-        }
+        // 空闲回收已迁至 App.IdleTrim.cs
 
         private void ScheduleStartupUpdateCheck()
         {
@@ -1171,7 +1097,7 @@ namespace SnapFind
 
             {
 
-                var screens = Screen.AllScreens;
+                var screens = MonitorHelper.GetAllMonitors();
 
                 foreach (var screen in screens)
 
@@ -1438,8 +1364,9 @@ namespace SnapFind
                     win.Show();
                 }
 
-                var cursorScreen = Screen.FromPoint(System.Windows.Forms.Cursor.Position);
-                var activeWindow = _screenshotWindows.FirstOrDefault(win => win.MatchesScreen(cursorScreen))
+                var (cursorX, cursorY) = MonitorHelper.GetCursorPosition();
+                var cursorScreen = MonitorHelper.FromPoint(cursorX, cursorY);
+                var activeWindow = (cursorScreen != null ? _screenshotWindows.FirstOrDefault(win => win.MatchesScreen(cursorScreen)) : null)
                     ?? _screenshotWindows.FirstOrDefault();
                 activeWindow?.ActivateForCapture();
 
@@ -2197,16 +2124,10 @@ namespace SnapFind
             _hotkeyHelper?.Dispose();
 
             // Dispose Tray Icon
-
-            if (_notifyIcon != null)
-
-            {
-
-                _notifyIcon.Visible = false;
-
-                _notifyIcon.Dispose();
-
-            }
+            _trayIcon?.Dispose();
+            _trayIcon = null;
+            _trayIconOwner?.Dispose();
+            _trayIconOwner = null;
 
             // Free Icon handle
 

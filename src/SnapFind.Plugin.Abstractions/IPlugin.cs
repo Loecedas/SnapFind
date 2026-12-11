@@ -33,4 +33,7 @@ public interface IPlugin : IDisposable
 
     /// <summary>按声明 id 重绑热键；返回 false 表示插件不接受由宿主改写。</summary>
     bool TryRebindHotkey(string id, string gesture) => false;
+
+    /// <summary>所有业务窗口关闭并闲置后触发，供插件释放重型缓存或推理会话。</summary>
+    void OnIdleTrim() { }
 }

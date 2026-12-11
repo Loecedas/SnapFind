@@ -471,10 +471,14 @@ namespace SnapFind
                     var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
                     if (hwnd != IntPtr.Zero)
                     {
-                        var scr = System.Windows.Forms.Screen.FromHandle(hwnd);
-                        var wa = scr.WorkingArea;
-                        var dpi = VisualTreeHelper.GetDpi(this);
-                        workArea = new System.Windows.Rect(wa.Left / dpi.DpiScaleX, wa.Top / dpi.DpiScaleY, wa.Width / dpi.DpiScaleX, wa.Height / dpi.DpiScaleY);
+                        var scr = MonitorHelper.FromWindow(hwnd);
+                        if (scr != null)
+                        {
+                            var wa = scr.WorkingArea;
+                            var dpi = VisualTreeHelper.GetDpi(this);
+                            workArea = new System.Windows.Rect(wa.Left / dpi.DpiScaleX, wa.Top / dpi.DpiScaleY, wa.Width / dpi.DpiScaleX, wa.Height / dpi.DpiScaleY);
+                        }
+                        else { workArea = SystemParameters.WorkArea; }
                     }
                     else { workArea = SystemParameters.WorkArea; }
                 }

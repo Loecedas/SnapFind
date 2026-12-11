@@ -8,8 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using RapidOcrNet;
-using SkiaSharp;
+using SnapFind.Rapid;
 
 
 namespace SnapFind
@@ -19,6 +18,12 @@ namespace SnapFind
         // 内存整理节流状态（性能：避免每次识别后都强制全堆 GC）。
         private static int _forceTrim;
         private static long _lastTrimTicks;
+
+        /// <summary>释放位图对象池中所有缓存位图（窗口归零空闲回收时调用）。</summary>
+        public static void ClearBitmapPool()
+        {
+            BitmapPool.Clear();
+        }
 
         public static void FreeMklBuffers()
 
@@ -53,106 +58,6 @@ namespace SnapFind
 
 
         /// <summary>
-
-        /// 把 System.Drawing.Bitmap 的像素直接拷贝到 SKBitmap，避免 PNG 编解码带来的
-
-        /// 额外全图缓冲。截图层固定使用 32bppArgb，其它来源在这里统一归一化。
-
-        /// 返回的 SKBitmap 所有权归调用方（Recognize 侧 using 释放）；归一化中间位图与
-
-        /// BitmapData 在本方法内释放，任何失败路径下都不遗留整图副本。
-
-        /// </summary>
-
-        private static SKBitmap ToSkBitmap(Bitmap bitmap)
-
-        {
-
-            var info = new SKImageInfo(bitmap.Width, bitmap.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
-
-            var destination = new SKBitmap(info);
-
-
-            Bitmap source = bitmap;
-
-            Bitmap? normalized = null;
-
-
-            BitmapData? data = null;
-
-            try
-
-            {
-
-                if (bitmap.PixelFormat != PixelFormat.Format32bppArgb)
-
-                {
-
-                    normalized = bitmap.Clone(new Rectangle(0, 0, bitmap.Width, bitmap.Height), PixelFormat.Format32bppArgb);
-
-                    source = normalized;
-
-                }
-
-
-                data = source.LockBits(new Rectangle(0, 0, source.Width, source.Height),
-
-                                       ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-
-
-                int copyBytes = Math.Min(data.Stride, destination.RowBytes);
-
-                var row = new byte[copyBytes];
-
-                IntPtr destinationPixels = destination.GetPixels();
-
-
-                for (int y = 0; y < source.Height; y++)
-
-                {
-
-                    Marshal.Copy(IntPtr.Add(data.Scan0, y * data.Stride), row, 0, copyBytes);
-
-                    Marshal.Copy(row, 0, IntPtr.Add(destinationPixels, y * destination.RowBytes), copyBytes);
-
-                }
-
-                return destination;
-
-            }
-
-            catch
-
-            {
-
-                destination.Dispose();
-
-                throw;
-
-            }
-
-            finally
-
-            {
-
-                if (data != null)
-
-                {
-
-                    source.UnlockBits(data);
-
-                }
-
-                normalized?.Dispose();
-
-            }
-
-        }
-
-
-
-        /// <summary>
-
         /// 只裁剪工作集（任务管理器里显示的“内存”），不触发 GC。
 
         /// 识别刚结束时调用，可立刻把任务管理器数字压回去。

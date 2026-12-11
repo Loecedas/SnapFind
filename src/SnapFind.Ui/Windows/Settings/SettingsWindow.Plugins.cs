@@ -701,15 +701,15 @@ namespace SnapFind
                 string screen = "";
                 try
                 {
-                    var src = System.Windows.Forms.Screen.PrimaryScreen;
-                    screen = $"{src?.Bounds.Width}x{src?.Bounds.Height}";
+                    var src = MonitorHelper.GetPrimaryMonitor();
+                    screen = src != null ? $"{src.Bounds.Width}x{src.Bounds.Height}" : "";
                 }
                 catch { }
                 string screens = "";
                 try
                 {
-                    foreach (var s in System.Windows.Forms.Screen.AllScreens)
-                        screens += $"{s.Bounds.Width}x{s.Bounds.Height}@{s.BitsPerPixel}bpp{(s.Primary ? "(primary)" : "")}; ";
+                    foreach (var s in MonitorHelper.GetAllMonitors())
+                        screens += $"{s.Bounds.Width}x{s.Bounds.Height}@{s.BitsPerPixel}bpp{(s.IsPrimary ? "(primary)" : "")}; ";
                 }
                 catch { }
                 var sb = new StringBuilder();

@@ -1,4 +1,4 @@
-﻿# SnapFind 打包脚本：产物只写到 releases\portables 与 releases\installers，
+# SnapFind 打包脚本：产物只写到 releases\portables 与 releases\installers，
 # 发布暂存目录放在系统 TEMP，便携包只出 ZIP。
 param(
     [string]$Version = "",
@@ -102,8 +102,7 @@ if (Test-Path "$buildDir\libs\paddle") { throw "Base package must not contain li
 
 # libs/ 是外部拉取的产物，残缺时不能继续打包（见 #27）
 foreach ($requiredFile in @("libs\rapid\onnxruntime.dll",
-                            "libs\rapid\onnxruntime_providers_shared.dll",
-                            "libs\rapid\libSkiaSharp.dll")) {
+                            "libs\rapid\onnxruntime_providers_shared.dll")) {
     if (-not (Test-Path (Join-Path $buildDir $requiredFile))) {
         throw "打包目录缺少 $requiredFile，请先运行 scripts\fetch-libs.ps1。"
     }
@@ -134,8 +133,7 @@ if (-not $NoZip) {
         # 反向校验：必需的运行库必须真的在 ZIP 里（见 #27）
         $entryNames = @($archive.Entries | ForEach-Object { $_.FullName })
         foreach ($requiredEntry in @("libs/rapid/onnxruntime.dll",
-                                     "libs/rapid/onnxruntime_providers_shared.dll",
-                                     "libs/rapid/libSkiaSharp.dll")) {
+                                     "libs/rapid/onnxruntime_providers_shared.dll")) {
             if ($entryNames -notcontains $requiredEntry) {
                 throw "Portable ZIP 缺少 $requiredEntry（见 #27）。"
             }

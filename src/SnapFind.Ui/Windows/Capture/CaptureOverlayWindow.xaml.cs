@@ -9,7 +9,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
-using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -63,7 +62,7 @@ public partial class CaptureOverlayWindow : Window
 
     private const uint MONITOR_DEFAULTTONEAREST = 2u;
 
-    private readonly Screen _screen;
+    private readonly MonitorInfo _screen;
 
     /// <summary>
     /// 整屏预览图（冻结的 WPF BitmapSource）。整屏像素在内存里只保留这一份：
@@ -201,7 +200,7 @@ public partial class CaptureOverlayWindow : Window
         Close();
     }
 
-    public CaptureOverlayWindow(Screen screen, int initialRegionOffset = 0)
+    public CaptureOverlayWindow(MonitorInfo screen, int initialRegionOffset = 0)
     {
         InitializeComponent();
         _screen = screen;
@@ -214,7 +213,7 @@ public partial class CaptureOverlayWindow : Window
         ScreenGeometry.Rect = new Rect(0.0, 0.0, Width, Height);
     }
 
-    public bool MatchesScreen(Screen screen)
+    public bool MatchesScreen(MonitorInfo screen)
     {
         return string.Equals(_screen.DeviceName, screen.DeviceName, StringComparison.OrdinalIgnoreCase);
     }
@@ -264,7 +263,7 @@ public partial class CaptureOverlayWindow : Window
         }
     }
 
-    private void GetScreenDpi(Screen screen, out double scaleX, out double scaleY)
+    private void GetScreenDpi(MonitorInfo screen, out double scaleX, out double scaleY)
     {
         scaleX = 1.0;
         scaleY = 1.0;
@@ -362,16 +361,9 @@ public partial class CaptureOverlayWindow : Window
         int height = _screen.Bounds.Height;
         DisposeScreenSnapshot();
 
-        // 整屏像素只保留一份：先把屏幕拷进一次性 GDI 位图，转成冻结的 WPF BitmapSource 后
-        // 立刻释放 GDI 位图；预览与后续 ROI 裁剪都以这份 BitmapSource 为准，不再常驻整屏 GDI 副本。
-        using (var full = new Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
-        {
-            using (Graphics graphics = Graphics.FromImage(full))
-            {
-                graphics.CopyFromScreen(_screen.Bounds.X, _screen.Bounds.Y, 0, 0, new System.Drawing.Size(width, height), CopyPixelOperation.SourceCopy);
-            }
-            _screenPreview = BitmapToImageSource(full);
-        }
+        // 整屏像素只保留一份：通过 Win32 BitBlt + DIBSection 直接生成冻结的 WPF BitmapSource，
+        // 避免构造托管 System.Drawing.Bitmap 与 Graphics 包装对象。
+        _screenPreview = ScreenCaptureHelper.CaptureRegionToBitmapSource(_screen.Bounds.X, _screen.Bounds.Y, width, height);
 
         DpiScale dpi = VisualTreeHelper.GetDpi(this);
         if (dpi.DpiScaleX > 0.0 && dpi.DpiScaleY > 0.0)
@@ -402,21 +394,6 @@ public partial class CaptureOverlayWindow : Window
     public void ReleaseVisualResources()
     {
         DisposeScreenSnapshot();
-    }
-
-    private BitmapSource? BitmapToImageSource(Bitmap bitmap)
-    {
-        if (bitmap == null) return null;
-        // 直接通过 LockBits 创建冻结的 Bgra32 BitmapSource，避免 GetHbitmap() 产生额外一份 GDI HBITMAP 整屏拷贝。
-        var rect = new System.Drawing.Rectangle(0, 0, bitmap.Width, bitmap.Height);
-        var data = bitmap.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-        try
-        {
-            var bitmapSource = BitmapSource.Create(bitmap.Width, bitmap.Height, 96, 96, PixelFormats.Bgra32, null, data.Scan0, data.Stride * bitmap.Height, data.Stride);
-            if (bitmapSource.CanFreeze) bitmapSource.Freeze();
-            return bitmapSource;
-        }
-        finally { bitmap.UnlockBits(data); }
     }
 
     /// <summary>

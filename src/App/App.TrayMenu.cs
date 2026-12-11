@@ -126,6 +126,8 @@ namespace SnapFind
                     }
                     break;
             }
+
+            ScheduleDebouncedIdleTrim();
         }
 
         private void RunPluginCommandFromMenu(int index, IReadOnlyList<PluginManager.PluginCommandEntry> commands)

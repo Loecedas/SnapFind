@@ -2,23 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
+using System.IO.MemoryMappedFiles;
 using System.Linq;
 using System.Threading;
 
 namespace SnapFind.OcrWorker
 {
-    /// <summary>
-    /// 子进程侧的常驻循环：从 stdin 逐行读请求，识别后把文本与块坐标写回 stdout。
-    ///
-    /// 目的：把 OCR 的推理峰值（引擎 + 激活张量 + 位图副本，约 45 MB）挪到独立进程，
-    /// 主进程只保留 WPF 基线（约 45–58 MB）。子进程闲置一段时间会被父进程结束。
-    /// </summary>
     internal static class OcrWorkerHost
     {
         internal static int Run()
         {
-            // 子进程内部禁止再走 worker 路径，否则会自己拉起自己。
             OcrHelper.MarkWorkerProcess();
 
             var output = new StreamWriter(Console.OpenStandardOutput(), System.Text.Encoding.UTF8) { AutoFlush = true };
@@ -37,7 +32,7 @@ namespace SnapFind.OcrWorker
                     {
                         response = new WorkerResponse { Ok = false, Error = "bad request" };
                     }
-                    else if (request.Warmup || string.IsNullOrWhiteSpace(request.ImagePath))
+                    else if (request.Warmup || (string.IsNullOrWhiteSpace(request.MemoryMapName) && string.IsNullOrWhiteSpace(request.ImagePath)))
                     {
                         OcrHelper.StartInitialize();
                         bool ready = OcrHelper.WaitForWorkerReady(TimeSpan.FromSeconds(30));
@@ -45,7 +40,7 @@ namespace SnapFind.OcrWorker
                     }
                     else
                     {
-                        response = Recognize(request.ImagePath!);
+                        response = Recognize(request);
                     }
                 }
                 catch (Exception ex)
@@ -59,7 +54,7 @@ namespace SnapFind.OcrWorker
             return 0;
         }
 
-        private static WorkerResponse Recognize(string imagePath)
+        private static WorkerResponse Recognize(WorkerRequest request)
         {
             var watch = Stopwatch.StartNew();
             OcrHelper.StartInitialize();
@@ -68,7 +63,9 @@ namespace SnapFind.OcrWorker
                 return new WorkerResponse { Ok = false, Error = "engine not ready" };
             }
 
-            using var bitmap = new Bitmap(imagePath);
+            using Bitmap bitmap = !string.IsNullOrWhiteSpace(request.MemoryMapName)
+                ? ReadBitmapFromMemoryMap(request)
+                : new Bitmap(request.ImagePath!);
             string text = OcrHelper.WorkerRecognize(bitmap, out List<(OcrBlockInfo Block, float Score)> blocks);
             watch.Stop();
 
@@ -87,6 +84,70 @@ namespace SnapFind.OcrWorker
                     Score = item.Score
                 }).ToList()
             };
+        }
+
+        private static unsafe Bitmap ReadBitmapFromMemoryMap(WorkerRequest request)
+        {
+            if (request.Width <= 0 || request.Height <= 0 || request.Stride <= 0 || request.ByteLength <= 0)
+            {
+                throw new ArgumentException("invalid shared memory image dimensions");
+            }
+
+            using var mmf = MemoryMappedFile.OpenExisting(request.MemoryMapName!, MemoryMappedFileRights.Read);
+            using var accessor = mmf.CreateViewAccessor(0, request.ByteLength, MemoryMappedFileAccess.Read);
+
+            var bitmap = new Bitmap(request.Width, request.Height, PixelFormat.Format32bppArgb);
+            BitmapData? data = null;
+            byte* srcPtr = null;
+            bool pointerAcquired = false;
+
+            try
+            {
+                accessor.SafeMemoryMappedViewHandle.AcquirePointer(ref srcPtr);
+                pointerAcquired = true;
+
+                data = bitmap.LockBits(
+                    new Rectangle(0, 0, request.Width, request.Height),
+                    ImageLockMode.WriteOnly,
+                    PixelFormat.Format32bppArgb);
+
+                byte* dstPtr = (byte*)data.Scan0;
+                int copyRowBytes = Math.Min(request.Stride, Math.Abs(data.Stride));
+                if (data.Stride == request.Stride && data.Stride > 0)
+                {
+                    long totalBytes = Math.Min(request.ByteLength, (long)data.Stride * request.Height);
+                    Buffer.MemoryCopy(srcPtr, dstPtr, totalBytes, totalBytes);
+                }
+                else
+                {
+                    for (int y = 0; y < request.Height; y++)
+                    {
+                        Buffer.MemoryCopy(
+                            srcPtr + (long)y * request.Stride,
+                            dstPtr + (long)y * data.Stride,
+                            copyRowBytes,
+                            copyRowBytes);
+                    }
+                }
+
+                return bitmap;
+            }
+            catch
+            {
+                bitmap.Dispose();
+                throw;
+            }
+            finally
+            {
+                if (data != null)
+                {
+                    bitmap.UnlockBits(data);
+                }
+                if (pointerAcquired)
+                {
+                    accessor.SafeMemoryMappedViewHandle.ReleasePointer();
+                }
+            }
         }
     }
 }

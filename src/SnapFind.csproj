@@ -6,11 +6,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>Assets\app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <NoWarn>$(NoWarn);WFAC010</NoWarn>
     <DefineConstants>$(DefineConstants);USE_RAPID_OCR</DefineConstants>
     <Version>2.5.9</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
@@ -83,7 +81,7 @@
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.lib' or '%(Extension)' == '.pdb'" />
       <!-- 原生库只需要 libs\rapid 下那一份（OcrHelper 通过 SetDllDirectory 加载）；
            根目录那份是 NuGet 资产副本，打进包等于体积翻倍。 -->
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(RelativePath)' == 'onnxruntime.dll' or '%(RelativePath)' == 'onnxruntime_providers_shared.dll' or '%(RelativePath)' == 'libSkiaSharp.dll'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(RelativePath)' == 'onnxruntime.dll' or '%(RelativePath)' == 'onnxruntime_providers_shared.dll'" />
       <!-- 运行期缓存/日志不进包 -->
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(RelativePath)').StartsWith('cache\')) or $([System.String]::Copy('%(RelativePath)').StartsWith('cache/'))" />
     </ItemGroup>
@@ -93,7 +91,7 @@
        都直接让 publish 失败，而不是静默产出残包（见 #27）。 -->
   <Target Name="VerifyRapidRuntime" BeforeTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
-      <_RapidNative Include="..\libs\rapid\onnxruntime.dll;..\libs\rapid\onnxruntime_providers_shared.dll;..\libs\rapid\libSkiaSharp.dll" />
+      <_RapidNative Include="..\libs\rapid\onnxruntime.dll;..\libs\rapid\onnxruntime_providers_shared.dll" />
       <_RapidModel Include="..\libs\rapid\rapid_models\*.onnx" />
       <_RapidDict Include="..\libs\rapid\rapid_models\*dict*.txt" />
     </ItemGroup>
