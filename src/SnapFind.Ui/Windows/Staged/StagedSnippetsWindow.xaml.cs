@@ -343,14 +343,14 @@ namespace SnapFind
         {
             try
             {
-                var mousePos = System.Windows.Forms.Cursor.Position;
-                var screen = System.Windows.Forms.Screen.FromPoint(mousePos);
+                var (mouseX, mouseY) = MonitorHelper.GetCursorPosition();
+                var screen = MonitorHelper.FromPoint(mouseX, mouseY);
 
                 double scaleX = 1.0;
                 double scaleY = 1.0;
                 try
                 {
-                    POINT pt = new POINT(mousePos.X, mousePos.Y);
+                    POINT pt = new POINT(mouseX, mouseY);
                     IntPtr hMonitor = MonitorFromPoint(pt, 2); // MONITOR_DEFAULTTONEAREST
                     if (hMonitor != IntPtr.Zero)
                     {
@@ -364,9 +364,9 @@ namespace SnapFind
                 }
                 catch { }
 
-                double screenLeft = screen.Bounds.X / scaleX;
-                double screenTop = screen.Bounds.Y / scaleY;
-                double screenWidth = screen.Bounds.Width / scaleX;
+                double screenLeft = (screen?.Bounds.X ?? 0) / scaleX;
+                double screenTop = (screen?.Bounds.Y ?? 0) / scaleY;
+                double screenWidth = (screen?.Bounds.Width ?? (int)SystemParameters.PrimaryScreenWidth) / scaleX;
 
                 double actualW = ActualWidth > 0 ? ActualWidth : 520;
                 Left = screenLeft + Math.Round((screenWidth - actualW) / 2);

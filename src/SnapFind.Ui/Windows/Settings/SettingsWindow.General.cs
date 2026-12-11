@@ -75,8 +75,6 @@ namespace SnapFind
             try { PluginHotkeysListPanel?.Children.Clear(); } catch { }
             _pluginReleaseInfo = null;
             _releaseInfo = null;
-            OcrHelper.OptimizeMemory();
-            OcrHelper.TrimAfterUiRender(350, trimWorkingSet: true);
         }
 
     }

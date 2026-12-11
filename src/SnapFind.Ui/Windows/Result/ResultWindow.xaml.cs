@@ -1638,9 +1638,8 @@ namespace SnapFind
 
 
 
-            // Retrieve screen metrics for the current monitor using Windows Forms Screen class
-
-            var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)centerX, (int)centerY));
+            // Retrieve screen metrics for the current monitor via Win32 MonitorHelper
+            var screen = MonitorHelper.FromPoint((int)centerX, (int)centerY);
 
 
 
@@ -1684,13 +1683,13 @@ namespace SnapFind
 
             // Screen bounds in WPF pixels (DIP)
 
-            double screenLeft = screen.Bounds.X / scaleX;
+            double screenLeft = (screen?.Bounds.X ?? 0) / scaleX;
 
-            double screenTop = screen.Bounds.Y / scaleY;
+            double screenTop = (screen?.Bounds.Y ?? 0) / scaleY;
 
-            double screenWidth = screen.Bounds.Width / scaleX;
+            double screenWidth = (screen?.Bounds.Width ?? (int)SystemParameters.PrimaryScreenWidth) / scaleX;
 
-            double screenHeight = screen.Bounds.Height / scaleY;
+            double screenHeight = (screen?.Bounds.Height ?? (int)SystemParameters.PrimaryScreenHeight) / scaleY;
 
 
 

@@ -4,7 +4,6 @@ using System.Text.Json.Serialization;
 
 namespace SnapFind.OcrWorker
 {
-    /// <summary>父进程 → 子进程的一行 JSON 请求。</summary>
     internal sealed class WorkerRequest
     {
         [JsonPropertyName("warmup")]
@@ -12,6 +11,21 @@ namespace SnapFind.OcrWorker
 
         [JsonPropertyName("image")]
         public string? ImagePath { get; set; }
+
+        [JsonPropertyName("mmf")]
+        public string? MemoryMapName { get; set; }
+
+        [JsonPropertyName("w")]
+        public int Width { get; set; }
+
+        [JsonPropertyName("h")]
+        public int Height { get; set; }
+
+        [JsonPropertyName("stride")]
+        public int Stride { get; set; }
+
+        [JsonPropertyName("bytes")]
+        public long ByteLength { get; set; }
     }
 
     internal sealed class WorkerBlockDto
@@ -24,7 +38,6 @@ namespace SnapFind.OcrWorker
         [JsonPropertyName("score")] public float Score { get; set; }
     }
 
-    /// <summary>子进程 → 父进程的一行 JSON 回复。</summary>
     internal sealed class WorkerResponse
     {
         [JsonPropertyName("ok")] public bool Ok { get; set; }

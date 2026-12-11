@@ -8,8 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using RapidOcrNet;
-using SkiaSharp;
+using SnapFind.Rapid;
 
 namespace SnapFind
 {
@@ -587,6 +586,7 @@ namespace SnapFind
                     sessionOptions.EnableCpuMemArena = false;
                     sessionOptions.EnableMemoryPattern = false;
                     sessionOptions.InterOpNumThreads = 1;
+                    sessionOptions.ExecutionMode = Microsoft.ML.OnnxRuntime.ExecutionMode.ORT_SEQUENTIAL;
                     rapidEngine.InitModels(CreateRapidModelSet(rapidModel, det, cls, rec, keys), sessionOptions);
 
                     lock (_lock)

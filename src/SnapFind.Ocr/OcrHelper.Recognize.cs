@@ -8,8 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using RapidOcrNet;
-using SkiaSharp;
+using SnapFind.Rapid;
 
 
 namespace SnapFind
@@ -151,6 +150,7 @@ namespace SnapFind
                         sessionOptions.EnableCpuMemArena = false;
                         sessionOptions.EnableMemoryPattern = false;
                         sessionOptions.InterOpNumThreads = 1;
+                        sessionOptions.ExecutionMode = Microsoft.ML.OnnxRuntime.ExecutionMode.ORT_SEQUENTIAL;
                         rapid.InitModels(
                             CreateRapidModelSet(
                                 rapidModel,
@@ -426,8 +426,7 @@ namespace SnapFind
             if (engine is RapidOcr rapid)
             {
                 var blocks = new List<(OcrBlockInfo Block, float Score)>();
-                using var sk = ToSkBitmap(bitmap);
-                var result = rapid.Detect(sk, rapidOptions ?? RefineOptions, CancellationToken.None);
+                var result = rapid.Detect(bitmap, rapidOptions ?? RefineOptions, CancellationToken.None);
                 if (result?.TextBlocks != null)
                 {
                     foreach (var block in result.TextBlocks)
