@@ -66,5 +66,16 @@ namespace SnapFind.Tests
             Assert.Equal(expectedMods, modifiers);
             Assert.Equal(expectedKey, key);
         }
+
+        [Theory]
+        [InlineData("RapidOCR", "PP-OCRv6_small", true, false, false, "RapidOCR · PP-OCRv6_tiny（small 未下载，已回落）")]
+        [InlineData("RapidOCR", "PP-OCRv6_small", true, false, true, "RapidOCR · PP-OCRv6_tiny (small missing, fallback)")]
+        [InlineData("RapidOCR", "PP-OCRv6_small", true, true, false, "RapidOCR · PP-OCRv6_small")]
+        [InlineData("PaddleOCR", "PP-OCRv6_small", false, true, false, "PaddleOCR · PP-OCRv6_small（运行库缺失）")]
+        public void FormatInferenceDetail_ReflectsFallbackAndMissingRuntime(
+            string engine, string model, bool paddleInstalled, bool rapidTierAvailable, bool isEnglish, string expected)
+        {
+            Assert.Equal(expected, SettingsWindow.FormatInferenceDetail(engine, model, paddleInstalled, rapidTierAvailable, isEnglish));
+        }
     }
 }

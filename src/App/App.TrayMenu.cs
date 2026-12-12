@@ -130,6 +130,32 @@ namespace SnapFind
             ScheduleDebouncedIdleTrim();
         }
 
+        private bool ShouldDispatchTrayLeftClick()
+            => !string.Equals(ConfigManager.NormalizeTrayAction(ConfigManager.Current.TrayClickAction, "none"), "none", StringComparison.Ordinal);
+
+        private bool ShouldDispatchTrayDoubleClick()
+            => !string.Equals(ConfigManager.NormalizeTrayAction(ConfigManager.Current.TrayDoubleClickAction, "screenshot"), "none", StringComparison.Ordinal);
+
+        private void HandleTrayLeftClick() => ExecuteTrayAction(ConfigManager.Current.TrayClickAction, "none");
+
+        private void HandleTrayDoubleClick() => ExecuteTrayAction(ConfigManager.Current.TrayDoubleClickAction, "screenshot");
+
+        private void ExecuteTrayAction(string? rawAction, string fallback)
+        {
+            switch (ConfigManager.NormalizeTrayAction(rawAction, fallback))
+            {
+                case "screenshot":
+                    StartScreenshot();
+                    break;
+                case "controlCenter":
+                    OpenSettings();
+                    break;
+                case "contextMenu":
+                    ShowNativeContextMenu();
+                    break;
+            }
+        }
+
         private void RunPluginCommandFromMenu(int index, IReadOnlyList<PluginManager.PluginCommandEntry> commands)
         {
             if (index < 0 || index >= commands.Count) return;

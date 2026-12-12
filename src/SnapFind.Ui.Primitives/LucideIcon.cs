@@ -30,6 +30,8 @@ namespace SnapFind
         {
             Stretch = Stretch.Uniform;
             IsHitTestVisible = false;
+            UseLayoutRounding = true;
+            SnapsToDevicePixels = true;
 
             _path = new ShapesPath
             {

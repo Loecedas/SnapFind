@@ -646,6 +646,7 @@ namespace SnapFind
                 if (LanguageComboBox != null) LanguageComboBox.SelectionChanged += (s, e) => MarkDirty();
                 if (SearchEngineComboBox != null) SearchEngineComboBox.SelectionChanged += (s, e) => MarkDirty();
                 if (ResultFontSizeComboBox != null) ResultFontSizeComboBox.SelectionChanged += (s, e) => MarkDirty();
+                AttachTrayActionDirtyTracking();
                 if (OcrEngineComboBox != null) OcrEngineComboBox.SelectionChanged += (s, e) => MarkDirty();
                 // 两个引擎的档位下拉各自有自己的 SelectionChanged（要刷新本区块的状态行）
                 if (PaddleDownloadSourceComboBox != null) PaddleDownloadSourceComboBox.SelectionChanged += (s, e) => MarkDirty();
@@ -823,13 +824,7 @@ namespace SnapFind
                 if (!string.IsNullOrEmpty(url)) cfg.SearchEngineUrl = url;
             }
 
-            if (ResultFontSizeComboBox != null &&
-                ResultFontSizeComboBox.SelectedItem is ComboBoxItem fontItem &&
-                int.TryParse(fontItem.Tag?.ToString(), out int fontSize) &&
-                fontSize > 0)
-            {
-                cfg.ResultFontSize = fontSize;
-            }
+            ApplyGeneralExtrasToConfig(cfg);
 
             if (AutoStartCheckBox != null)
                 cfg.StartWithWindows = AutoStartCheckBox.IsChecked == true;
@@ -1102,6 +1097,7 @@ namespace SnapFind
             AutoStartCheckBox.IsChecked = ConfigManager.Current.StartWithWindows;
             if (AutoCheckUpdateCheckBox != null) AutoCheckUpdateCheckBox.IsChecked = ConfigManager.Current.CheckUpdateOnStartup;
             PopulateUpdateSourceCombo();
+            LoadTrayActionsFromConfig();
             AutoCopyCheckBox.IsChecked = ConfigManager.Current.AutoCopyToClipboard;
             DoNotOpenEditWindowCheckBox.IsChecked = ConfigManager.Current.AutoCopyToClipboard && ConfigManager.Current.DoNotOpenEditWindow;
             DoNotOpenEditWindowCheckBox.IsEnabled = AutoCopyCheckBox.IsChecked == true;

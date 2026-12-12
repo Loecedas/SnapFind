@@ -377,7 +377,12 @@ namespace SnapFind
                 string? exe = Environment.ProcessPath;
                 if (!string.IsNullOrEmpty(exe))
                 {
-                    Process.Start(new ProcessStartInfo { FileName = exe, UseShellExecute = true });
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = exe,
+                        Arguments = "--open-plugins",
+                        UseShellExecute = true
+                    });
                 }
                 System.Windows.Application.Current?.Shutdown();
             }
@@ -645,11 +650,14 @@ namespace SnapFind
             SetDiagValue(AboutDiagRuntimeText,
                 System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription);
 
-            string runtimeDetail = engine + " · " + model;
-            if (string.Equals(engine, "PaddleOCR", StringComparison.OrdinalIgnoreCase) && !paddleInstalled)
+            bool rapidTierAvailable = true;
+            if (string.Equals(engine, "RapidOCR", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(model, "PP-OCRv6_tiny", StringComparison.OrdinalIgnoreCase))
             {
-                runtimeDetail += Localization.IsEnglish ? " (runtime missing)" : "（运行库缺失）";
+                try { rapidTierAvailable = OcrHelper.IsRapidTierAvailable(model); } catch { rapidTierAvailable = false; }
             }
+
+            string runtimeDetail = FormatInferenceDetail(engine, model, paddleInstalled, rapidTierAvailable, Localization.IsEnglish);
             SetDiagValue(AboutDiagInferenceText, runtimeDetail);
 
             SetDiagValue(AboutDiagHwAccelText,
@@ -659,6 +667,25 @@ namespace SnapFind
             SetDiagValue(AboutDiagModelsDirText, string.IsNullOrWhiteSpace(modelsDir) ? "—" : modelsDir);
 
             SetDiagValue(AboutDiagConfigPathText, ConfigManager.ConfigDirectory);
+        }
+
+        internal static string FormatInferenceDetail(string engine, string model, bool paddleInstalled, bool rapidTierAvailable, bool isEnglish)
+        {
+            if (string.Equals(engine, "PaddleOCR", StringComparison.OrdinalIgnoreCase) && !paddleInstalled)
+            {
+                return engine + " · " + model + (isEnglish ? " (runtime missing)" : "（运行库缺失）");
+            }
+
+            if (string.Equals(engine, "RapidOCR", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(model, "PP-OCRv6_tiny", StringComparison.OrdinalIgnoreCase) &&
+                !rapidTierAvailable)
+            {
+                return isEnglish
+                    ? "RapidOCR · PP-OCRv6_tiny (small missing, fallback)"
+                    : "RapidOCR · PP-OCRv6_tiny（small 未下载，已回落）";
+            }
+
+            return engine + " · " + model;
         }
 
         private static void SetDiagValue(TextBlock? block, string value)
@@ -986,6 +1013,13 @@ namespace SnapFind
             bool empty = PluginsItemsHost.Items.Count == 0;
             PluginsEmptyStateBorder.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
             PluginsItemsHost.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+            if (BtnCheckPluginUpdate != null)
+            {
+                BtnCheckPluginUpdate.IsEnabled = !empty;
+                BtnCheckPluginUpdate.ToolTip = empty
+                    ? (Localization.IsEnglish ? "No extensions installed yet." : "当前尚未安装任何扩展插件")
+                    : "https://github.com/Loecedas/SnapFind.Plugin/releases";
+            }
 
             // 插件开发指南入口已整体移除（控件、点击处理、本地化字符串一并删掉），
             // 将来若要重新提供开发入口，需要同时恢复 XAML 块与这里的状态联动。

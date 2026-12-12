@@ -85,7 +85,8 @@ namespace SnapFind
             return window is CaptureOverlayWindow
                 or ResultWindow
                 or SettingsWindow
-                or StagedSnippetsWindow;
+                or StagedSnippetsWindow
+                or ToastWindow;
         }
 
         private bool HasOpenBusinessWindow(Window? excludeWindow = null)
