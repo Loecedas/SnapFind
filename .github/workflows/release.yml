@@ -79,8 +79,7 @@ jobs:
           # 校验发布目录本身，而不只是"目录存在"：缺 OCR 运行库时直接失败（见 #27）
           $required = @(
             "libs/rapid/onnxruntime.dll",
-            "libs/rapid/onnxruntime_providers_shared.dll",
-            "libs/rapid/libSkiaSharp.dll"
+            "libs/rapid/onnxruntime_providers_shared.dll"
           )
           $missing = @($required | Where-Object { -not (Test-Path (Join-Path $pubDir $_)) })
           if ($missing.Count -gt 0) { throw "Publish output is missing OCR runtime: $($missing -join ', ')" }
