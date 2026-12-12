@@ -48,53 +48,7 @@ namespace SnapFind
                 .ToList();
             if (assembledLines.Count == 0) return string.Empty;
 
-            double left = assembledLines.Min(line => line.MinX);
-            double characterWidth = Math.Max(1, assembledLines
-                .Select(line => line.Height)
-                .Where(height => height > 0)
-                .DefaultIfEmpty(16)
-                .Median() * 0.55);
-
-            // 居中排版（如网页卡片、标题+按钮）每行中心 X 基本对齐而左边缘参差不齐，此时不应在行首硬补缩进空格。
-            if (IsCenteredLayout(assembledLines, characterWidth))
-            {
-                return string.Join(Environment.NewLine, assembledLines.Select(line => line.Text.Trim())).TrimEnd();
-            }
-
-            // 常见前置 SVG 图标/徽章（约 1~2 个字符宽度）会被 OCR 忽略，导致该行 MinX 略微右移；
-            // 仅当偏移明显大于图标占位宽度时才视作有意义的缩进。
-            double minIndentOffset = characterWidth * 2.3;
-
-            return string.Join(Environment.NewLine, assembledLines.Select(line =>
-            {
-                double offset = Math.Max(0, line.MinX - left);
-                if (offset < minIndentOffset)
-                {
-                    return line.Text.Trim();
-                }
-
-                int indentColumns = (int)Math.Round(offset / characterWidth);
-                string indent = new string(' ', Math.Min(24, indentColumns));
-                return indent + line.Text.Trim();
-            })).TrimEnd();
-        }
-
-        private static bool IsCenteredLayout(List<AssembledLine> lines, double characterWidth)
-        {
-            if (lines.Count < 2) return false;
-
-            double minWidth = lines.Min(l => l.Width);
-            double maxWidth = lines.Max(l => l.Width);
-            if (maxWidth - minWidth < characterWidth * 4) return false;
-
-            double left = lines.Min(l => l.MinX);
-            int leftAlignedCount = lines.Count(l => l.MinX - left <= characterWidth);
-            if (leftAlignedCount > 1 && leftAlignedCount * 2 >= lines.Count) return false;
-
-            double maxLeftDrift = lines.Max(l => l.MinX - left);
-            double medianCenter = lines.Select(l => (l.MinX + l.MaxX) / 2.0).Median();
-            double maxCenterDrift = lines.Max(l => Math.Abs((l.MinX + l.MaxX) / 2.0 - medianCenter));
-            return maxCenterDrift <= characterWidth && maxLeftDrift > maxCenterDrift * 2.0;
+            return string.Join(Environment.NewLine, assembledLines.Select(line => line.Text.Trim())).TrimEnd();
         }
 
         private static List<List<OcrBlockInfo>> GroupVisualLines(List<OcrBlockInfo> blocks)

@@ -61,8 +61,23 @@ namespace SnapFind.Tests
             Assert.Equal(4, lines.Length);
             Assert.StartsWith("1. 中文", lines[1]);
             Assert.StartsWith("2. English", lines[2]);
-            Assert.StartsWith(" ", lines[3]);
-            Assert.EndsWith("子项", lines[3]);
+            Assert.Equal("子项", lines[3]);
+        }
+
+        [Fact]
+        public void FormatBlocks_EdgeAdjacentText_DoesNotAddLeadingSpaces()
+        {
+            var blocks = new List<OcrBlockInfo>
+            {
+                new OcrBlockInfo { Text = "  ◎ 无有效插件资产", X = 120, Y = 10, Width = 140, Height = 20 },
+                new OcrBlockInfo { Text = "v1.2.1 异常兜底场景", X = 10, Y = 40, Width = 180, Height = 20 }
+            };
+
+            string result = OcrLayoutEngine.FormatBlocks(blocks);
+            string[] lines = result.Split(new[] { Environment.NewLine }, StringSplitOptions.None);
+            Assert.Equal(2, lines.Length);
+            Assert.Equal("◎ 无有效插件资产", lines[0]);
+            Assert.Equal("v1.2.1 异常兜底场景", lines[1]);
         }
 
         [Fact]

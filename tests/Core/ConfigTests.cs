@@ -18,6 +18,21 @@ namespace SnapFind.Tests
             Assert.False(cfg.StartWithWindows);
             Assert.False(cfg.AutoCopyToClipboard);
             Assert.Equal("PP-OCRv6_tiny", cfg.OcrModel);
+            Assert.Equal("none", cfg.TrayClickAction);
+            Assert.Equal("screenshot", cfg.TrayDoubleClickAction);
+        }
+
+        [Theory]
+        [InlineData("none", "screenshot", "none")]
+        [InlineData("screenshot", "none", "screenshot")]
+        [InlineData("ControlCenter", "none", "controlCenter")]
+        [InlineData(" contextmenu ", "none", "contextMenu")]
+        [InlineData("checkUpdate", "none", "none")]
+        [InlineData("unknown", "screenshot", "screenshot")]
+        [InlineData(null, "none", "none")]
+        public void NormalizeTrayAction_MapsValidAndFallbackValues(string? raw, string fallback, string expected)
+        {
+            Assert.Equal(expected, ConfigManager.NormalizeTrayAction(raw, fallback));
         }
 
         [Fact]

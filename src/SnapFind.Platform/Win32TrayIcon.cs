@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
+using System.Windows.Threading;
 
 namespace SnapFind
 {
@@ -8,6 +9,8 @@ namespace SnapFind
     {
         private const int WM_APP = 0x8000;
         private const int WM_TRAY_CALLBACK = WM_APP + 101;
+        private const int WM_LBUTTONDOWN = 0x0201;
+        private const int WM_LBUTTONUP = 0x0202;
         private const int WM_LBUTTONDBLCLK = 0x0203;
         private const int WM_RBUTTONUP = 0x0205;
         private const int WM_CONTEXTMENU = 0x007B;
@@ -54,16 +57,32 @@ namespace SnapFind
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern uint RegisterWindowMessageW(string lpString);
 
+        [DllImport("user32.dll")]
+        private static extern uint GetDoubleClickTime();
+
         private readonly HwndSource _hwndSource;
         private readonly uint _taskbarCreatedMsg;
         private readonly uint _iconId;
+        private readonly TrayLeftClickGate _leftGate = new();
+        private DispatcherTimer? _leftClickTimer;
         private IntPtr _hIcon;
         private string _toolTip = string.Empty;
         private bool _added;
         private bool _disposed;
 
+        public event Action? LeftClick;
         public event Action? RightClick;
         public event Action? DoubleClick;
+
+        /// <summary>
+        /// 是否需要响应左键单击。返回 false 时跳过 WM_LBUTTONUP 的防抖等待，双击可零延迟触发。
+        /// </summary>
+        public Func<bool>? ShouldDispatchLeftClick { get; set; }
+
+        /// <summary>
+        /// 是否需要响应左键双击。返回 false 时单击可零延迟立即触发，无需等待双击窗口。
+        /// </summary>
+        public Func<bool>? ShouldDispatchDoubleClick { get; set; }
 
         public Win32TrayIcon(HwndSource hwndSource, uint iconId = 1)
         {
@@ -109,6 +128,7 @@ namespace SnapFind
         {
             if (_disposed) return;
             _disposed = true;
+            CancelPendingLeftClick();
 
             try { _hwndSource.RemoveHook(WndProc); } catch { }
 
@@ -180,20 +200,107 @@ namespace SnapFind
                     handled = true;
                     RightClick?.Invoke();
                 }
+                else if (mouseMsg == WM_LBUTTONDOWN)
+                {
+                    _leftGate.OnLeftButtonDown();
+                }
+                else if (mouseMsg == WM_LBUTTONUP)
+                {
+                    bool dispatchLeft = LeftClick != null && (ShouldDispatchLeftClick?.Invoke() ?? true);
+                    bool dispatchDouble = DoubleClick != null && (ShouldDispatchDoubleClick?.Invoke() ?? true);
+                    var action = _leftGate.OnLeftButtonUp(dispatchLeft, dispatchDouble);
+                    if (action == TrayLeftClickGate.UpAction.DispatchImmediately)
+                    {
+                        handled = true;
+                        LeftClick?.Invoke();
+                    }
+                    else if (action == TrayLeftClickGate.UpAction.DeferForDoubleClick)
+                    {
+                        handled = true;
+                        ScheduleLeftClick();
+                    }
+                }
                 else if (mouseMsg == WM_LBUTTONDBLCLK)
                 {
                     handled = true;
-                    DoubleClick?.Invoke();
+                    CancelPendingLeftClick();
+                    _leftGate.OnLeftDoubleClick();
+                    if (DoubleClick != null && (ShouldDispatchDoubleClick?.Invoke() ?? true))
+                    {
+                        DoubleClick.Invoke();
+                    }
                 }
             }
 
             return IntPtr.Zero;
         }
 
+        private void ScheduleLeftClick()
+        {
+            CancelPendingLeftClick();
+            int delayMs = Math.Clamp((int)GetDoubleClickTime(), 150, 260);
+            _leftClickTimer = new DispatcherTimer(DispatcherPriority.Normal, _hwndSource.Dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(delayMs)
+            };
+            _leftClickTimer.Tick += (_, _) =>
+            {
+                CancelPendingLeftClick();
+                if (!_disposed) LeftClick?.Invoke();
+            };
+            _leftClickTimer.Start();
+        }
+
+        private void CancelPendingLeftClick()
+        {
+            if (_leftClickTimer == null) return;
+            _leftClickTimer.Stop();
+            _leftClickTimer = null;
+        }
+
         private static string Truncate(string? value, int maxLen)
         {
             if (string.IsNullOrEmpty(value)) return string.Empty;
             return value.Length <= maxLen ? value : value.Substring(0, maxLen);
+        }
+    }
+
+    /// <summary>
+    /// 托盘左键单击/双击仲裁器：
+    /// 1) 抑制双击结束后紧随的第二次 WM_LBUTTONUP，防止双击完成后又误触单击；
+    /// 2) 仅当双击也配置了有效动作时才延迟等待双击，否则单击零延迟立即触发。
+    /// </summary>
+    internal sealed class TrayLeftClickGate
+    {
+        public enum UpAction
+        {
+            Ignore,
+            DispatchImmediately,
+            DeferForDoubleClick
+        }
+
+        private bool _suppressNextLeftButtonUp;
+
+        public void OnLeftButtonDown()
+        {
+            _suppressNextLeftButtonUp = false;
+        }
+
+        public void OnLeftDoubleClick()
+        {
+            _suppressNextLeftButtonUp = true;
+        }
+
+        public UpAction OnLeftButtonUp(bool hasLeftClickAction, bool hasDoubleClickAction)
+        {
+            if (_suppressNextLeftButtonUp)
+            {
+                _suppressNextLeftButtonUp = false;
+                return UpAction.Ignore;
+            }
+
+            if (!hasLeftClickAction) return UpAction.Ignore;
+            return hasDoubleClickAction ? UpAction.DeferForDoubleClick : UpAction.DispatchImmediately;
         }
     }
 }

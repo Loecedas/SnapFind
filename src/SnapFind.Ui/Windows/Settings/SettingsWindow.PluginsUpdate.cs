@@ -34,11 +34,7 @@ namespace SnapFind
         {
             var installed = PluginManager.GetInstalledPlugins()
                 .ToDictionary(p => p.Id, p => p, StringComparer.OrdinalIgnoreCase);
-            if (installed.Count == 0)
-            {
-                ShowNoExtensionsImportedDialog(sender, e);
-                return;
-            }
+            if (installed.Count == 0) return;
 
             if (BtnCheckPluginUpdate != null) BtnCheckPluginUpdate.IsEnabled = false;
             if (BtnCheckPluginUpdateText != null)
@@ -64,11 +60,12 @@ namespace SnapFind
                 _pluginReleaseInfo = release;
 
                 var updatedPlugins = new List<(string Name, string Id, string LocalVer, string RemoteVer, GitHubReleaseAsset Asset)>();
-                var newPlugins = new List<(string Id, string RemoteVer, GitHubReleaseAsset Asset)>();
+                int parsedAssetCount = 0;
 
                 foreach (GitHubReleaseAsset asset in release.Assets)
                 {
                     if (!TryParsePluginAsset(asset.Name, out string pluginId, out string remoteVerStr)) continue;
+                    parsedAssetCount++;
 
                     if (installed.TryGetValue(pluginId, out PluginInfo? local))
                     {
@@ -86,24 +83,11 @@ namespace SnapFind
                             updatedPlugins.Add((local.Name, pluginId, localVerStr, remoteVerStr, asset));
                         }
                     }
-                    else
-                    {
-                        newPlugins.Add((pluginId, remoteVerStr, asset));
-                    }
                 }
 
-                // 若没有任何插件资产可解析（异常情况），回退为整仓 tag 比对
-                if (release.Assets.Count == 0 || (updatedPlugins.Count == 0 && newPlugins.Count == 0))
+                // 仅当远程 Release 中未解析出任何有效插件压缩包（异常情况）时，才回退展示发布页日志
+                if (release.Assets.Count == 0 || parsedAssetCount == 0)
                 {
-                    string cleanTag = release.TagName.TrimStart('v', 'V');
-                    bool isAllLatest = Version.TryParse(cleanTag, out Version? latestVer)
-                        && installed.Values.All(p =>
-                            Version.TryParse(p.Version.TrimStart('v', 'V'), out Version? cur) && cur >= latestVer);
-                    if (isAllLatest)
-                    {
-                        ShowAllExtensionsLatestDialog(installed.Count);
-                        return;
-                    }
                     ShowPluginReleaseNotesDialog(release, includeStatusHeader: true);
                     return;
                 }
@@ -114,7 +98,7 @@ namespace SnapFind
                     return;
                 }
 
-                string diffMarkdown = BuildPluginDiffMarkdown(release, updatedPlugins, new List<(string Id, string RemoteVer, GitHubReleaseAsset Asset)>());
+                string diffMarkdown = BuildPluginDiffMarkdown(release, updatedPlugins);
                 string pageUrl = string.Equals(release.Source, "gitee", StringComparison.OrdinalIgnoreCase)
                     ? ReleaseCatalog.PluginGiteeReleasesPageUrl
                     : ReleaseCatalog.PluginReleasesPageUrl;
@@ -336,8 +320,7 @@ namespace SnapFind
 
         private static string BuildPluginDiffMarkdown(
             GitHubRelease release,
-            List<(string Name, string Id, string LocalVer, string RemoteVer, GitHubReleaseAsset Asset)> updated,
-            List<(string Id, string RemoteVer, GitHubReleaseAsset Asset)> added)
+            List<(string Name, string Id, string LocalVer, string RemoteVer, GitHubReleaseAsset Asset)> updated)
         {
             var sb = new StringBuilder();
             if (updated.Count > 0)
@@ -351,18 +334,6 @@ namespace SnapFind
                         ? $"`{item.Id}`"
                         : $"**{item.Name}** (`{item.Id}`)";
                     sb.AppendLine($"- {displayName}：v{item.LocalVer} → **v{item.RemoteVer}**");
-                }
-            }
-
-            if (added.Count > 0)
-            {
-                if (sb.Length > 0) sb.AppendLine();
-                sb.AppendLine(Localization.IsEnglish
-                    ? $"### New extensions ({added.Count})"
-                    : $"### 新增插件 ({added.Count})");
-                foreach (var item in added)
-                {
-                    sb.AppendLine($"- **{item.Id}** `v{item.RemoteVer}`");
                 }
             }
 
@@ -444,31 +415,6 @@ namespace SnapFind
                 Owner = this
             };
             win.ShowDialog();
-        }
-
-        private void ShowNoExtensionsImportedDialog(object sender, RoutedEventArgs e)
-        {
-            string title = Localization.IsEnglish ? "Extension Updates" : "扩展插件更新";
-            string lead = Localization.IsEnglish
-                ? "No extensions imported yet."
-                : "当前尚未导入任何扩展插件";
-            string sub = Localization.IsEnglish
-                ? "Download extension packages from the releases page and import them to use."
-                : "可前往发布页下载插件包，再导入使用。";
-            MessageBoxResult choice = ModernDialog.Show(
-                lead,
-                title,
-                MessageBoxButton.OKCancel,
-                MessageBoxImage.Information,
-                owner: this,
-                confirmLabel: Localization.IsEnglish ? "Get Extensions" : "获取扩展插件",
-                cancelLabel: Localization.IsEnglish ? "Close" : "关闭",
-                customContent: CreateMutedSubText(sub),
-                primaryLast: true);
-            if (choice == MessageBoxResult.OK)
-            {
-                BtnGetPlugins_Click(sender, e);
-            }
         }
 
         private void ShowAllExtensionsLatestDialog(int installedCount)

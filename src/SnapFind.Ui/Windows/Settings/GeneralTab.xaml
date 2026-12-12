@@ -59,7 +59,7 @@
                                                     </Grid>
                                                 </Border>
                                                 <!-- Result Font Size -->
-                                                <Border Padding="0,12,0,4">
+                                                <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,0,0,1" Padding="0,12">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                         <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -70,6 +70,38 @@
                                                             <ComboBoxItem Content="紧凑 · 13px" Tag="13"/>
                                                             <ComboBoxItem Content="标准 · 14px" Tag="14"/>
                                                             <ComboBoxItem Content="大号 · 16px" Tag="16"/>
+                                                        </ComboBox>
+                                                    </Grid>
+                                                </Border>
+                                                <!-- Tray Single Click -->
+                                                <Border BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,0,0,1" Padding="0,12">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelTrayClickText" Text="单击托盘图标" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="TipTrayClickText" Text="左键单击通知区域图标时的操作，默认无操作。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                                                        </StackPanel>
+                                                        <ComboBox Grid.Column="1" x:Name="TrayClickActionComboBox" Width="200" HorizontalAlignment="Right" VerticalAlignment="Center" Height="32" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}">
+                                                            <ComboBoxItem Content="无操作" Tag="none"/>
+                                                            <ComboBoxItem Content="截图 OCR" Tag="screenshot"/>
+                                                            <ComboBoxItem Content="显示控制中心" Tag="controlCenter"/>
+                                                            <ComboBoxItem Content="弹出托盘菜单" Tag="contextMenu"/>
+                                                        </ComboBox>
+                                                    </Grid>
+                                                </Border>
+                                                <!-- Tray Double Click -->
+                                                <Border Padding="0,12,0,4">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock TextWrapping="Wrap" x:Name="LabelTrayDoubleClickText" Text="双击托盘图标" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="TipTrayDoubleClickText" Text="左键双击通知区域图标时的操作，默认截图 OCR。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                                                        </StackPanel>
+                                                        <ComboBox Grid.Column="1" x:Name="TrayDoubleClickActionComboBox" Width="200" HorizontalAlignment="Right" VerticalAlignment="Center" Height="32" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}">
+                                                            <ComboBoxItem Content="无操作" Tag="none"/>
+                                                            <ComboBoxItem Content="截图 OCR" Tag="screenshot"/>
+                                                            <ComboBoxItem Content="显示控制中心" Tag="controlCenter"/>
+                                                            <ComboBoxItem Content="弹出托盘菜单" Tag="contextMenu"/>
                                                         </ComboBox>
                                                     </Grid>
                                                 </Border>

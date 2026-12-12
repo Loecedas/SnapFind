@@ -560,6 +560,11 @@ namespace SnapFind
                 SnapFind.OcrWorker.OcrWorkerRuntime.Warmup();
             }
 
+            if (e.Args.Any(a => string.Equals(a, "--open-plugins", StringComparison.OrdinalIgnoreCase)))
+            {
+                Dispatcher.BeginInvoke(new Action(() => OpenSettings("plugins")), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            }
+
             // 插件与托盘初始化全部完成后再整理一次工作集，保证静默启动常驻内存落到最低。
             Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -578,7 +583,10 @@ namespace SnapFind
                 _trayIconOwner = CreateDynamicTrayIcon();
                 _trayIcon.Show(_trayIconOwner.Handle, Localization.TrayToolTip);
                 _trayIcon.RightClick += ShowNativeContextMenu;
-                _trayIcon.DoubleClick += StartScreenshot;
+                _trayIcon.LeftClick += HandleTrayLeftClick;
+                _trayIcon.DoubleClick += HandleTrayDoubleClick;
+                _trayIcon.ShouldDispatchLeftClick = ShouldDispatchTrayLeftClick;
+                _trayIcon.ShouldDispatchDoubleClick = ShouldDispatchTrayDoubleClick;
                 DiagLog.Info("Tray", $"icon={_trayIconOwner.Width}x{_trayIconOwner.Height} visible={_trayIcon.IsAdded} textLen={(Localization.TrayToolTip ?? "").Length}");
             }
             catch (Exception ex)
@@ -628,14 +636,13 @@ namespace SnapFind
             }
         }
 
-        /// <summary>宿主提供给插件的非阻塞通知（托盘气泡）。</summary>
+        /// <summary>宿主提供给插件与后台任务的非阻塞轻量 Toast 通知。</summary>
 
         public static void ShowTrayNotification(string title, string message)
         {
             try
             {
-                App? app = Current as App;
-                app?._trayIcon?.ShowBalloonTip(string.IsNullOrWhiteSpace(title) ? "SnapFind" : title, message ?? "", 4000);
+                ToastWindow.ShowToast(string.IsNullOrWhiteSpace(title) ? "SnapFind" : title, message ?? "");
             }
             catch { }
         }

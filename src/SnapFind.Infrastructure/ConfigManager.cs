@@ -96,6 +96,8 @@ namespace SnapFind
                             config.OcrEngine = NormalizeOcrEngine(config.OcrEngine);
                             ApplyOcrModelMigration(config);
                             config.PaddleDownloadSource = NormalizePaddleDownloadSource(config.PaddleDownloadSource);
+                            config.TrayClickAction = NormalizeTrayAction(config.TrayClickAction, "none");
+                            config.TrayDoubleClickAction = NormalizeTrayAction(config.TrayDoubleClickAction, "screenshot");
                             config.ModelPackStorageRoot = (config.ModelPackStorageRoot ?? "").Trim();
                             config.HotkeyModifiers = (config.HotkeyModifiers ?? "").Trim();
                             config.HotkeyKey = (config.HotkeyKey ?? "").Trim();
@@ -187,6 +189,19 @@ namespace SnapFind
                 "official" => "official",
                 "huawei" => "huawei",
                 _ => "auto"
+            };
+        }
+
+        /// <summary>托盘图标单击/双击动作：none / screenshot / controlCenter / contextMenu。</summary>
+        public static string NormalizeTrayAction(string? value, string fallback)
+        {
+            return value?.Trim().ToLowerInvariant() switch
+            {
+                "none" => "none",
+                "screenshot" => "screenshot",
+                "controlcenter" => "controlCenter",
+                "contextmenu" => "contextMenu",
+                _ => fallback
             };
         }
 

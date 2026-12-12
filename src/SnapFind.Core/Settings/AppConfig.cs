@@ -48,6 +48,8 @@ namespace SnapFind
         public bool AutoCopyToClipboard { get; set; } = false;
         public bool DoNotOpenEditWindow { get; set; } = false;
         public string Language { get; set; } = "zh-CN";
+        public string TrayClickAction { get; set; } = "none";
+        public string TrayDoubleClickAction { get; set; } = "screenshot";
         public bool MultiRegionSelection { get; set; } = false;
         public int ResultFontSize { get; set; } = 15;
         public bool ModelMigratedToV6Small { get; set; } = true;
