@@ -257,6 +257,8 @@ namespace SnapFind
 
             }
 
+            OcrHelper.EnsureNativeResolvers();
+
 #if USE_RAPID_OCR
 
             // Set DLL search directory to libs/rapid for RapidOCR native dependencies (onnxruntime, skia)

@@ -145,6 +145,7 @@ namespace SnapFind
 
                         string? rapidModel = RapidModelSetAvailable(ConfigManager.Current.OcrModel, modelsDir) ? ConfigManager.Current.OcrModel : "PP-OCRv6_tiny";
                         var modelFiles = RapidModelFiles(rapidModel);
+                        EnsureRapidNativeDirectory(ResolveRapidLibsDir());
                         var rapid = new RapidOcr();
                         using var sessionOptions = RapidOcr.GetDefaultSessionOptions(Math.Min(4, Environment.ProcessorCount));
                         sessionOptions.EnableCpuMemArena = false;
@@ -172,7 +173,7 @@ namespace SnapFind
                             return null;
                         }
 
-                        SetDllDirectory(runtimeDirectory);
+                        SetPaddleNativeDirectory(runtimeDirectory);
                         // PaddleOcrBridge 内部是 Path.Combine(inferenceDir, 传入值)：传绝对路径时 Path.Combine 直接返回该绝对路径，
                         // 因此运行库/main 模型在程序目录时，语系包仍可从用户存储根 overlay。
                         engine = PaddleOcrBridge.CreateEngine(runtimeDirectory, currentModel, paddleRecPath, paddleDictPath);

@@ -91,5 +91,31 @@ namespace SnapFind.Tests
             Assert.Contains("2026", result.StrRes);
             Assert.Contains("Main", result.StrRes);
         }
+
+        [Fact]
+        public void OnnxRuntimeSessionOptions_SucceedsAfterSetPaddleNativeDirectory()
+        {
+            string paddleDir = Path.Combine(TestPaths.RepositoryRoot, "libs", "paddle");
+            string rapidDir = Path.Combine(TestPaths.RepositoryRoot, "libs", "rapid");
+            if (!Directory.Exists(paddleDir) || !File.Exists(Path.Combine(rapidDir, "onnxruntime.dll")))
+            {
+                _output.WriteLine("Skipping Paddle/ORT coexistence test: native libs not present.");
+                return;
+            }
+
+            try
+            {
+                OcrHelper.EnsureNativeResolvers();
+                OcrHelper.EnsureNativeResolvers(); // 幂等调用不应抛异常
+                OcrHelper.SetPaddleNativeDirectory(paddleDir);
+
+                using var options = new Microsoft.ML.OnnxRuntime.SessionOptions();
+                Assert.NotNull(options);
+            }
+            finally
+            {
+                SetDllDirectory(rapidDir);
+            }
+        }
     }
 }
