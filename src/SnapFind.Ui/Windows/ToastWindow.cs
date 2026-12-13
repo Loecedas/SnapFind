@@ -54,25 +54,14 @@ namespace SnapFind
             };
             _messageText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
 
-            var iconBox = new Border
+            var icon = new Image
             {
-                Width = 28,
-                Height = 28,
-                CornerRadius = new CornerRadius(7),
-                BorderThickness = new Thickness(1),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = new Image
-                {
-                    Width = 18,
-                    Height = 18,
-                    Source = AppBrandIcon.Logo,
-                    Stretch = Stretch.Uniform,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
+                Width = 24,
+                Height = 24,
+                Source = AppBrandIcon.Logo,
+                Stretch = Stretch.Uniform,
+                VerticalAlignment = VerticalAlignment.Center
             };
-            iconBox.SetResourceReference(Border.BackgroundProperty, "BrandBlueSoft");
-            iconBox.SetResourceReference(Border.BorderBrushProperty, "BrandBlueBorder");
 
             var textStack = new StackPanel
             {
@@ -103,10 +92,10 @@ namespace SnapFind
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(iconBox, 0);
+            Grid.SetColumn(icon, 0);
             Grid.SetColumn(textStack, 1);
             Grid.SetColumn(closeBtn, 2);
-            row.Children.Add(iconBox);
+            row.Children.Add(icon);
             row.Children.Add(textStack);
             row.Children.Add(closeBtn);
 
@@ -147,14 +136,14 @@ namespace SnapFind
             };
         }
 
-        public static void ShowToast(string title, string message, Window? anchorWindow = null, int durationMs = 2600)
+        public static void ShowToast(string title, string message, Window? anchorWindow = null, int durationMs = 2600, bool anchorToActiveWindow = true)
         {
             Dispatcher? dispatcher = Application.Current?.Dispatcher;
             if (dispatcher == null) return;
 
             if (!dispatcher.CheckAccess())
             {
-                dispatcher.BeginInvoke(new Action(() => ShowToast(title, message, anchorWindow, durationMs)));
+                dispatcher.BeginInvoke(new Action(() => ShowToast(title, message, anchorWindow, durationMs, anchorToActiveWindow)));
                 return;
             }
 
@@ -175,13 +164,13 @@ namespace SnapFind
                     toast.Opacity = 0;
                     toast.Show();
                     toast.UpdateLayout();
-                    toast.PositionNearAnchor(anchorWindow);
+                    toast.PositionNearAnchor(anchorWindow, anchorToActiveWindow);
                     toast.Opacity = 1;
                 }
                 else
                 {
                     toast.UpdateLayout();
-                    toast.PositionNearAnchor(anchorWindow);
+                    toast.PositionNearAnchor(anchorWindow, anchorToActiveWindow);
                 }
 
                 if (!toast._isHovered) toast._closeTimer.Start();
@@ -196,9 +185,9 @@ namespace SnapFind
             base.OnClosed(e);
         }
 
-        private void PositionNearAnchor(Window? explicitAnchor)
+        private void PositionNearAnchor(Window? explicitAnchor, bool anchorToActiveWindow)
         {
-            Window? anchor = ResolveAnchorWindow(explicitAnchor);
+            Window? anchor = anchorToActiveWindow ? ResolveAnchorWindow(explicitAnchor) : null;
             Rect? anchorRect = anchor != null
                 ? new Rect(anchor.Left, anchor.Top, anchor.ActualWidth > 0 ? anchor.ActualWidth : anchor.Width, anchor.ActualHeight > 0 ? anchor.ActualHeight : anchor.Height)
                 : null;

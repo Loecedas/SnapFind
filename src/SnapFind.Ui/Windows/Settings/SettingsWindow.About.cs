@@ -56,6 +56,12 @@ namespace SnapFind
 
                     if (Version.TryParse(cleanTag, out Version? latestVer) && latestVer > currentVer)
                     {
+                        // 用户主动点击“检查更新”时，解除此前对版本的忽略屏蔽，允许随时反悔升级。
+                        if (!string.IsNullOrEmpty(ConfigManager.Current.IgnoredVersion))
+                        {
+                            ConfigManager.Current.IgnoredVersion = "";
+                            try { ConfigManager.Save(); } catch { }
+                        }
                         SetReleaseInfo(release);
                         SelectTab("about");
                         return;
