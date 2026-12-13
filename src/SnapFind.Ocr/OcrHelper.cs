@@ -258,9 +258,92 @@ namespace SnapFind
 
         public static event Action<string>? RefinedTextReady;
 
+        private static int _ortResolverRegistered;
+        private static int _systemVcPreloaded;
+
         static OcrHelper()
         {
+            EnsureNativeResolvers();
             EnsureRapidNativeDirectory(ResolveRapidLibsDir());
+        }
+
+        /// <summary>
+        /// 为共享的 Microsoft.ML.OnnxRuntime 程序集注册原生库解析器，
+        /// 防止 PaddleOCR 切换 SetDllDirectory 后误加载系统或 PATH 中的旧版 onnxruntime.dll。
+        /// </summary>
+        public static void EnsureNativeResolvers()
+        {
+            if (Interlocked.Exchange(ref _ortResolverRegistered, 1) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                NativeLibrary.SetDllImportResolver(
+                    typeof(Microsoft.ML.OnnxRuntime.SessionOptions).Assembly,
+                    ResolveOnnxRuntimeLibrary);
+            }
+            catch (InvalidOperationException)
+            {
+                // 同一程序集已被其他路径注册过解析器时保持幂等。
+            }
+        }
+
+        private static IntPtr ResolveOnnxRuntimeLibrary(
+            string libraryName,
+            System.Reflection.Assembly assembly,
+            DllImportSearchPath? searchPath)
+        {
+            string normalized = libraryName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+                ? libraryName[..^4]
+                : libraryName;
+
+            if (!string.Equals(normalized, "onnxruntime", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(normalized, "onnxruntime_providers_shared", StringComparison.OrdinalIgnoreCase))
+            {
+                return IntPtr.Zero;
+            }
+
+            string candidate = Path.Combine(ResolveRapidLibsDir(), normalized + ".dll");
+            if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out IntPtr handle))
+            {
+                return handle;
+            }
+
+            return IntPtr.Zero;
+        }
+
+        /// <summary>
+        /// 在将 SetDllDirectory 切到 libs\paddle 前优先锁定系统目录的 VC++ 运行库，
+        /// 避免 libs\paddle 自带的旧版 msvcp140.dll 反向覆盖系统版本导致 OnnxRuntime ABI 冲突。
+        /// </summary>
+        internal static void SetPaddleNativeDirectory(string runtimeDirectory)
+        {
+            PreloadSystemVcRuntime();
+            SetDllDirectory(runtimeDirectory);
+        }
+
+        private static void PreloadSystemVcRuntime()
+        {
+            if (Interlocked.Exchange(ref _systemVcPreloaded, 1) != 0)
+            {
+                return;
+            }
+
+            // 仅从 System32 尝试加载：若系统未安装则静默跳过，让 PaddleOCR 回落自带副本。
+            string[] vcRuntimeDlls =
+            {
+                "vcruntime140.dll",
+                "vcruntime140_1.dll",
+                "msvcp140.dll",
+                "concrt140.dll"
+            };
+
+            foreach (string dll in vcRuntimeDlls)
+            {
+                NativeLibrary.TryLoad(dll, typeof(OcrHelper).Assembly, DllImportSearchPath.System32, out _);
+            }
         }
 
         /// <summary>
@@ -528,6 +611,7 @@ namespace SnapFind
                         }
                     }
 
+                    EnsureRapidNativeDirectory(ResolveRapidLibsDir());
                     var rapidEngine = new RapidOcr();
                     using var sessionOptions = RapidOcr.GetDefaultSessionOptions(Math.Min(4, Environment.ProcessorCount));
                     sessionOptions.EnableCpuMemArena = false;
@@ -553,7 +637,7 @@ namespace SnapFind
                         : "PaddleOCR 运行库尚未安装，请在“设置 > OCR 与语言”中下载。 ");
                 }
 
-                SetDllDirectory(runtimeDirectory);
+                SetPaddleNativeDirectory(runtimeDirectory);
                 object paddleEngine = PaddleOcrBridge.CreateEngine(runtimeDirectory, model);
                 lock (_lock)
                 {
