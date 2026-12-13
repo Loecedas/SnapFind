@@ -776,7 +776,7 @@ namespace SnapFind
             {
                 if (openSettingsWhenFound)
                 {
-                    ShowTrayNotification(Localization.TrayMenuCheckUpdate, Localization.UpdateCheckFailedNotice);
+                    ToastWindow.ShowToast(Localization.TrayMenuCheckUpdate, Localization.UpdateCheckFailedNotice, anchorToActiveWindow: false);
                 }
                 return;
             }
@@ -792,13 +792,18 @@ namespace SnapFind
 
             if (openSettingsWhenFound)
             {
+                if (newer && !string.IsNullOrEmpty(ConfigManager.Current.IgnoredVersion))
+                {
+                    ConfigManager.Current.IgnoredVersion = "";
+                    try { ConfigManager.Save(); } catch { }
+                }
                 ShowUpdateInSettings(release);
                 return;
             }
 
             if (newer && !ignored && !string.IsNullOrWhiteSpace(release.Sha256SumsUrl))
             {
-                ShowTrayNotification(Localization.TrayMenuCheckUpdate, Localization.UpdateAvailableNotice(release.TagName));
+                ToastWindow.ShowToast(Localization.TrayMenuCheckUpdate, Localization.UpdateAvailableNotice(release.TagName), anchorToActiveWindow: false);
             }
         }
 

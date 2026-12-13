@@ -137,7 +137,6 @@ public static class Localization
     public static string PaddleReady => IsEnglish ? "PaddleOCR is ready." : "PaddleOCR 已就绪。";
     public static string PaddleRemoved => IsEnglish ? "PaddleOCR runtime deleted." : "PaddleOCR 运行库已删除。";
     public static string OcrModelNotFoundHint => IsEnglish ? "Reinstall SnapFind to restore the model files." : "请重装 SnapFind 以恢复模型文件。";
-    public static string OcrLoadingText => IsEnglish ? "Loading engine…" : "正在加载引擎…";
 
     // ---------- 卡片与提示 ----------
     public static string CardEngineTitle => IsEnglish ? "Engine & display" : "核心引擎与显示";

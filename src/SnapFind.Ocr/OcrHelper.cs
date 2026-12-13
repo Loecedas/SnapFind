@@ -248,10 +248,6 @@ namespace SnapFind
 
         private static int _trimScheduled = 0;
 
-        // "识别中"提示窗口（引擎首次加载时的即时反馈），只在 UI 线程上创建/关闭
-
-        private static OcrLoadingWindow? _loadingWindow;
-
         /// <summary>
 
         /// 后台精修后的更准确识别结果。
@@ -433,41 +429,23 @@ namespace SnapFind
 
             }
 
-            // 引擎尚未就绪：给出"识别中"的即时反馈，并在后台等待初始化完成，
+            // 引擎尚未就绪：在后台等待初始化完成，绝不在 UI 线程上 Wait()/GetResult() 同步阻塞。
 
-            // 绝不在 UI 线程上 Wait()/GetResult() 同步阻塞。
+            Task finished = await Task.WhenAny(task, Task.Delay(InitTimeoutMs)).ConfigureAwait(false);
 
-            ShowLoadingIndicator();
-
-            try
+            if (finished != task)
 
             {
 
-                Task finished = await Task.WhenAny(task, Task.Delay(InitTimeoutMs)).ConfigureAwait(false);
+                throw new TimeoutException(Localization.IsEnglish
 
-                if (finished != task)
+                    ? $"OCR model initialization timed out after {InitTimeoutMs / 1000}s"
 
-                {
-
-                    throw new TimeoutException(Localization.IsEnglish
-
-                        ? $"OCR model initialization timed out after {InitTimeoutMs / 1000}s"
-
-                        : $"OCR 模型初始化超时（{InitTimeoutMs / 1000} 秒）");
-
-                }
-
-                await task.ConfigureAwait(false);
+                    : $"OCR 模型初始化超时（{InitTimeoutMs / 1000} 秒）");
 
             }
 
-            finally
-
-            {
-
-                HideLoadingIndicator();
-
-            }
+            await task.ConfigureAwait(false);
 
             EnsureEngineAvailable();
 
@@ -509,37 +487,6 @@ namespace SnapFind
 
             }
 
-        }
-
-        private static long _loadingSessionId;
-
-        private static void ShowLoadingIndicator()
-        {
-            var app = System.Windows.Application.Current;
-            if (app == null || app.Dispatcher.HasShutdownStarted) return;
-
-            long sessionId = Interlocked.Increment(ref _loadingSessionId);
-            _ = app.Dispatcher.BeginInvoke(new Action(() =>
-            {
-                if (Volatile.Read(ref _loadingSessionId) != sessionId) return;
-                if (_loadingWindow != null) return;
-                _loadingWindow = new OcrLoadingWindow();
-                _loadingWindow.Show();
-            }), System.Windows.Threading.DispatcherPriority.Background);
-        }
-
-        private static void HideLoadingIndicator()
-        {
-            Interlocked.Increment(ref _loadingSessionId);
-            var app = System.Windows.Application.Current;
-            if (app == null || app.Dispatcher.HasShutdownStarted) return;
-
-            _ = app.Dispatcher.BeginInvoke(new Action(() =>
-            {
-                OcrLoadingWindow? window = _loadingWindow;
-                _loadingWindow = null;
-                window?.CloseWithFade();
-            }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         private static string FileStatus(string path) => $"{(File.Exists(path) ? "OK" : "MISSING")} {path}";
