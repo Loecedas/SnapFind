@@ -80,7 +80,6 @@ public static class Localization
 
     public static string LabelPaddleSource => IsEnglish ? "Download source" : "下载源";
     public static string LabelPaddleSourceDesc => IsEnglish ? "Where the runtime is downloaded from." : "运行库的下载来源。";
-    public static string LabelPaddlePath => IsEnglish ? "Install location" : "安装位置";
 
     /// <summary>「打开模型目录」按钮的 ToolTip（ToolTip 不参与兜底字典，必须显式赋值）。</summary>
     public static string TipOpenModelsFolder => IsEnglish ? "Open the folder that contains model packs" : "打开模型包所在目录";
@@ -147,7 +146,7 @@ public static class Localization
     public static string CardOcrTitle => IsEnglish ? "OCR engine & model" : "识别引擎与模型";
     public static string CardOcrDesc => IsEnglish ? "Choose the engine and model. Script models can be downloaded on demand and removed at any time." : "选择识别引擎与模型；语系模型按需下载，可随时删除。";
 
-    public static string ScriptModelsDesc => IsEnglish ? "Main model covers Chinese, English, Japanese and Latin; other scripts download on demand." : "主模型覆盖中、英、日与拉丁字母，其余语系按需下载。";
+    public static string ScriptModelsDesc => IsEnglish ? "Main model covers CJK & Latin; others on demand." : "主模型覆盖中、英、日与拉丁字母，其余语系按需下载。";
     public static string ScriptModelsDescPaddle => IsEnglish ? "PaddleOCR script models download on demand." : "PaddleOCR 语系模型按需下载。";
 
     // ---------- 语系包管理 ----------

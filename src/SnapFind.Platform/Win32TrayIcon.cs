@@ -12,7 +12,6 @@ namespace SnapFind
         private const int WM_LBUTTONDOWN = 0x0201;
         private const int WM_LBUTTONUP = 0x0202;
         private const int WM_LBUTTONDBLCLK = 0x0203;
-        private const int WM_RBUTTONUP = 0x0205;
         private const int WM_CONTEXTMENU = 0x007B;
 
         private const uint NIM_ADD = 0x00000000;
@@ -195,7 +194,7 @@ namespace SnapFind
             if (msg == WM_TRAY_CALLBACK)
             {
                 int mouseMsg = unchecked((int)(lParam.ToInt64() & 0xFFFF));
-                if (mouseMsg == WM_RBUTTONUP || mouseMsg == WM_CONTEXTMENU)
+                if (IsContextMenuMessage(mouseMsg))
                 {
                     handled = true;
                     RightClick?.Invoke();
@@ -234,6 +233,12 @@ namespace SnapFind
 
             return IntPtr.Zero;
         }
+
+        /// <summary>
+        /// NOTIFYICON_VERSION_4 下右键点击会先后发送 WM_RBUTTONUP 和 WM_CONTEXTMENU，
+        /// 仅响应 WM_CONTEXTMENU（鼠标右键与键盘上下文菜单键均会触发）以避免菜单关闭后二次弹出。
+        /// </summary>
+        internal static bool IsContextMenuMessage(int mouseMsg) => mouseMsg == WM_CONTEXTMENU;
 
         private void ScheduleLeftClick()
         {

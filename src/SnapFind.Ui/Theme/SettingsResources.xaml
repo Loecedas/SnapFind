@@ -45,32 +45,39 @@
             <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
             <Setter Property="Background" Value="{DynamicResource CardBg}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderMedium}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderLight}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Height" Value="32"/>
             <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="border" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4"
-                                Padding="{TemplateBinding Padding}"
-                                UseLayoutRounding="True"
-                                SnapsToDevicePixels="True">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                        </Border>
+                        <Grid UseLayoutRounding="True" SnapsToDevicePixels="True">
+                            <!-- 底层只画实心背景，上层只画描边，避免单 Border 在圆角拐角处出现内外接缝透底瑕疵 -->
+                            <Border x:Name="bgBorder"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="4"/>
+                            <Border x:Name="border"
+                                    Background="Transparent"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="4"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            </Border>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="{DynamicResource SubtleNoteBg}"/>
+                                <Setter TargetName="bgBorder" Property="Background" Value="{DynamicResource SubtleNoteBg}"/>
                                 <Setter TargetName="border" Property="BorderBrush" Value="#94A3B8"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="{DynamicResource BorderSubLight}"/>
+                                <Setter TargetName="bgBorder" Property="Background" Value="{DynamicResource BorderSubLight}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45"/>
@@ -147,37 +154,39 @@
             <Setter Property="FontWeight" Value="Normal"/>
         </Style>
 
-        <!-- Windows 11 Fluent Switch Toggle Style (40x22px capsule) -->
+        <!-- Windows 11 Fluent Switch Toggle Style (44x22px capsule) -->
         <Style x:Key="FluentSwitchStyle" TargetType="CheckBox">
-            <!-- v4：40x20 胶囊，关闭态用中性灰描边 + 深灰滑块，打开态强调色 + 白滑块 -->
+            <!-- 44x22 偶数胶囊配 14x14 滑块，关闭态用柔和灰描边 + 深灰滑块，打开态强调色（无边框避免双层叠加发虚）+ 白滑块 -->
             <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <Grid Background="Transparent" Width="40" Height="20">
-                            <Border x:Name="track" Width="40" Height="20" CornerRadius="10"
-                                    Background="{DynamicResource InputBg}" BorderBrush="#B3B3B3" BorderThickness="1"
-                                    SnapsToDevicePixels="True">
-                                <Canvas Width="38" Height="18" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="1,0,0,0">
-                                    <Border x:Name="thumb" Width="12" Height="12" CornerRadius="6"
-                                            Background="#4A4A4A" Canvas.Left="4" Canvas.Top="3" SnapsToDevicePixels="True">
-                                        <Border.RenderTransform>
-                                            <TranslateTransform x:Name="thumbTrans" X="0"/>
-                                        </Border.RenderTransform>
-                                    </Border>
-                                </Canvas>
-                            </Border>
+                        <Grid Background="Transparent" Width="44" Height="22">
+                            <Border x:Name="track" Width="44" Height="22" CornerRadius="11"
+                                    Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource BorderMedium}" BorderThickness="1"
+                                    SnapsToDevicePixels="True"/>
+                            <Canvas Width="44" Height="22" IsHitTestVisible="False">
+                                <Ellipse x:Name="thumb" Width="14" Height="14"
+                                         Fill="#4A4A4A" Canvas.Left="4" Canvas.Top="4" SnapsToDevicePixels="True">
+                                    <Ellipse.RenderTransform>
+                                        <TranslateTransform x:Name="thumbTrans" X="0"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                            </Canvas>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="track" Property="Background" Value="{DynamicResource BrandBlue}"/>
-                                <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource BrandBlue}"/>
-                                <Setter TargetName="thumb" Property="Background" Value="#FFFFFF"/>
+                                <Setter TargetName="track" Property="BorderBrush" Value="Transparent"/>
+                                <Setter TargetName="track" Property="BorderThickness" Value="0"/>
+                                <Setter TargetName="thumb" Property="Fill" Value="#FFFFFF"/>
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="thumbTrans" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.16" DecelerationRatio="0.8"/>
+                                            <DoubleAnimation Storyboard.TargetName="thumbTrans" Storyboard.TargetProperty="X" To="22" Duration="0:0:0.16" DecelerationRatio="0.8"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
@@ -574,6 +583,8 @@
         <Style x:Key="DialogCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource CloseButtonStyle}">
             <Setter Property="Width" Value="26"/>
             <Setter Property="Height" Value="26"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>

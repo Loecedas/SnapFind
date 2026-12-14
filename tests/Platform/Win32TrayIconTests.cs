@@ -39,5 +39,13 @@ namespace SnapFind.Tests
             gate.OnLeftButtonDown();
             Assert.Equal(TrayLeftClickGate.UpAction.Ignore, gate.OnLeftButtonUp(hasLeftClickAction: false, hasDoubleClickAction: true));
         }
+
+        [Fact]
+        public void RightClickContextMenu_OnlyDispatchesWmContextMenu()
+        {
+            Assert.True(Win32TrayIcon.IsContextMenuMessage(0x007B));  // WM_CONTEXTMENU
+            Assert.False(Win32TrayIcon.IsContextMenuMessage(0x0204)); // WM_RBUTTONDOWN
+            Assert.False(Win32TrayIcon.IsContextMenuMessage(0x0205)); // WM_RBUTTONUP
+        }
     }
 }

@@ -114,7 +114,6 @@ namespace SnapFind.Tests
                     Assert.Equal("OCR engine", GetTextBlock(window, "LabelOcrEngineText")?.Text);
                     Assert.Equal("OCR model", GetTextBlock(window, "LabelOcrModelText")?.Text);
                     Assert.Equal("Download source", GetTextBlock(window, "LabelPaddleSourceText")?.Text);
-                    Assert.Equal("Install location", GetTextBlock(window, "LabelPaddlePathText")?.Text);
 
                     foreach (string name in new[]
                     {
@@ -122,7 +121,7 @@ namespace SnapFind.Tests
                         "LabelRadioAbout", "CardEngineTitleText",
                         "CardEngineDescText", "CardHotkeysTitleText", "CardHotkeysDescText", "PluginsTitleText",
                         "PluginsDescText", "AboutBrandTitleText", "LabelOcrEngineText", "LabelOcrModelText",
-                        "LabelPaddleSourceText", "LabelPaddlePathText",
+                        "LabelPaddleSourceText",
                         "LabelLanguageText", "LabelSearchEngineText", "LabelResultFontSizeText"
                     })
                     {

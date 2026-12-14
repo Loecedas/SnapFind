@@ -29,35 +29,35 @@
         <Style x:Key="PrimaryButton" TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource ThemeAccent}"/>
             <Setter Property="Foreground" Value="#FFFFFF"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccent}"/>
-            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Height" Value="32"/>
             <Setter Property="MinWidth" Value="88"/>
             <Setter Property="Padding" Value="16,0"/>
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="border"
                                 Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
+                                BorderThickness="0"
                                 CornerRadius="4"
                                 Padding="{TemplateBinding Padding}"
+                                UseLayoutRounding="True"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="border" Property="Background" Value="{DynamicResource ThemeAccentHover}"/>
-                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource ThemeAccentHover}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="border" Property="Background" Value="{DynamicResource ThemeAccentActive}"/>
-                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource ThemeAccentActive}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -67,18 +67,23 @@
     </Window.Resources>
 
     <!-- 外框统一走 DialogFrameStyle：白底上必须读得出"这是一扇窗"。
-         留白从 18 加到 28，否则 28 半径的阴影会被窗口边界裁掉大半。 -->
-    <Border Margin="20"
-            Style="{StaticResource DialogFrameStyle}">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="20"
-                              ShadowDepth="6"
-                              Direction="270"
-                              Color="#0F172A"
-                              Opacity="0.12"/>
-        </Border.Effect>
+         阴影放在独立底层兄弟 Border 上，避免 DropShadowEffect 把内部文字与圆角按钮位图化导致发虚。 -->
+    <Grid Margin="20" SnapsToDevicePixels="True" UseLayoutRounding="True">
+        <Border x:Name="ShadowLayerBorder"
+                Background="{DynamicResource CardBg}"
+                CornerRadius="8">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="20"
+                                  ShadowDepth="6"
+                                  Direction="270"
+                                  Color="#0F172A"
+                                  Opacity="0.12"/>
+            </Border.Effect>
+        </Border>
 
-        <Grid SnapsToDevicePixels="True" UseLayoutRounding="True">
+        <Border x:Name="DialogShellBorder"
+                Style="{StaticResource DialogFrameStyle}">
+            <Grid SnapsToDevicePixels="True" UseLayoutRounding="True">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
@@ -150,6 +155,7 @@
                             Orientation="Horizontal"
                             HorizontalAlignment="Right"/>
             </Border>
-        </Grid>
-    </Border>
+            </Grid>
+        </Border>
+    </Grid>
 </Window>

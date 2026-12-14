@@ -30,10 +30,6 @@ namespace SnapFind
 
         private static extern bool SetDllDirectory(string lpPathName);
 
-        [DllImport("dwmapi.dll")]
-
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-
         private static Mutex? _mutex;
         private static bool _ownsMutex;
         private static int _mutexOwnerThreadId;
@@ -1774,33 +1770,21 @@ namespace SnapFind
         }
 
         internal void OpenSettings(string tab = "settings")
-
         {
-
             foreach (Window win in Current.Windows)
-
             {
-
                 if (win is SettingsWindow activeWin)
-
                 {
-
                     activeWin.SelectTab(tab);
-
-                    activeWin.Activate();
-
+                    BringWindowToFront(activeWin);
                     return;
-
                 }
-
             }
 
             var settingsWin = new SettingsWindow(tab);
-
             settingsWin.ClipboardService = AppServices.Clipboard;
-
             settingsWin.Show();
-
+            BringWindowToFront(settingsWin);
         }
 
         private void CompletePluginCaptureAsCanceled()

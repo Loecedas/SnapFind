@@ -27,7 +27,7 @@ namespace SnapFind
             { "官方失败时自动回退到加速镜像", "Official first, switches to the accelerated mirror on timeout" },
             { "检查更新", "Check for updates" },
             { "复制", "Copy" },
-            { "打开模型目录", "Open model folder" },
+            { "打开模型目录", "Open folder" },
             { "无第三方遥测", "No third-party telemetry" },
             { "设置界面语言、默认搜索引擎和结果字号，修改会自动保存。", "Choose the interface language, default search engine and result font size. Changes are saved automatically." },
             { "修改自动保存", "Changes save automatically" },
