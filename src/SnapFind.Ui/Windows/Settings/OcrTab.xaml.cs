@@ -21,6 +21,7 @@ namespace SnapFind
         private void RapidModelComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => Owner?.RapidModelComboBox_SelectionChanged(sender, e);
         private void PaddleModelComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => Owner?.PaddleModelComboBox_SelectionChanged(sender, e);
         private void OcrSmallTierDownload_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.OcrSmallTierDownload_Click(sender, e);
+        private void OcrSmallTierCancel_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.OcrSmallTierCancel_Click(sender, e);
         private void PaddleTierDownload_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.PaddleTierDownload_Click(sender, e);
         private void PaddleRemoveButton_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.PaddleRemoveButton_Click(sender, e);
     }

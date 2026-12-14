@@ -51,9 +51,6 @@ namespace SnapFind
         private readonly Viewbox _headerIconViewbox;
         private FrameworkElement? _dialogBody;
 
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
-
         public FluentDialogWindow(string title, bool isEnglish = false)
         {
             Title = title;
@@ -86,25 +83,15 @@ namespace SnapFind
                 ResizeBorderThickness = new Thickness(6),
                 GlassFrameThickness = new Thickness(0),
                 UseAeroCaptionButtons = false,
-                CornerRadius = new CornerRadius(8, 8, 0, 0)
+                CornerRadius = new CornerRadius(0)
             };
             WindowChrome.SetWindowChrome(this, chrome);
 
-            // ── 圆角 + 深色标题栏（DWM）：attr 33 = 圆角偏好，attr 20 = 深色模式 ──
+            // ── 圆角 + 深色标题栏（DWM）：仅 Win11 启用系统圆角，Win10 保持直角 ──
             SourceInitialized += (_, _) =>
             {
-                try
-                {
-                    var hwnd = new WindowInteropHelper(this).Handle;
-                    if (hwnd == IntPtr.Zero) return;
-
-                    int corner = 2; // DWMWCP_ROUND
-                    _ = DwmSetWindowAttribute(hwnd, 33, ref corner, sizeof(int));
-
-                    int dark = ThemeService.IsWindowsDarkMode() ? 1 : 0;
-                    _ = DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
-                }
-                catch { }
+                var hwnd = new WindowInteropHelper(this).Handle;
+                WindowCornerHelper.ApplySystemCornerAndDarkMode(hwnd, applyDarkMode: true);
             };
 
             var root = new Grid();
@@ -192,7 +179,7 @@ namespace SnapFind
                 Padding = new Thickness(0),
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0),
+                Margin = new Thickness(0, -1, -1, 0),
                 ToolTip = isEnglish ? "Close" : "关闭"
             };
             WindowChrome.SetIsHitTestVisibleInChrome(_closeButton, true);
@@ -258,7 +245,7 @@ namespace SnapFind
             {
                 BorderBrush = Brush("DialogBorder", Color.FromRgb(0xCB, 0xD5, 0xE1)),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(0),
                 Child = root
             };
             Content = shell;

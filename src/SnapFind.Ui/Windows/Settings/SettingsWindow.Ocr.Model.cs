@@ -115,16 +115,21 @@ namespace SnapFind
                     ? Localization.ModelTierMissingHint(sizeMb)
                     : Localization.OcrModelNotFoundHint;
             }
+            bool downloading = _rapidSmallCts != null;
             if (OcrTab.OcrSmallTierDownloadButton != null)
             {
-                OcrTab.OcrSmallTierDownloadButton.Visibility = downloadable ? Visibility.Visible : Visibility.Collapsed;
-                OcrTab.OcrSmallTierDownloadButton.IsEnabled = downloadable;
+                OcrTab.OcrSmallTierDownloadButton.Visibility = (downloadable && !downloading) ? Visibility.Visible : Visibility.Collapsed;
+                OcrTab.OcrSmallTierDownloadButton.IsEnabled = downloadable && !downloading;
+            }
+            if (OcrTab.OcrSmallTierCancelButton != null)
+            {
+                OcrTab.OcrSmallTierCancelButton.Visibility = downloading ? Visibility.Visible : Visibility.Collapsed;
             }
             if (OcrTab.OcrSmallTierDownloadText != null)
             {
                 OcrTab.OcrSmallTierDownloadText.Text = Localization.BtnDownloadSize(sizeMb);
             }
-            if (OcrTab.OcrSmallTierProgressText != null)
+            if (OcrTab.OcrSmallTierProgressText != null && !downloading)
             {
                 OcrTab.OcrSmallTierProgressText.Visibility = Visibility.Collapsed;
             }
@@ -151,6 +156,10 @@ namespace SnapFind
             if (OcrTab.OcrSmallTierDownloadButton != null)
             {
                 OcrTab.OcrSmallTierDownloadButton.IsEnabled = true;
+            }
+            if (OcrTab.OcrSmallTierCancelButton != null)
+            {
+                OcrTab.OcrSmallTierCancelButton.Visibility = Visibility.Collapsed;
             }
             if (OcrTab.RapidModelActionRow != null)
             {
@@ -186,11 +195,6 @@ namespace SnapFind
             if (OcrTab.PaddleStatusTitleText != null) OcrTab.PaddleStatusTitleText.Text = string.Empty;
             if (OcrTab.PaddleStatusText != null) OcrTab.PaddleStatusText.Text = string.Empty;
             if (OcrTab.TipPaddleModelText != null) OcrTab.TipPaddleModelText.Text = string.Empty;
-            if (OcrTab.PaddlePathText != null)
-            {
-                OcrTab.PaddlePathText.Text = string.Empty;
-                OcrTab.PaddlePathText.ToolTip = null;
-            }
         }
 
         internal void RapidModelComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

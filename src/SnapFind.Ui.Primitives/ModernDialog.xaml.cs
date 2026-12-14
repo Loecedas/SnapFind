@@ -38,6 +38,9 @@ namespace SnapFind
         {
             ThemeService.ApplyTheme();
             InitializeComponent();
+            var shellRadius = WindowCornerHelper.GetShellCornerRadius(8);
+            if (ShadowLayerBorder != null) ShadowLayerBorder.CornerRadius = shellRadius;
+            if (DialogShellBorder != null) DialogShellBorder.CornerRadius = shellRadius;
             _buttonMode = button;
             _details = details;
             _confirmLabel = confirmLabel;

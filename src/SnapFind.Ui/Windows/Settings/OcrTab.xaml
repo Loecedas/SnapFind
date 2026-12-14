@@ -102,15 +102,16 @@
                                                                 <TextBlock TextWrapping="Wrap" x:Name="RapidStatusTitleText" Text="PP-OCRv6 small 尚未下载" FontWeight="Normal" FontSize="14" Foreground="{DynamicResource TextMain}"/>
                                                                 <TextBlock TextWrapping="Wrap" x:Name="RapidStatusHintText" Text="约 28 MB" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
                                                             </StackPanel>
-                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                                <TextBlock x:Name="OcrSmallTierProgressText" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,10,0" VerticalAlignment="Center" Visibility="Collapsed"/>
-                                                                <Button x:Name="OcrSmallTierDownloadButton" Style="{DynamicResource ModernButton}" Height="32" Padding="14,0" FontSize="12.5" VerticalAlignment="Center" Click="OcrSmallTierDownload_Click">
-                                                                    <StackPanel Orientation="Horizontal">
-                                                                        <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoDownload}" Stroke="{DynamicResource TextMain}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                                        <TextBlock x:Name="OcrSmallTierDownloadText" Text="下载" VerticalAlignment="Center"/>
-                                                                    </StackPanel>
-                                                                </Button>
-                                                            </StackPanel>
+                                                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                                    <TextBlock x:Name="OcrSmallTierProgressText" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,10,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                                                    <Button x:Name="OcrSmallTierDownloadButton" Style="{DynamicResource ModernButton}" Height="32" Padding="14,0" FontSize="12.5" VerticalAlignment="Center" Click="OcrSmallTierDownload_Click">
+                                                                        <StackPanel Orientation="Horizontal">
+                                                                            <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoDownload}" Stroke="{DynamicResource TextMain}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                                            <TextBlock x:Name="OcrSmallTierDownloadText" Text="下载" VerticalAlignment="Center"/>
+                                                                        </StackPanel>
+                                                                    </Button>
+                                                                    <Button x:Name="OcrSmallTierCancelButton" Click="OcrSmallTierCancel_Click" Style="{DynamicResource ModernButton}" Height="32" Padding="14,0" FontSize="12.5" Visibility="Collapsed" VerticalAlignment="Center" Content="取消"/>
+                                                                </StackPanel>
                                                         </Grid>
                                                     </Border>
                                                 </StackPanel>
@@ -152,7 +153,7 @@
                                                         </StackPanel>
                                                     </Border>
 
-                                                    <Border x:Name="PaddleSourceRow" BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Padding="0,16,0,16">
+                                                    <Border x:Name="PaddleSourceRow" BorderBrush="{DynamicResource BorderSubLight}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*"/>
@@ -163,17 +164,6 @@
                                                                 <TextBlock x:Name="TipPaddleSourceText" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
                                                             </StackPanel>
                                                             <ComboBox x:Name="PaddleDownloadSourceComboBox" Grid.Column="1" Width="200" Height="32" HorizontalAlignment="Right" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}" Template="{StaticResource ThemeComboBoxTemplate}"/>
-                                                        </Grid>
-                                                    </Border>
-
-                                                    <Border Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,0">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Grid.Column="0" x:Name="LabelPaddlePathText" Text="安装位置" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                                            <TextBlock Grid.Column="1" x:Name="PaddlePathText" Text="SnapFind\libs\paddle" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
                                                         </Grid>
                                                     </Border>
                                                 </StackPanel>
@@ -226,7 +216,7 @@
                                                                 <!-- 图标固定 34×34（不要拉伸成竖条）。
                                                                          对齐靠"两侧高度相同"：文字两行各锁 16px + 2px 间距 = 34px，
                                                                          与图标等高，都垂直居中，中心自然重合。 -->
-                                                                <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8" Background="{DynamicResource SubtleNoteBg}" VerticalAlignment="Center">
+                                                                <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8" Background="{DynamicResource SubtleNoteBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="1" VerticalAlignment="Center">
                                                                     <TextBlock Text="{Binding Glyph}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                                 </Border>
                                                                 <StackPanel Grid.Column="1" Margin="13,0,12,0" VerticalAlignment="Center">

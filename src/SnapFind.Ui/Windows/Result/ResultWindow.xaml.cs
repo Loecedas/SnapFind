@@ -342,12 +342,6 @@ namespace SnapFind
 
 
 
-        [DllImport("dwmapi.dll")]
-
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-
-
-
         [DllImport("user32.dll", SetLastError = true)]
 
         private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
@@ -648,15 +642,7 @@ namespace SnapFind
 
                 var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
 
-                if (Environment.OSVersion.Version.Major >= 10 && Environment.OSVersion.Version.Build >= 22000)
-
-                {
-
-                    int preference = 2; // DWMWCP_ROUND
-
-                    DwmSetWindowAttribute(hwnd, 33, ref preference, sizeof(int));
-
-                }
+                WindowCornerHelper.ApplySystemCornerAndDarkMode(hwnd);
 
 
 

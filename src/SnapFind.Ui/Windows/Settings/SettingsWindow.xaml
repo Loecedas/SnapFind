@@ -41,7 +41,7 @@
 
 
     <!-- Outer Window Shell: 12px Radius, #CBD5E1 Border -->
-    <Border Background="{DynamicResource SettingsPageBg}" BorderBrush="{DynamicResource BorderMedium}" BorderThickness="1" CornerRadius="0">
+    <Border x:Name="WindowShellBorder" Background="{DynamicResource SettingsPageBg}" BorderBrush="{DynamicResource BorderMedium}" BorderThickness="1" CornerRadius="0">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="44"/> <!-- Titlebar Height 44 -->
@@ -49,14 +49,15 @@
             </Grid.RowDefinitions>
 
             <!-- 1. Titlebar (Quiet Precision: #F1F4F8, bottom border #E2E8F0) -->
-            <Border Grid.Row="0" Background="{DynamicResource TitlebarBg}" BorderBrush="{DynamicResource BorderLight}" BorderThickness="0,0,0,1" CornerRadius="0">
-                <Grid>
+            <Grid Grid.Row="0" Background="{DynamicResource TitlebarBg}">
+                <Border Height="1" Background="{DynamicResource BorderLight}" VerticalAlignment="Bottom" Panel.ZIndex="0" IsHitTestVisible="False"/>
+                <Grid Panel.ZIndex="1">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <!-- Brand Section Left -->
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="11,0,0,0" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="False">
+                    <!-- Brand Section Left (19px = 8+11 与侧边栏图标左边缘对齐，折叠态 (56-18)/2=19px 同样对齐) -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="19,0,0,0" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="False">
                         <!-- 纯矢量应用图标 -->
                         <Image Width="28" Height="28" Margin="0,0,10,0"
                                Source="{x:Static primitives:AppBrandIcon.Logo}" Stretch="Uniform"/>
@@ -64,7 +65,7 @@
                     </StackPanel>
 
                     <!-- Window Controls Right -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <StackPanel x:Name="TitlebarButtonsPanel" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,-1,-1,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
                         <Button Click="MinimizeButton_Click" Width="44" Height="44" Background="Transparent" BorderThickness="0" Cursor="Arrow" Focusable="False" FocusVisualStyle="{x:Null}">
                             <Button.Style>
                                 <Style TargetType="Button">
@@ -111,7 +112,7 @@
                                 AutomationProperties.Name="{x:Static local:Localization.A11yClose}"/>
                     </StackPanel>
                 </Grid>
-            </Border>
+            </Grid>
 
             <!-- 2. Main Workspace (Sidebar + Content Viewport) -->
             <Grid Grid.Row="1" x:Name="WorkspaceGrid">
@@ -171,8 +172,8 @@
                                     <TextBlock x:Name="LabelRadioPlugins" Text="扩展插件" VerticalAlignment="Center" Margin="11,-1,0,0"/>
                                 </StackPanel>
                                 <!-- 计数徽标：贴右侧，留 8px 内边距避开窄侧栏裁切 -->
-                                <Border x:Name="BadgeNavPluginsBorder" CornerRadius="9" Background="{DynamicResource ThemeWindowBg}" BorderBrush="{DynamicResource BrandBlueBorder}" BorderThickness="1" MinWidth="16" Height="16" Padding="4,0" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,8,0">
-                                    <TextBlock x:Name="BadgeNavPluginsCount" Text="0" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource BrandBlue}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"/>
+                                <Border x:Name="BadgeNavPluginsBorder" CornerRadius="9" Background="{DynamicResource ThemeWindowBg}" BorderBrush="{DynamicResource BrandBlueBorder}" BorderThickness="1" MinWidth="18" Height="18" Padding="4,0" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,8,0">
+                                    <TextBlock x:Name="BadgeNavPluginsCount" Text="0" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="10.5" FontWeight="SemiBold" LineStackingStrategy="BlockLineHeight" LineHeight="11" Foreground="{DynamicResource BrandBlue}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0,1.5,0,0" TextAlignment="Center"/>
                                 </Border>
                             </Grid>
                         </RadioButton>

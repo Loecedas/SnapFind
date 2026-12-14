@@ -67,6 +67,8 @@ namespace SnapFind
         /// 标题跟随所选档位，状态来自真实磁盘探测，按钮按三态（未装/不完整/就绪）切换。
         /// 只在 Paddle 区块可见时调用（由 <see cref="RefreshEnginePanels"/> 保证）。
         /// </summary>
+        private System.Threading.CancellationTokenSource? _rapidSmallCts;
+
         private void UpdatePaddleRuntimeUi()
         {
             if (OcrTab?.PaddleStatusText == null || OcrTab.PaddleInstallButton == null) return;
@@ -81,9 +83,6 @@ namespace SnapFind
             }
             OcrTab.PaddleStatusText.Text = PaddleRuntimeManager.GetStatusText(model, Localization.IsEnglish);
             if (OcrTab.TipPaddleModelText != null) OcrTab.TipPaddleModelText.Text = Localization.OcrModelSizeHint;
-            PaddlePathText.Text = PaddleRuntimeManager.RuntimeDirectory;
-            // 路径通常很长，文本框会被省略号截断；把完整路径挂到 ToolTip 上
-            PaddlePathText.ToolTip = PaddleRuntimeManager.RuntimeDirectory;
             // 动作按钮文案跟随真实磁盘状态，不再固定「下载或修复」
             OcrTab.PaddleInstallButton.Content = GetPaddleActionLabel(state);
             PaddleRemoveButton.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
@@ -822,15 +821,34 @@ namespace SnapFind
         }
 
         /// <summary>下载 RapidOCR 的 small 档（默认只随包 tiny）。</summary>
+        internal void OcrSmallTierCancel_Click(object sender, RoutedEventArgs e)
+        {
+            _rapidSmallCts?.Cancel();
+        }
+
         internal async void OcrSmallTierDownload_Click(object sender, RoutedEventArgs e)
         {
+            if (_rapidSmallCts != null) return;
             var button = OcrTab?.OcrSmallTierDownloadButton;
+            var cancelButton = OcrTab?.OcrSmallTierCancelButton;
             var progressText = OcrTab?.OcrSmallTierProgressText;
             if (button == null) return;
 
+            _rapidSmallCts = new System.Threading.CancellationTokenSource();
+            button.Visibility = Visibility.Collapsed;
             button.IsEnabled = false;
+            if (cancelButton != null)
+            {
+                cancelButton.IsEnabled = true;
+                cancelButton.Visibility = Visibility.Visible;
+            }
+            if (OcrEngineComboBox != null) OcrEngineComboBox.IsEnabled = false;
             if (progressText != null)
             {
+                if (TryFindResource("BrandBlue") is System.Windows.Media.Brush brandBrush)
+                {
+                    progressText.Foreground = brandBrush;
+                }
                 progressText.Visibility = Visibility.Visible;
                 progressText.Text = Localization.IsEnglish ? "Downloading…" : "正在下载…";
             }
@@ -845,7 +863,7 @@ namespace SnapFind
                     }
                 });
 
-                await RapidTierInstaller.InstallAsync("PP-OCRv6_small", progress, System.Threading.CancellationToken.None);
+                await RapidTierInstaller.InstallAsync("PP-OCRv6_small", progress, _rapidSmallCts.Token);
 
                 if (progressText != null)
                 {
@@ -853,8 +871,14 @@ namespace SnapFind
                 }
 
                 // 装好后刷新可用性（small 项变为可选），并让引擎按新档位重载。
-                RefreshOcrCapabilityUi();
                 OcrHelper.StartInitialize();
+            }
+            catch (OperationCanceledException)
+            {
+                if (progressText != null)
+                {
+                    progressText.Text = Localization.IsEnglish ? "Cancelled" : "已取消";
+                }
             }
             catch (Exception ex)
             {
@@ -863,10 +887,24 @@ namespace SnapFind
                     progressText.Text = Localization.IsEnglish ? "Download failed" : "下载失败";
                 }
                 try { DiagLog.Error("OcrTier", ex.Message, ex); } catch { }
-                button.IsEnabled = true;
-                ModernDialog.Show(
-                    Localization.IsEnglish ? "Failed to download the model." : "模型下载失败。",
-                    Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Error, owner: this, details: ex.Message);
+                if (IsVisible)
+                {
+                    ModernDialog.Show(
+                        Localization.IsEnglish ? "Failed to download the model." : "模型下载失败。",
+                        Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Error, owner: this, details: ex.Message);
+                }
+            }
+            finally
+            {
+                _rapidSmallCts.Dispose();
+                _rapidSmallCts = null;
+                if (progressText != null && TryFindResource("TextSecondary") is System.Windows.Media.Brush secBrush)
+                {
+                    progressText.Foreground = secBrush;
+                }
+                if (cancelButton != null) cancelButton.Visibility = Visibility.Collapsed;
+                if (OcrEngineComboBox != null) OcrEngineComboBox.IsEnabled = true;
+                if (IsLoaded) RefreshOcrCapabilityUi();
             }
         }
 

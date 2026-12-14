@@ -271,7 +271,6 @@ namespace SnapFind
         private System.Windows.Controls.TextBlock ChipLangEnText => OcrTab.ChipLangEnText;
         private System.Windows.Controls.TextBlock BasePackageMetaText => OcrTab.BasePackageMetaText;
         private System.Windows.Controls.ComboBox OcrEngineComboBox => OcrTab.OcrEngineComboBox;
-        private System.Windows.Controls.TextBlock LabelPaddlePathText => OcrTab.LabelPaddlePathText;
         private System.Windows.Controls.ComboBoxItem OcrEngineItemRapid => OcrTab.OcrEngineItemRapid;
         private System.Windows.Controls.ComboBoxItem OcrEngineItemPaddle => OcrTab.OcrEngineItemPaddle;
         private System.Windows.Controls.TextBlock LabelOcrModelText => OcrTab.LabelOcrModelText;
@@ -288,7 +287,6 @@ namespace SnapFind
         private System.Windows.Controls.TextBlock PaddleStatusTitleText => OcrTab.PaddleStatusTitleText;
         private System.Windows.Controls.StackPanel PaddleOptionsPanel => OcrTab.PaddleOptionsPanel;
         private System.Windows.Controls.TextBlock CardEngineTitleText => OcrTab.CardEngineTitleText;
-        private System.Windows.Controls.TextBlock PaddlePathText => OcrTab.PaddlePathText;
         private System.Windows.Controls.Button PaddleCancelButton => OcrTab.PaddleCancelButton;
         private System.Windows.Controls.Button BtnChangePackStorage => OcrTab.BtnChangePackStorage;
         private System.Windows.Controls.StackPanel PanelRapidModel => OcrTab.PanelRapidModel;
@@ -381,9 +379,6 @@ namespace SnapFind
             _ => "general"
         };
 
-        [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern int GetWindowLong(IntPtr hwnd, int index);
 
@@ -443,6 +438,14 @@ namespace SnapFind
         private void Window_StateChanged(object? sender, EventArgs e)
         {
             bool maximized = WindowState == WindowState.Maximized;
+            if (WindowShellBorder != null)
+            {
+                WindowShellBorder.BorderThickness = maximized ? new Thickness(0) : new Thickness(1);
+            }
+            if (TitlebarButtonsPanel != null)
+            {
+                TitlebarButtonsPanel.Margin = maximized ? new Thickness(0) : new Thickness(0, -1, -1, 0);
+            }
             if (MaximizeIconPath != null)
             {
                 object? geometry = FindResource(maximized ? "GeoRestore" : "GeoMaximize");
@@ -947,11 +950,7 @@ namespace SnapFind
             try
             {
                 var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-                if (Environment.OSVersion.Version.Major >= 10 && Environment.OSVersion.Version.Build >= 22000)
-                {
-                    int preference = 2; // DWMWCP_ROUND
-                    DwmSetWindowAttribute(hwnd, 33, ref preference, sizeof(int));
-                }
+                WindowCornerHelper.ApplySystemCornerAndDarkMode(hwnd);
 
                 var src = System.Windows.Interop.HwndSource.FromHwnd(hwnd);
                 if (src != null) src.AddHook(WndProc_MinMax);
@@ -1180,7 +1179,6 @@ namespace SnapFind
             if (LabelPaddleModelText != null) LabelPaddleModelText.Text = Localization.LabelOcrModel;
             if (TipPaddleModelText != null) TipPaddleModelText.Text = Localization.OcrModelSizeHint;
             if (LabelPaddleSourceText != null) LabelPaddleSourceText.Text = Localization.LabelPaddleSource;
-            if (LabelPaddlePathText != null) LabelPaddlePathText.Text = Localization.LabelPaddlePath;
             // 引擎下拉项：之前这里是写死的中文括号，英文模式下依然是中文
             if (OcrEngineItemRapid != null) OcrEngineItemRapid.Content = Localization.OcrEngineOptionRapid;
             if (OcrEngineItemPaddle != null) OcrEngineItemPaddle.Content = Localization.OcrEngineOptionPaddle;
@@ -1193,6 +1191,7 @@ namespace SnapFind
             }
             if (PaddleRemoveButton != null) PaddleRemoveButton.Content = Localization.BtnRemovePaddle;
             if (PaddleCancelButton != null) PaddleCancelButton.Content = Localization.BtnCancelPaddleDownload;
+            if (OcrTab?.OcrSmallTierCancelButton != null) OcrTab.OcrSmallTierCancelButton.Content = Localization.BtnCancelPaddleDownload;
             if (LabelResultFontSizeText != null) LabelResultFontSizeText.Text = Localization.LabelResultFontSize;
             if (LabelScreenshotHotkeyText != null) LabelScreenshotHotkeyText.Text = Localization.LabelScreenshotHotkey;
             if (LabelScreenshotHotkeyText != null) LabelScreenshotHotkeyText.ToolTip = Localization.HotkeyTooltip;
