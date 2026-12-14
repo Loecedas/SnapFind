@@ -10,7 +10,7 @@
     <ApplicationManifest>Assets\app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <DefineConstants>$(DefineConstants);USE_RAPID_OCR</DefineConstants>
-    <Version>2.6.2</Version>
+    <Version>2.6.3</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
     <BaseOutputPath>bin\SnapFind\</BaseOutputPath>
