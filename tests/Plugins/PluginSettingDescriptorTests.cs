@@ -104,12 +104,14 @@ namespace SnapFind.Tests
         public void Descriptor_NullLists_AreNormalizedToEmpty()
         {
             var descriptor = JsonSerializer.Deserialize<PluginSettingDescriptor>(
-                """{"key":"x","values":null,"valueLabels":null,"items":null}""", JsonOptions)!;
+                """{"key":"x","values":null,"valueLabels":null,"valueLabelsEn":null,"items":null}""", JsonOptions)!;
 
             Assert.NotNull(descriptor.Values);
             Assert.Empty(descriptor.Values);
             Assert.NotNull(descriptor.ValueLabels);
             Assert.Empty(descriptor.ValueLabels);
+            Assert.NotNull(descriptor.ValueLabelsEn);
+            Assert.Empty(descriptor.ValueLabelsEn);
             Assert.NotNull(descriptor.Items);
             Assert.Empty(descriptor.Items);
         }
@@ -134,6 +136,25 @@ namespace SnapFind.Tests
             Assert.Equal("自动", descriptor.ValueLabelAt(0));
             Assert.Equal("手动", descriptor.ValueLabelAt(1));
             Assert.Equal("", descriptor.ValueLabelAt(5));
+        }
+
+        [Fact]
+        public void Descriptor_ValueLabelsEn_ProvideEnglishDisplayNamesAndFallback()
+        {
+            var descriptor = JsonSerializer.Deserialize<PluginSettingDescriptor>(
+                """{"key":"mode","type":"enum","values":["a","b","c"],"valueLabels":["自动","手动"],"valueLabelsEn":["Auto",""]}""",
+                JsonOptions)!;
+
+            // 英文模式：优先返回 valueLabelsEn，空白或越界依次回退 valueLabels 与 values
+            Assert.Equal("Auto", descriptor.ValueLabelAt(0, isEnglish: true));
+            Assert.Equal("手动", descriptor.ValueLabelAt(1, isEnglish: true));
+            Assert.Equal("c", descriptor.ValueLabelAt(2, isEnglish: true));
+            Assert.Equal("", descriptor.ValueLabelAt(-1, isEnglish: true));
+            Assert.Equal("", descriptor.ValueLabelAt(5, isEnglish: true));
+
+            // 中文模式：始终忽略 valueLabelsEn
+            Assert.Equal("自动", descriptor.ValueLabelAt(0, isEnglish: false));
+            Assert.Equal("自动", descriptor.ValueLabelAt(0));
         }
 
         [Fact]

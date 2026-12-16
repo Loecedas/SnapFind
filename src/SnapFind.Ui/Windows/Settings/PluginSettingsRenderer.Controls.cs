@@ -466,10 +466,10 @@ namespace SnapFind
             combo.SetResourceReference(Control.ForegroundProperty, "TextMain");
             combo.SetResourceReference(Control.BorderBrushProperty, "BorderMedium");
 
-            foreach (string value in d.Values)
+            for (int i = 0; i < d.Values.Count; i++)
             {
                 // 显示名与存储值分离：Items 放显示名，SelectedIndex 映射回 Values。
-                combo.Items.Add(d.ValueLabelAt(d.Values.IndexOf(value)));
+                combo.Items.Add(d.ValueLabelAt(i, _isEnglish));
             }
 
             int selected = d.Values.FindIndex(v => string.Equals(v, LoadEnum(d), StringComparison.OrdinalIgnoreCase));

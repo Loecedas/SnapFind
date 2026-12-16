@@ -47,12 +47,13 @@ namespace SnapFind
                 var dlg = new Microsoft.Win32.OpenFileDialog
                 {
                     Title = Localization.IsEnglish ? "Select Plugin Package" : "选择插件安装包",
-                    Filter = Localization.PluginsFilterText
+                    Filter = Localization.PluginsFilterText,
+                    Multiselect = true
                 };
 
-                if (dlg.ShowDialog() == true)
+                if (dlg.ShowDialog() == true && dlg.FileNames.Length > 0)
                 {
-                    ImportPluginPackage(dlg.FileName);
+                    ImportPluginPaths(dlg.FileNames);
                 }
             }
             catch (Exception ex)
@@ -165,8 +166,94 @@ namespace SnapFind
             }
         }
 
+        private enum PluginImportOutcome
+        {
+            Loaded,
+            StagedUpdate,
+            Failed
+        }
+
+        private readonly record struct PluginImportResult(
+            PluginImportOutcome Outcome,
+            string DisplayName,
+            string? ErrorMessage = null);
+
+        private static bool IsSupportedDropPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            return Directory.Exists(path) ||
+                   string.Equals(Path.GetExtension(path), ".zip", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>支持单选或多选导入插件（.zip 或文件夹）。</summary>
+        private void ImportPluginPaths(IReadOnlyList<string> paths)
+        {
+            if (paths == null || paths.Count == 0) return;
+
+            if (paths.Count == 1)
+            {
+                string single = paths[0];
+                if (Directory.Exists(single)) ImportPluginDirectory(single, interactive: true);
+                else ImportPluginPackage(single, interactive: true);
+                return;
+            }
+
+            int loadedCount = 0;
+            var stagedNames = new List<string>();
+            var failedItems = new List<string>();
+
+            foreach (string path in paths)
+            {
+                PluginImportResult result = Directory.Exists(path)
+                    ? ImportPluginDirectory(path, interactive: false)
+                    : ImportPluginPackage(path, interactive: false);
+
+                switch (result.Outcome)
+                {
+                    case PluginImportOutcome.Loaded:
+                        loadedCount++;
+                        break;
+                    case PluginImportOutcome.StagedUpdate:
+                        stagedNames.Add(result.DisplayName);
+                        break;
+                    case PluginImportOutcome.Failed:
+                        string label = Path.GetFileName(path);
+                        if (string.IsNullOrWhiteSpace(label)) label = result.DisplayName;
+                        failedItems.Add(string.IsNullOrWhiteSpace(result.ErrorMessage)
+                            ? label
+                            : $"{label}（{result.ErrorMessage}）");
+                        break;
+                }
+            }
+
+            if (failedItems.Count > 0)
+            {
+                string header = Localization.IsEnglish
+                    ? $"{failedItems.Count} plugin(s) failed to import:"
+                    : $"有 {failedItems.Count} 个插件导入失败：";
+                ModernDialog.Show(
+                    header + "\n\n" + string.Join("\n", failedItems),
+                    Localization.TitleError,
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning,
+                    owner: this);
+            }
+
+            if (stagedNames.Count > 0)
+            {
+                string sep = Localization.IsEnglish ? ", " : "、";
+                PromptRestartForPluginUpdate(string.Join(sep, stagedNames));
+            }
+            else if (loadedCount > 0)
+            {
+                ShowPluginsNotice(Localization.IsEnglish
+                    ? $"Imported {loadedCount} plugins"
+                    : $"已成功导入 {loadedCount} 个扩展插件");
+            }
+        }
+
         /// <summary>导入单个插件包（.zip）。</summary>
-        private void ImportPluginPackage(string fileName)
+        private PluginImportResult ImportPluginPackage(string fileName, bool interactive = true)
         {
             string pluginsDir = GetPluginsDirectory();
             if (!Directory.Exists(pluginsDir))
@@ -180,43 +267,53 @@ namespace SnapFind
 
             if (ext == ".zip")
             {
-                if (!TryInstallPluginZip(fileName, null, out bool stagedUpdate, out detectedPluginName, out targetPluginDir))
+                if (!TryInstallPluginZip(fileName, null, out bool stagedUpdate, out detectedPluginName, out targetPluginDir, out string? zipError))
                 {
-                    return;
+                    return new PluginImportResult(PluginImportOutcome.Failed, detectedPluginName, zipError);
                 }
 
                 if (stagedUpdate)
                 {
-                    PromptRestartForPluginUpdate(detectedPluginName);
-                    return;
+                    if (interactive) PromptRestartForPluginUpdate(detectedPluginName);
+                    return new PluginImportResult(PluginImportOutcome.StagedUpdate, detectedPluginName);
                 }
             }
             else
             {
-                // 不再把「什么都没装」当成功：不支持的类型直接报错退出
-                ModernDialog.Show(
-                    Localization.IsEnglish
-                        ? "Select a .zip plugin package. To import a folder, choose Plugin folder in the previous step."
-                        : "请选择 .zip 插件包；要导入文件夹，请在上一步选择「插件文件夹」。",
-                    Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                string msg = Localization.IsEnglish
+                    ? "Select a .zip plugin package. To import a folder, drag the folder into the plugin list."
+                    : "请选择 .zip 插件包；要导入文件夹，请将文件夹拖入插件列表。";
+                if (interactive)
+                {
+                    ModernDialog.Show(msg, Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                return new PluginImportResult(PluginImportOutcome.Failed, detectedPluginName, msg);
             }
 
-            bool loaded = ActivateAndHotLoad(targetPluginDir, detectedPluginName);
+            return FinishImportAndHotLoad(targetPluginDir, detectedPluginName, interactive);
+        }
 
-            // 加载失败绝不能报「导入成功」——那正是用户看到"导入了但列表里没有"的直接原因。
-            if (!loaded)
+        private PluginImportResult FinishImportAndHotLoad(string targetDir, string pluginName, bool interactive)
+        {
+            if (!ActivateAndHotLoad(targetDir, pluginName))
             {
-                ShowPluginLoadFailure();
-                return;
+                if (interactive) ShowPluginLoadFailure();
+                string reason = PluginManager.LoadFailures.Count > 0
+                    ? PluginManager.LoadFailures[^1]
+                    : (Localization.IsEnglish ? "the plugin could not be loaded" : "插件无法加载");
+                return new PluginImportResult(PluginImportOutcome.Failed, pluginName, reason);
             }
 
-            // 只有翻译插件用固定的「翻译热键」文案；其余插件一律用通用成功文案。
-            // 之前无条件拼接翻译热键，会给"智能段落整理"这类插件谎报一个它根本没有的快捷键。
-            // 导入结果走页内提示（自动淡出），不再弹 ModalDialog：
-            // 弹窗既打断操作，又会和热键冲突通知打架（一条说「已就绪」一条说「未生效」）。
-            (string noticeText, string noticeHotkey) = BuildPluginImportMessage(targetPluginDir, detectedPluginName);
-            ShowPluginsNotice(noticeText, noticeHotkey);
+            if (interactive)
+            {
+                // 只有翻译插件用固定的「翻译热键」文案；其余插件一律用通用成功文案。
+                // 导入结果走页内提示（自动淡出），不再弹 ModalDialog：
+                // 弹窗既打断操作，又会和热键冲突通知打架（一条说「已就绪」一条说「未生效」）。
+                (string noticeText, string noticeHotkey) = BuildPluginImportMessage(targetDir, pluginName);
+                ShowPluginsNotice(noticeText, noticeHotkey);
+            }
+
+            return new PluginImportResult(PluginImportOutcome.Loaded, pluginName);
         }
 
         private System.Windows.Threading.DispatcherTimer? _pluginsNoticeTimer;
@@ -271,17 +368,20 @@ namespace SnapFind
         }
 
         /// <summary>导入整个插件文件夹：源目录已在 plugins 内则就地加载，否则复制一份进去。</summary>
-        private void ImportPluginDirectory(string sourceDir)
+        private PluginImportResult ImportPluginDirectory(string sourceDir, bool interactive = true)
         {
             string? pluginRoot = ResolvePluginRoot(sourceDir);
+            string fallbackName = Path.GetFileName(sourceDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
             if (string.IsNullOrEmpty(pluginRoot))
             {
-                ModernDialog.Show(
-                    Localization.IsEnglish
-                        ? "No plugin.json in the selected folder, so it cannot be imported as a plugin."
-                        : "所选文件夹里没有 plugin.json，不能作为扩展插件导入。",
-                    Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                string msg = Localization.IsEnglish
+                    ? "No plugin.json in the selected folder, so it cannot be imported as a plugin."
+                    : "所选文件夹里没有 plugin.json，不能作为扩展插件导入。";
+                if (interactive)
+                {
+                    ModernDialog.Show(msg, Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                return new PluginImportResult(PluginImportOutcome.Failed, fallbackName, msg);
             }
 
             // 复制之前先确认这是"能直接加载的插件目录"。
@@ -289,19 +389,22 @@ namespace SnapFind
             // 先复制再加载会把一份没用的源码留在 plugins/ 里，还会给出难以理解的报错。
             if (!LooksLikeLoadablePlugin(pluginRoot!, out string missing))
             {
-                ModernDialog.Show(
-                    (Localization.IsEnglish
-                        ? "This folder was not imported because it cannot be loaded directly.\n\n"
-                        : "该文件夹没有导入，因为它不是可以直接加载的插件目录。\n\n")
-                    + missing
-                    + (Localization.IsEnglish
-                        ? "\n\nTip: pick the folder that contains the built .dll and plugin.json "
-                          + "(the publish output, or the folder you get by unzipping the plugin package), "
-                          + "not the plugin's source-code folder."
-                        : "\n\n提示：请选择包含编译好的 .dll 和 plugin.json 的目录"
-                          + "（即 dotnet publish 的输出目录，或解压插件包得到的目录），不要选插件的源码目录。"),
-                    Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                if (interactive)
+                {
+                    ModernDialog.Show(
+                        (Localization.IsEnglish
+                            ? "This folder was not imported because it cannot be loaded directly.\n\n"
+                            : "该文件夹没有导入，因为它不是可以直接加载的插件目录。\n\n")
+                        + missing
+                        + (Localization.IsEnglish
+                            ? "\n\nTip: pick the folder that contains the built .dll and plugin.json "
+                              + "(the publish output, or the folder you get by unzipping the plugin package), "
+                              + "not the plugin's source-code folder."
+                            : "\n\n提示：请选择包含编译好的 .dll 和 plugin.json 的目录"
+                              + "（即 dotnet publish 的输出目录，或解压插件包得到的目录），不要选插件的源码目录。"),
+                        Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                return new PluginImportResult(PluginImportOutcome.Failed, fallbackName, missing);
             }
 
             string pluginsDir = GetPluginsDirectory();
@@ -323,8 +426,8 @@ namespace SnapFind
                 if (PluginManager.IsPluginDirectoryLoaded(targetDir))
                 {
                     PluginManager.StagePendingPluginUpdate(sourceFull, pluginsDir, folderName);
-                    PromptRestartForPluginUpdate(folderName);
-                    return;
+                    if (interactive) PromptRestartForPluginUpdate(folderName);
+                    return new PluginImportResult(PluginImportOutcome.StagedUpdate, folderName);
                 }
                 if (Directory.Exists(targetDir))
                 {
@@ -333,14 +436,7 @@ namespace SnapFind
                 CopyDirectoryRecursive(sourceFull, targetDir);
             }
 
-            if (!ActivateAndHotLoad(targetDir, folderName))
-            {
-                ShowPluginLoadFailure();
-                return;
-            }
-
-            (string noticeText, string noticeHotkey) = BuildPluginImportMessage(targetDir, folderName);
-            ShowPluginsNotice(noticeText, noticeHotkey);
+            return FinishImportAndHotLoad(targetDir, folderName, interactive);
         }
 
         private void PromptRestartForPluginUpdate(string pluginName)
@@ -492,20 +588,16 @@ namespace SnapFind
             return FinishPluginActivation(pluginDir, instance, refreshTray: false);
         }
 
-        // 插件页拖拽：直接拖 zip / dll / 插件文件夹进来
+        // 插件页拖拽：支持单/多个 zip 或插件文件夹直接拖入
         internal void PluginsDropZone_DragOver(object sender, System.Windows.DragEventArgs e)
         {
             e.Effects = System.Windows.DragDropEffects.None;
             if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
             {
                 var paths = (string[])e.Data.GetData(System.Windows.DataFormats.FileDrop);
-                if (paths != null && paths.Length == 1)
+                if (paths != null && paths.Length > 0 && paths.All(IsSupportedDropPath))
                 {
-                    string ext = Path.GetExtension(paths[0]).ToLowerInvariant();
-                    if (Directory.Exists(paths[0]) || ext == ".zip")
-                    {
-                        e.Effects = System.Windows.DragDropEffects.Copy;
-                    }
+                    e.Effects = System.Windows.DragDropEffects.Copy;
                 }
             }
             e.Handled = true;
@@ -519,16 +611,7 @@ namespace SnapFind
                 var paths = (string[])e.Data.GetData(System.Windows.DataFormats.FileDrop);
                 if (paths == null || paths.Length == 0) return;
 
-                if (paths.Length > 1)
-                {
-                    ModernDialog.Show(
-                        Localization.IsEnglish ? "Drop one plugin at a time." : "一次只能拖入一个插件。",
-                        Localization.TitleInfo, MessageBoxButton.OK, MessageBoxImage.Information);
-                    return;
-                }
-
-                if (Directory.Exists(paths[0])) ImportPluginDirectory(paths[0]);
-                else ImportPluginPackage(paths[0]);
+                ImportPluginPaths(paths);
             }
             catch (Exception ex)
             {

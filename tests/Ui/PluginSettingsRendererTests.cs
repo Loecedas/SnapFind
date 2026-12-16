@@ -366,6 +366,47 @@ namespace SnapFind.Tests
             });
         }
 
+        [Fact]
+        public void Renderer_Enum_UsesEnglishValueLabelsAndFallsBack()
+        {
+            UiTestHost.RunOnSta(() =>
+            {
+                UiTestHost.EnsureAppWithIcons();
+                using var temp = new TempRoot();
+                var store = new PluginSettingsStore(temp.Path, "demo");
+                var schema = new PluginSettingsSchema("demo", new List<PluginSettingDescriptor>
+                {
+                    new()
+                    {
+                        Key = "mode",
+                        Type = PluginSettingTypes.Enum,
+                        Values = new List<string> { "fast", "precise", "custom" },
+                        ValueLabels = new List<string> { "快速", "精确" },
+                        ValueLabelsEn = new List<string> { "Fast", "" },
+                        Default = JsonSerializer.SerializeToElement("precise")
+                    }
+                });
+
+                var enRenderer = new PluginSettingsRenderer(schema, store, isEnglish: true);
+                enRenderer.Build();
+                var enCombo = Assert.IsType<ComboBox>(enRenderer.ControlFor("mode"));
+                Assert.Equal(3, enCombo.Items.Count);
+                Assert.Equal("Fast", enCombo.Items[0]);
+                Assert.Equal("精确", enCombo.Items[1]);
+                Assert.Equal("custom", enCombo.Items[2]);
+                Assert.Equal(1, enCombo.SelectedIndex);
+
+                var zhRenderer = new PluginSettingsRenderer(schema, store, isEnglish: false);
+                zhRenderer.Build();
+                var zhCombo = Assert.IsType<ComboBox>(zhRenderer.ControlFor("mode"));
+                Assert.Equal(3, zhCombo.Items.Count);
+                Assert.Equal("快速", zhCombo.Items[0]);
+                Assert.Equal("精确", zhCombo.Items[1]);
+                Assert.Equal("custom", zhCombo.Items[2]);
+                Assert.Equal(1, zhCombo.SelectedIndex);
+            });
+        }
+
         private sealed class TempRoot : IDisposable
         {
             public TempRoot()
