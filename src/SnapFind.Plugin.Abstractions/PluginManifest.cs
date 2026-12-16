@@ -11,6 +11,13 @@ public sealed class PluginManifest
     public string Version { get; set; } = "1.0.0";
     public string? Description { get; set; }
     public string? DescriptionEn { get; set; }
+
+    /// <summary>
+    /// 插件卡片图标（可选）：支持宿主内置 <c>Geo*</c> 资源键名（如 <c>GeoLanguages</c>），
+    /// 或 Lucide 24x24 规范的 SVG Path Data 字符串；缺省或解析失败时回退默认图标。
+    /// </summary>
+    public string? Icon { get; set; }
+
     public string Author { get; set; } = "Third Party";
     public int ApiVersion { get; set; } = 1;
     public string Entry { get; set; } = "";

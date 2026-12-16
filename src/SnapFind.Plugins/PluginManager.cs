@@ -19,6 +19,7 @@ namespace SnapFind
         public string Name { get; set; } = "";
         public string Version { get; set; } = "1.0.0";
         public string Description { get; set; } = "";
+        public string? Icon { get; set; }
         public string Author { get; set; } = "SnapFind";
         public bool IsActive { get; set; } = true;
         public string TypeName { get; set; } = "Built-in Extension";
@@ -1706,6 +1707,7 @@ namespace SnapFind
                     Name = Localization.IsEnglish && !string.IsNullOrEmpty(manifest.NameEn) ? manifest.NameEn : manifest.Name,
                     Version = manifest.Version,
                     Description = (Localization.IsEnglish && !string.IsNullOrEmpty(manifest.DescriptionEn) ? manifest.DescriptionEn : manifest.Description) ?? "",
+                    Icon = manifest.Icon,
                     Author = manifest.Author,
                     IsActive = IsPluginActive(manifest.Id),
                     TypeName = Localization.IsEnglish ? "External Plugin" : "扩展插件",

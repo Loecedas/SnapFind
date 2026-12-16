@@ -162,11 +162,9 @@ namespace SnapFind
             };
             DockPanel.SetDock(iconBorder, System.Windows.Controls.Dock.Left);
 
-            object? iconResource = Application.Current?.TryFindResource(
-                plugin.Id == "SnapFind.Plugin.Translation" ? "GeoLanguages" : "GeoPlug");
             iconBorder.Child = new LucideIcon
             {
-                Data = (iconResource as Geometry) ?? Geometry.Empty,
+                Data = ResolvePluginIconGeometry(plugin.Icon),
                 Stroke = plugin.IsActive ? blue : mute,
                 StrokeThickness = 1.8,
                 Width = 20,
@@ -527,6 +525,40 @@ namespace SnapFind
             mainStack.Children.Add(footerRow);
             card.Child = mainStack;
             return card;
+        }
+
+        /// <summary>
+        /// 解析插件声明的图标：优先匹配宿主内置 <c>Geo*</c> 资源键，其次按 SVG Path Data 解析；
+        /// 未声明或解析失败时统一回退默认图标 <c>GeoPlug</c>。
+        /// </summary>
+        internal static Geometry ResolvePluginIconGeometry(string? iconSpec)
+        {
+            if (!string.IsNullOrWhiteSpace(iconSpec))
+            {
+                string spec = iconSpec.Trim();
+                if (spec.StartsWith("Geo", StringComparison.Ordinal))
+                {
+                    if (Application.Current?.TryFindResource(spec) is Geometry resGeo)
+                    {
+                        return resGeo;
+                    }
+                }
+                else
+                {
+                    try
+                    {
+                        var parsed = Geometry.Parse(spec);
+                        if (parsed.CanFreeze) parsed.Freeze();
+                        return parsed;
+                    }
+                    catch
+                    {
+                        // 非法路径忽略并回退默认图标。
+                    }
+                }
+            }
+
+            return (Application.Current?.TryFindResource("GeoPlug") as Geometry) ?? Geometry.Empty;
         }
     }
 }
