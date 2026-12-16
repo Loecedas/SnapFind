@@ -39,13 +39,13 @@ namespace SnapFind
         private bool _showingSaved;
         private bool _closeWarningShown;
 
-        private PluginSettingsDialog(string title, bool isEnglish, PluginSettingsRenderer? renderer)
+        private PluginSettingsDialog(string title, bool isEnglish, PluginSettingsRenderer? renderer, string? iconSpec = null)
             : base(title, isEnglish)
         {
             _renderer = renderer;
 
             SetContentPadding(new Thickness(16, 14, 16, 8), new Thickness(16, 6, 16, 10));
-            SetHeaderIcon(Res("GeoPlug") as Geometry, Res("BrandBlue") as Brush);
+            SetHeaderIcon(SettingsWindow.ResolvePluginIconGeometry(iconSpec), Res("BrandBlue") as Brush);
 
             _statusText = new TextBlock
             {
@@ -133,7 +133,7 @@ namespace SnapFind
                 if (renderer.RowCount == 0) return false;
             }
 
-            var dialog = new PluginSettingsDialog(title, isEnglish, renderer);
+            var dialog = new PluginSettingsDialog(title, isEnglish, renderer, instance.Manifest.Icon);
             dialog.DialogBody = body;
             // Build 之后才知道初始校验/默认值状态，补一次页脚提示。
             dialog.RefreshStatus();

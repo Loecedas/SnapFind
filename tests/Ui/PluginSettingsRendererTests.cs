@@ -407,6 +407,45 @@ namespace SnapFind.Tests
             });
         }
 
+        [Fact]
+        public void ResolvePluginIconGeometry_SupportsGeoKeySvgPathAndFallback()
+        {
+            UiTestHost.RunOnSta(() =>
+            {
+                UiTestHost.EnsureAppWithIcons();
+
+                var fallback = SettingsWindow.ResolvePluginIconGeometry(null);
+                var geoPlug = System.Windows.Application.Current!.TryFindResource("GeoPlug");
+                Assert.Same(geoPlug, fallback);
+
+                var geoLang = SettingsWindow.ResolvePluginIconGeometry("GeoLanguages");
+                Assert.Same(System.Windows.Application.Current!.TryFindResource("GeoLanguages"), geoLang);
+
+                var custom = SettingsWindow.ResolvePluginIconGeometry("M3 3 L21 3 L21 21 L3 21 Z");
+                Assert.NotSame(geoPlug, custom);
+                Assert.False(custom.IsEmpty());
+                Assert.True(custom.IsFrozen);
+
+                // 非法资源键或坏 SVG 路径应安全回退默认 GeoPlug
+                Assert.Same(geoPlug, SettingsWindow.ResolvePluginIconGeometry("GeoNotExistIcon"));
+                Assert.Same(geoPlug, SettingsWindow.ResolvePluginIconGeometry("invalid-svg-path-!!!"));
+            });
+        }
+
+        [Fact]
+        public void PluginManifest_Icon_DeserializesAndDefaultsToNull()
+        {
+            var withIcon = JsonSerializer.Deserialize<PluginManifest>(
+                """{"id":"a","icon":"M0 0 L10 10"}""",
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+            Assert.Equal("M0 0 L10 10", withIcon.Icon);
+
+            var withoutIcon = JsonSerializer.Deserialize<PluginManifest>(
+                """{"id":"b"}""",
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+            Assert.Null(withoutIcon.Icon);
+        }
+
         private sealed class TempRoot : IDisposable
         {
             public TempRoot()
