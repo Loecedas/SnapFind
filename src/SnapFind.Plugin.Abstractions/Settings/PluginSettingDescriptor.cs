@@ -63,6 +63,7 @@ public sealed class PluginSettingDescriptor
 {
     private List<string> _values = new();
     private List<string> _valueLabels = new();
+    private List<string> _valueLabelsEn = new();
     private List<PluginSettingDescriptor> _items = new();
 
     /// <summary>设置键（宿主存储 settings.json 与插件 <c>GetSetting</c> 都用它）。</summary>
@@ -105,6 +106,13 @@ public sealed class PluginSettingDescriptor
     {
         get => _valueLabels;
         set => _valueLabels = value == null ? new List<string>() : value.Where(v => v != null).ToList();
+    }
+
+    /// <summary>enum 候选项的英文显示名（可选，与 <see cref="Values"/> 按下标对应；缺省时回退 <see cref="ValueLabels"/>）。</summary>
+    public List<string> ValueLabelsEn
+    {
+        get => _valueLabelsEn;
+        set => _valueLabelsEn = value == null ? new List<string>() : value.Where(v => v != null).ToList();
     }
 
     /// <summary>number 的最小值。</summary>
@@ -328,9 +336,13 @@ public sealed class PluginSettingDescriptor
     }
 
     /// <summary>enum 第 <paramref name="index"/> 项的显示名：缺显示名时用值本身。</summary>
-    public string ValueLabelAt(int index)
+    public string ValueLabelAt(int index) => ValueLabelAt(index, isEnglish: false);
+
+    /// <summary>enum 第 <paramref name="index"/> 项的显示名：英文缺失时依次回退中文显示名与值本身。</summary>
+    public string ValueLabelAt(int index, bool isEnglish)
     {
         if (index < 0 || index >= Values.Count) return "";
+        if (isEnglish && index < ValueLabelsEn.Count && !string.IsNullOrWhiteSpace(ValueLabelsEn[index])) return ValueLabelsEn[index];
         if (index < ValueLabels.Count && !string.IsNullOrWhiteSpace(ValueLabels[index])) return ValueLabels[index];
         return Values[index];
     }
