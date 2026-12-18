@@ -160,11 +160,12 @@ namespace SnapFind
                     string name = asset.TryGetProperty("name", out JsonElement nameElement) ? nameElement.GetString() ?? "" : "";
                     string downloadUrl = asset.TryGetProperty("browser_download_url", out JsonElement urlElement) ? urlElement.GetString() ?? "" : "";
                     long size = asset.TryGetProperty("size", out JsonElement sizeElement) && sizeElement.TryGetInt64(out long parsedSize) ? parsedSize : 0;
+                    string digest = asset.TryGetProperty("digest", out JsonElement digestElement) ? digestElement.GetString() ?? "" : "";
 
                     if (name.Length == 0 || downloadUrl.Length == 0) continue;
                     assetNames.Add(name);
                     assets[name] = (downloadUrl, size);
-                    assetList.Add(new GitHubReleaseAsset { Name = name, DownloadUrl = downloadUrl, Size = size });
+                    assetList.Add(new GitHubReleaseAsset { Name = name, DownloadUrl = downloadUrl, Size = size, Digest = digest });
 
                     if (string.Equals(name, UpdateHelper.Sha256SumsFileName, StringComparison.OrdinalIgnoreCase)) sumsUrl = downloadUrl;
                 }

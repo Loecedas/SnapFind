@@ -164,6 +164,24 @@ namespace SnapFind
             return null;
         }
 
+        /// <summary>把 GitHub Release 的 digest 字段（如 sha256:&lt;hex&gt;）归一为 64 位十六进制；无效返回空串。</summary>
+        public static string NormalizeSha256Digest(string? digest)
+        {
+            if (string.IsNullOrWhiteSpace(digest)) return "";
+            string value = digest.Trim();
+            const string prefix = "sha256:";
+            if (value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                value = value.Substring(prefix.Length).Trim();
+            }
+            if (value.Length != 64) return "";
+            foreach (char c in value)
+            {
+                if (!Uri.IsHexDigit(c)) return "";
+            }
+            return value.ToUpperInvariant();
+        }
+
         /// <summary>计算文件 SHA-256（大写十六进制）。</summary>
         public static async Task<string> ComputeSha256Async(string filePath, CancellationToken token)
         {

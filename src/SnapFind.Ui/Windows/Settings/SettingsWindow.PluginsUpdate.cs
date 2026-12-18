@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -190,17 +191,43 @@ namespace SnapFind
                         : $"正在下载 {i + 1}/{targets.Count}…";
 
                     byte[]? data = null;
-                    foreach (string url in UpdateHelper.BuildDownloadCandidates(asset.DownloadUrl, source))
+                    string? chosenUrl = null;
+                    string expectedSha256 = UpdateHelper.NormalizeSha256Digest(asset.Digest);
+                    if (expectedSha256.Length == 0)
+                    {
+                        failed.Add(Localization.IsEnglish
+                            ? $"{id}: release asset is missing a sha256 digest"
+                            : $"{id}：发布资产缺少 sha256 摘要");
+                        continue;
+                    }
+
+                    foreach (string url in UpdateHelper.BuildDownloadCandidates(
+                        asset.DownloadUrl, source, ConfigManager.Current.LastGoodUpdateSource))
                     {
                         if (cts.IsCancellationRequested) break;
                         byte[]? candidate = await UpdateHelper.TryGetBytesWithProgressAsync(client, url, progress, cts.Token);
-                        if (candidate != null && candidate.Length >= 4
-                            && candidate[0] == (byte)'P' && candidate[1] == (byte)'K'
-                            && (asset.Size <= 0 || candidate.Length == asset.Size))
+                        if (candidate == null || candidate.Length < 4
+                            || candidate[0] != (byte)'P' || candidate[1] != (byte)'K'
+                            || (asset.Size > 0 && candidate.Length != asset.Size))
                         {
-                            data = candidate;
-                            break;
+                            continue;
                         }
+
+                        string actualSha256 = Convert.ToHexString(SHA256.HashData(candidate));
+                        if (!string.Equals(actualSha256, expectedSha256, StringComparison.OrdinalIgnoreCase))
+                        {
+                            DiagLog.Warn("Plugin", $"插件包 SHA-256 不匹配，继续尝试下一个源：{asset.Name}");
+                            continue;
+                        }
+
+                        data = candidate;
+                        chosenUrl = url;
+                        break;
+                    }
+
+                    if (data != null && UpdateHelper.IsMirrorUrl(chosenUrl))
+                    {
+                        ConfigManager.RememberUpdateSource(UpdateSourcePlanner.Mirror);
                     }
 
                     if (cts.IsCancellationRequested) break;

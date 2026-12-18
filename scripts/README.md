@@ -16,12 +16,12 @@
 
 **执行顺序（4 步）**
 
-1. ONNX Runtime + SkiaSharp 原生库（NuGet）；
-2. RapidOCR 默认模型与词表（ModelScope，`-WithScriptModels` 额外的 7 个语系模型也在这步）；
+1. ONNX Runtime 原生库（NuGet）；
+2. RapidOCR 默认模型与词表（ModelScope，`-WithScriptModels` 额外的语系模型也在这步）；
 3. PaddleOCR 词表（编译硬依赖，以 EmbeddedResource 方式编进 `SnapFind.Ocr`）；
 4. Paddle 运行库（仅 `-Full`）。
 
-**校验方式**：只校验文件是否存在与最小长度；清单声明了大小时不一致会打黄色告警但不中断（官方可能已更新版本），失败时重新执行即可（已下载的文件会跳过）。
+**校验方式**：固定 SHA-256 清单校验（NuGet 包 + 模型/词表）；`-VerifyOnly` 也执行哈希校验。哈希不符会删除下载文件并中止。
 
 **参数**
 
@@ -38,7 +38,7 @@
 ```
 libs/
 ├─ rapid/            便携包与基础安装包都带
-│  ├─ onnxruntime.dll、onnxruntime_providers_shared.dll、libSkiaSharp.dll
+│  ├─ onnxruntime.dll、onnxruntime_providers_shared.dll
 │  └─ rapid_models/
 └─ paddle/           -Full 才有；安装后按需下载，不随便携包分发
    └─ inference/

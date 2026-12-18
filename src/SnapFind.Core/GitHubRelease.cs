@@ -6,6 +6,9 @@ namespace SnapFind
         public string Name { get; set; } = "";
         public string DownloadUrl { get; set; } = "";
         public long Size { get; set; }
+
+        /// <summary>GitHub Release API 返回的摘要，格式如 sha256:&lt;hex&gt;；旧数据可能为空。</summary>
+        public string Digest { get; set; } = "";
     }
 
     /// <summary>GitHub Release 的轻量模型（更新检查与发布说明共用）。</summary>
