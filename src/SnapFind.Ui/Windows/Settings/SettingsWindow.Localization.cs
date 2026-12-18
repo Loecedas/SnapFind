@@ -157,6 +157,7 @@ namespace SnapFind
             { "配置目录", "Config folder" },
             { "用户 AppData", "User AppData" },
             { "复制诊断报告", "Copy report" },
+            { "清空日志", "Clear logs" },
             { "打开配置目录", "Open config folder" },
             { "当前通道：稳定版", "Channel: Stable" },
             { "立即检查", "Check now" },

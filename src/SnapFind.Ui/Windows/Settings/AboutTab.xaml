@@ -276,6 +276,9 @@
                                                             <TextBlock x:Name="BtnCopyDiagText" Text="复制诊断报告" FontSize="12" VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                     </Button>
+                                                    <Button x:Name="BtnClearLogButton" Click="BtnClearLog_Click" Style="{StaticResource ModernButton}" Height="30" Padding="11,0" Margin="0,0,8,0" FontSize="12" MinWidth="104">
+                                                        <TextBlock x:Name="BtnClearLogText" Text="清空日志" FontSize="12"/>
+                                                    </Button>
                                                     <Button x:Name="BtnOpenConfigDirButton" Click="BtnOpenConfigDir_Click" Style="{StaticResource ModernButton}" Height="30" Padding="11,0" Margin="0,0,8,0" FontSize="12" MinWidth="104">
                                                         <TextBlock x:Name="BtnOpenConfigDirText" Text="打开配置目录" FontSize="12"/>
                                                     </Button>

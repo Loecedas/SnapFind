@@ -243,6 +243,7 @@ namespace SnapFind
         private System.Windows.Controls.TextBlock AboutDiagSystemArchText => AboutTab.AboutDiagSystemArchText;
         private System.Windows.Controls.TextBlock UpdateSubMetaText => AboutTab.UpdateSubMetaText;
         private System.Windows.Controls.Button BtnCopyDiagButton => AboutTab.BtnCopyDiagButton;
+        private System.Windows.Controls.TextBlock BtnClearLogText => AboutTab.BtnClearLogText;
         private System.Windows.Controls.TextBlock ProgressPercentText => AboutTab.ProgressPercentText;
         private System.Windows.Controls.TextBlock AboutDiagInferenceLabel => AboutTab.AboutDiagInferenceLabel;
         private System.Windows.Controls.TextBlock UpdateStatusReadyText => AboutTab.UpdateStatusReadyText;
@@ -1214,6 +1215,7 @@ namespace SnapFind
             if (AboutDiagConfigPathLabel != null) AboutDiagConfigPathLabel.Text = Localization.AboutDiagConfigPath;
             if (BtnCopyDiagButton != null) BtnCopyDiagButton.Content = Localization.BtnCopyDiag;
             if (BtnOpenConfigDirButton != null) BtnOpenConfigDirButton.Content = Localization.BtnOpenConfigDir;
+            if (BtnClearLogText != null) BtnClearLogText.Text = Localization.BtnClearLog;
 
             if (AboutIntroTitleText != null) AboutIntroTitleText.Text = Localization.HeaderAboutDesc;
             if (AboutIntroContentText != null) AboutIntroContentText.Text = Localization.AboutIntroText;

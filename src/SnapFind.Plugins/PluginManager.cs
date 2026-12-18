@@ -67,20 +67,6 @@ namespace SnapFind
         /// <summary>插件扩展点（文本变换/命令）的运行时故障，供设置页诊断使用。</summary>
         public static IReadOnlyList<string> ExtensionFaults { get { lock (_extensionFaultsLock) return new List<string>(_extensionFaults); } }
 
-        private static void RecordExtensionFault(string pluginId, string message)
-        {
-            string entry = $"[{pluginId}] {message}";
-            lock (_extensionFaultsLock)
-            {
-                if (!_extensionFaults.Contains(entry))
-                {
-                    _extensionFaults.Add(entry);
-                    if (_extensionFaults.Count > 50) _extensionFaults.RemoveAt(0);
-                }
-            }
-            try { DiagLog.Warn("Plugin", "extension fault " + entry); } catch { }
-        }
-
         private static void RecordLoadFailure(string dir, string reason)
         {
             string name = Path.GetFileName(Path.GetFullPath(dir));
@@ -145,7 +131,7 @@ namespace SnapFind
             }
             catch (Exception ex)
             {
-                RecordLoadFailure(dir, $"{ex.GetType().Name}: {ex.Message}");
+                RecordLoadFailure(dir, ex.GetType().Name);
                 return null;
             }
         }
