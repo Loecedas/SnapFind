@@ -1617,58 +1617,6 @@ namespace SnapFind
             }
         }
 
-        public static (bool ok, string errorMessage) DeletePlugin(string idOrLocation)
-        {
-            try
-            {
-                string targetPath = idOrLocation;
-                string foundKey = "";
-                LoadedPluginInstance? targetInstance = null;
-
-                foreach (var pair in _loadedPlugins)
-                {
-                    if (string.Equals(pair.Key, idOrLocation, StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(pair.Value.PluginDirectory, idOrLocation, StringComparison.OrdinalIgnoreCase))
-                    {
-                        foundKey = pair.Key;
-                        targetPath = pair.Value.PluginDirectory;
-                        targetInstance = pair.Value;
-                        break;
-                    }
-                }
-
-                if (!string.IsNullOrEmpty(foundKey) && targetInstance != null)
-                {
-                    _loadedPlugins.Remove(foundKey);
-                    SafeUnloadPluginInstance(targetInstance);
-                }
-
-                if (Directory.Exists(targetPath))
-                {
-                    SafeDeleteDirectory(targetPath);
-                    return (true, "");
-                }
-                if (File.Exists(targetPath))
-                {
-                    SafeDeleteFile(targetPath);
-                    return (true, "");
-                }
-
-                string pluginsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "plugins", idOrLocation);
-                if (Directory.Exists(pluginsDir))
-                {
-                    SafeDeleteDirectory(pluginsDir);
-                    return (true, "");
-                }
-
-                return (false, Localization.IsEnglish ? "Target plugin file or directory does not exist." : "目标插件文件或目录不存在。");
-            }
-            catch (Exception ex)
-            {
-                return (false, ex.Message);
-            }
-        }
-
         public static void OpenPluginFolder(string location)
         {
             try

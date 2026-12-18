@@ -424,8 +424,8 @@ public static class Localization
         : $"已加载 {count} 个扩展插件（{activeCount} 个启用）";
 
     public static string MsgConfirmDeletePlugin(string name) => IsEnglish
-        ? $"Delete extension \"{name}\"? Files are removed permanently."
-        : $"删除扩展插件「{name}」？文件不可恢复。";
+        ? $"\"{name}\" and its local data will be removed permanently."
+        : $"将删除「{name}」的插件程序和本地数据，且无法恢复。";
 
     public static string TipPluginToggle(bool isActive) => isActive
         ? (IsEnglish ? "Disable this extension" : "停用此扩展插件")
