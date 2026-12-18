@@ -131,6 +131,16 @@ namespace SnapFind
                     }
                 }
 
+                List<string> missingPermissions = PluginVerifier.FindUndeclaredPermissions(sourceRoot);
+                if (missingPermissions.Count > 0)
+                {
+                    errorMessage = (Localization.IsEnglish
+                        ? "This plugin calls host features its manifest does not declare: "
+                        : "该插件调用了未在清单中声明的宿主能力：")
+                        + string.Join(", ", missingPermissions);
+                    return false;
+                }
+
                 targetPluginDir = Path.Combine(pluginsDir, folderName);
 
                 if (PluginManager.IsPluginDirectoryLoaded(targetPluginDir))
