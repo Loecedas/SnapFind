@@ -20,6 +20,7 @@ namespace SnapFind
         private void AboutLinkIssues_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.AboutLinkIssues_Click(sender, e);
         private void DownloadButton_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.DownloadButton_Click(sender, e);
         private void BtnCopyDiag_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnCopyDiag_Click(sender, e);
+        private void BtnClearLog_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnClearLog_Click(sender, e);
         private void BtnOpenReleaseNotes_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnOpenReleaseNotes_Click(sender, e);
         private void BtnOpenModelDir_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnOpenModelDir_Click(sender, e);
         private void BtnCopyConfigPath_Click(object sender, System.Windows.RoutedEventArgs e) => Owner?.BtnCopyConfigPath_Click(sender, e);

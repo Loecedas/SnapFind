@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -468,13 +467,17 @@ namespace SnapFind
             {
                 GitHubRelease? release = await ReleaseCatalog.FetchAsync(
                     ReleaseCatalog.IsInstalledEdition(),
-                    CancellationToken.None);
+                    CancellationToken.None,
+                    ConfigManager.Current.UpdateDownloadSource,
+                    ConfigManager.Current.LastGoodUpdateSource);
 
                 if (release == null)
                 {
                     try { DiagLog.Warn("Update", $"all release sources failed: {ReleaseCatalog.LastFetchDiagnostics}"); } catch { }
                     return null;
                 }
+
+                ConfigManager.RememberUpdateSource(release.Source);
 
                 try
                 {
@@ -652,7 +655,8 @@ namespace SnapFind
             var token = _cts.Token;
 
             var candidates = new List<string>();
-            candidates.AddRange(UpdateHelper.BuildDownloadCandidates(url, ConfigManager.Current.UpdateDownloadSource));
+            candidates.AddRange(UpdateHelper.BuildDownloadCandidates(
+                url, ConfigManager.Current.UpdateDownloadSource, ConfigManager.Current.LastGoodUpdateSource));
             candidates = candidates.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (candidates.Count == 0) candidates = new List<string> { url };
 
@@ -663,6 +667,7 @@ namespace SnapFind
 
                 HttpResponseMessage? response = null;
                 string? lastError = null;
+                string? selectedCandidate = null;
                 foreach (string candidate in candidates)
                 {
                     using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -673,6 +678,7 @@ namespace SnapFind
                         if (attempt.IsSuccessStatusCode)
                         {
                             response = attempt;
+                            selectedCandidate = candidate;
                             break;
                         }
                         lastError = $"HTTP {(int)attempt.StatusCode}";
@@ -731,6 +737,11 @@ namespace SnapFind
 
                 await fileStream.FlushAsync(token);
                 fileStream.Close();
+
+                if (UpdateHelper.IsMirrorUrl(selectedCandidate))
+                {
+                    ConfigManager.RememberUpdateSource(UpdateSourcePlanner.Mirror);
+                }
 
                 // Run installer or deploy portable zip, then exit
                 _ = Dispatcher.InvokeAsync(async () =>

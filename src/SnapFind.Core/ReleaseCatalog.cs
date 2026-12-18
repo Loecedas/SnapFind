@@ -9,10 +9,6 @@ using System.Threading.Tasks;
 
 namespace SnapFind
 {
-    /// <summary>
-    /// 更新信息获取：GitHub API 直连 → 加速镜像包裹的 API，逐级回退。
-    /// 只认 GitHub，不读取任何自建站点或第三方镜像站点的清单。
-    /// </summary>
     public static class ReleaseCatalog
     {
         public const string GitHubApiUrl = "https://api.github.com/repos/Loecedas/SnapFind/releases/latest";
@@ -36,105 +32,89 @@ namespace SnapFind
             }
         }
 
-        public static Task<GitHubRelease?> FetchAsync(bool isInstalled, CancellationToken token)
-            => FetchAsync(GitHubApiUrl, isInstalled, token);
+        public static Task<GitHubRelease?> FetchAsync(bool isInstalled, CancellationToken token,
+            string? endpoint = null, string? lastGoodSource = null)
+            => FetchAsync(GitHubApiUrl, isInstalled, token, endpoint, lastGoodSource);
 
-        public static async Task<GitHubRelease?> FetchAsync(string apiUrl, bool isInstalled, CancellationToken token)
+        public static async Task<GitHubRelease?> FetchAsync(string apiUrl, bool isInstalled, CancellationToken token,
+            string? endpoint = null, string? lastGoodSource = null)
         {
             var stopwatch = Stopwatch.StartNew();
             var diagnostics = new List<string>();
 
-            // 检测到中国大陆 IP 时优先直连 Gitee 最新 Release，失败再回退 GitHub 及镜像
             string? giteeUrl = ResolveGiteeApiUrl(apiUrl, out string giteePageUrl);
-            if (giteeUrl != null && await UpdateHelper.IsMainlandChinaAsync(token).ConfigureAwait(false))
+            IReadOnlyList<string> order = UpdateSourcePlanner.BuildOrder(endpoint, lastGoodSource, giteeUrl != null);
+
+            foreach (string source in order)
             {
-                var giteeWatch = Stopwatch.StartNew();
-                try
+                foreach (var candidate in ExpandSourceCandidates(apiUrl, source, giteeUrl, giteePageUrl))
                 {
-                    GitHubRelease? giteeRelease = await FetchFromApiAsync(giteeUrl, isInstalled, token, sourceName: "gitee", fallbackHtmlUrl: giteePageUrl).ConfigureAwait(false);
-                    if (giteeRelease != null)
+                    var attempt = Stopwatch.StartNew();
+                    using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    timeoutCts.CancelAfter(CheckAttemptTimeout);
+                    try
                     {
-                        stopwatch.Stop();
-                        giteeRelease.DurationMs = stopwatch.ElapsedMilliseconds;
-                        LastFetchDiagnostics = $"geo=CN | {giteeUrl} ok {giteeWatch.ElapsedMilliseconds}ms | total {stopwatch.ElapsedMilliseconds}ms";
-                        return giteeRelease;
+                        GitHubRelease? release = await FetchFromApiAsync(
+                            candidate.Url, isInstalled, timeoutCts.Token, candidate.Source, candidate.FallbackHtmlUrl).ConfigureAwait(false);
+                        if (release != null)
+                        {
+                            stopwatch.Stop();
+                            release.DurationMs = stopwatch.ElapsedMilliseconds;
+                            diagnostics.Add($"{candidate.Source} ok {attempt.ElapsedMilliseconds}ms");
+                            LastFetchDiagnostics = string.Join(" | ", diagnostics) + $" | total {stopwatch.ElapsedMilliseconds}ms";
+                            return release;
+                        }
+                        diagnostics.Add($"{candidate.Source} empty {attempt.ElapsedMilliseconds}ms");
                     }
-                    diagnostics.Add($"geo=CN | {giteeUrl} empty {giteeWatch.ElapsedMilliseconds}ms");
-                }
-                catch (OperationCanceledException) when (token.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    diagnostics.Add($"geo=CN | {giteeUrl} fail {giteeWatch.ElapsedMilliseconds}ms {ex.GetBaseException().Message}");
-                }
-            }
-
-            var candidates = UpdateHelper.BuildCheckCandidates(apiUrl).ToList();
-            var attempts = new List<(string Url, Task<GitHubRelease?> Task, Stopwatch Elapsed)>();
-
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(token);
-            foreach (string url in candidates)
-            {
-                attempts.Add((url, FetchFromApiAsync(url, isInstalled, linked.Token), Stopwatch.StartNew()));
-            }
-
-            GitHubRelease? result = null;
-            while (attempts.Count > 0)
-            {
-                Task<GitHubRelease?> completed = await Task.WhenAny(attempts.Select(a => a.Task)).ConfigureAwait(false);
-                int index = attempts.FindIndex(a => ReferenceEquals(a.Task, completed));
-                var attempt = attempts[index];
-                attempts.RemoveAt(index);
-
-                try
-                {
-                    GitHubRelease? release = await completed.ConfigureAwait(false);
-                    if (release != null)
+                    catch (OperationCanceledException) when (!token.IsCancellationRequested)
                     {
-                        diagnostics.Add($"{attempt.Url} ok {attempt.Elapsed.ElapsedMilliseconds}ms");
-                        result = release;
-                        break;
+                        diagnostics.Add($"{candidate.Source} timeout {attempt.ElapsedMilliseconds}ms");
                     }
-                    diagnostics.Add($"{attempt.Url} empty {attempt.Elapsed.ElapsedMilliseconds}ms");
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        diagnostics.Add($"{candidate.Source} fail {attempt.ElapsedMilliseconds}ms {ex.GetBaseException().Message}");
+                    }
                 }
-                catch (OperationCanceledException) when (token.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    diagnostics.Add($"{attempt.Url} fail {attempt.Elapsed.ElapsedMilliseconds}ms {ex.GetBaseException().Message}");
-                }
-            }
-
-            // 先记录落败的并发请求（超时/较慢被取消），再取消并观察异常，避免未观察任务异常。
-            foreach (var pending in attempts)
-            {
-                diagnostics.Add($"{pending.Url} cancelled {pending.Elapsed.ElapsedMilliseconds}ms");
-            }
-            linked.Cancel();
-            foreach (var pending in attempts)
-            {
-                _ = pending.Task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.ExecuteSynchronously);
             }
 
             stopwatch.Stop();
             LastFetchDiagnostics = string.Join(" | ", diagnostics) + $" | total {stopwatch.ElapsedMilliseconds}ms";
+            return null;
+        }
 
-            if (result != null)
+        private static IEnumerable<(string Url, string Source, string FallbackHtmlUrl)> ExpandSourceCandidates(
+            string apiUrl, string source, string? giteeUrl, string giteePageUrl)
+        {
+            if (source == UpdateSourcePlanner.GitHub)
             {
-                result.DurationMs = stopwatch.ElapsedMilliseconds;
+                yield return (apiUrl, UpdateSourcePlanner.GitHub, "");
+                yield break;
             }
-            return result;
+
+            if (source == UpdateSourcePlanner.Gitee)
+            {
+                if (giteeUrl != null) yield return (giteeUrl, UpdateSourcePlanner.Gitee, giteePageUrl);
+                yield break;
+            }
+
+            if (source == UpdateSourcePlanner.Mirror)
+            {
+                foreach (string mirrorUrl in UpdateHelper.ToMirrorUrls(apiUrl))
+                {
+                    yield return (mirrorUrl, UpdateSourcePlanner.Mirror, "");
+                }
+            }
         }
 
         /// <summary>上次检查更新的逐源耗时与失败原因（诊断日志用）。</summary>
         public static string LastFetchDiagnostics { get; private set; } = "";
 
-        /// <summary>检查更新使用的单源超时：版本 JSON 很小，4 秒足够。</summary>
-        public static TimeSpan CheckAttemptTimeout => TimeSpan.FromSeconds(4);
+        /// <summary>检查更新使用的单源超时：版本 JSON 很小，3 秒足够；超时即回退下一个源。</summary>
+        public static TimeSpan CheckAttemptTimeout => TimeSpan.FromSeconds(3);
 
         private static string? ResolveGiteeApiUrl(string apiUrl, out string fallbackPageUrl)
         {
@@ -180,11 +160,12 @@ namespace SnapFind
                     string name = asset.TryGetProperty("name", out JsonElement nameElement) ? nameElement.GetString() ?? "" : "";
                     string downloadUrl = asset.TryGetProperty("browser_download_url", out JsonElement urlElement) ? urlElement.GetString() ?? "" : "";
                     long size = asset.TryGetProperty("size", out JsonElement sizeElement) && sizeElement.TryGetInt64(out long parsedSize) ? parsedSize : 0;
+                    string digest = asset.TryGetProperty("digest", out JsonElement digestElement) ? digestElement.GetString() ?? "" : "";
 
                     if (name.Length == 0 || downloadUrl.Length == 0) continue;
                     assetNames.Add(name);
                     assets[name] = (downloadUrl, size);
-                    assetList.Add(new GitHubReleaseAsset { Name = name, DownloadUrl = downloadUrl, Size = size });
+                    assetList.Add(new GitHubReleaseAsset { Name = name, DownloadUrl = downloadUrl, Size = size, Digest = digest });
 
                     if (string.Equals(name, UpdateHelper.Sha256SumsFileName, StringComparison.OrdinalIgnoreCase)) sumsUrl = downloadUrl;
                 }

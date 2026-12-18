@@ -326,7 +326,7 @@ public static class Localization
     public static string MsgDiagCopied => IsEnglish ? "Report copied." : "报告已复制。";
     public static string MsgCopiedDetails => IsEnglish ? "Details copied." : "详情已复制。";
     public static string BtnCopyDetails => IsEnglish ? "Copy details" : "复制详情";
-    public static string BtnDeletePluginConfirm => IsEnglish ? "Delete extension" : "删除扩展插件";
+    public static string BtnDeletePluginConfirm => IsEnglish ? "Delete" : "删除";
     public static string TitleDeletePlugin => IsEnglish ? "Delete extension?" : "删除扩展插件？";
 
     // ---------- 更新 ----------
@@ -362,9 +362,15 @@ public static class Localization
     public static string UpdateReleaseNotesToggle => IsEnglish ? "Show release notes" : "查看版本发布说明";
     public static string UpdateReleaseNotesHide => IsEnglish ? "Hide release notes" : "收起版本发布说明";
     public static string BtnCopyDiag => IsEnglish ? "Copy report" : "复制诊断报告";
+    public static string BtnClearLog => IsEnglish ? "Clear logs" : "清空日志";
     public static string BtnOpenConfigDir => IsEnglish ? "Open config folder" : "打开配置目录";
-
     public static string AboutIntroText => IsEnglish ? "OCR runs entirely on this PC. Screenshots and recognized text never leave this device." : "OCR 全程在本机完成，截图与识别结果都不会离开这台电脑。";
+    public static string TitleClearLog => IsEnglish ? "Clear logs?" : "清空日志？";
+    public static string MsgClearLogConfirm => IsEnglish
+        ? "Deletes the current log and its archive, and clears this session's in-memory log."
+        : "将删除当前日志与轮转归档，并清空本次会话的内存日志。";
+    public static string MsgClearLogDone => IsEnglish ? "Logs cleared." : "日志已清空。";
+    public static string MsgClearLogFailed => IsEnglish ? "Couldn't clear logs; a file may be in use." : "日志清空失败，可能被其他程序占用。";
 
     // ---------- 结果窗口 ----------
     public static string EditResultTitle => IsEnglish ? "OCR result" : "识别结果";
@@ -424,8 +430,8 @@ public static class Localization
         : $"已加载 {count} 个扩展插件（{activeCount} 个启用）";
 
     public static string MsgConfirmDeletePlugin(string name) => IsEnglish
-        ? $"Delete extension \"{name}\"? Files are removed permanently."
-        : $"删除扩展插件「{name}」？文件不可恢复。";
+        ? $"\"{name}\" and its local data will be removed permanently."
+        : $"将删除「{name}」的插件程序和本地数据，且无法恢复。";
 
     public static string TipPluginToggle(bool isActive) => isActive
         ? (IsEnglish ? "Disable this extension" : "停用此扩展插件")

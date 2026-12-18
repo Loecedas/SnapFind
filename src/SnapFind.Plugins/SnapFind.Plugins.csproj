@@ -19,4 +19,8 @@
     <ProjectReference Include="..\SnapFind.Platform\SnapFind.Platform.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="SnapFind.Tests" />
+  </ItemGroup>
+
 </Project>

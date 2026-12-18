@@ -2,11 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -100,76 +96,6 @@ namespace SnapFind
         private Style _stylePrimaryButton = null!;
         private Style _styleDangerButton = null!;
         private ControlTemplate _tplComboBox = null!;
-
-        private static readonly HttpClient SharedHttpClient = new HttpClient();
-
-        private static bool VerifyFileIntegrity(string filePath)
-        {
-            if (!File.Exists(filePath)) return false;
-            var fileInfo = new FileInfo(filePath);
-            if (fileInfo.Length < 1024 * 1024)
-            {
-                return false;
-            }
-            using var stream = File.OpenRead(filePath);
-            var hashBytes = SHA256.HashData(stream);
-            return hashBytes != null && hashBytes.Length == 32;
-        }
-
-        /// <summary>
-        /// 下载后真校验：按所选下载源拉 Release 的 SHA256SUMS.txt 比对 SHA-256。
-        /// 不一致 / 无法校验则删除文件、不执行。
-        /// </summary>
-        private async Task<bool> VerifyDownloadedPackageAsync(string filePath)
-        {
-            if (!VerifyFileIntegrity(filePath)) return false;
-
-            string fileName = Path.GetFileName(filePath);
-            string? sumsUrl = _releaseInfo?.Sha256SumsUrl;
-            if (string.IsNullOrWhiteSpace(sumsUrl))
-            {
-                try { DiagLog.Error("Update", "Release has no checksum information; refusing to install unverified package"); } catch { }
-                return false;
-            }
-
-            string expected;
-            try
-            {
-                using var client = UpdateHelper.CreateClient(TimeSpan.FromSeconds(15));
-                string? sums = await UpdateHelper.TryDownloadTextAsync(
-                    client, sumsUrl, CancellationToken.None, ConfigManager.Current.UpdateDownloadSource);
-
-                if (string.IsNullOrWhiteSpace(sums))
-                {
-                    try { DiagLog.Error("Update", "Checksum list unavailable; refusing to install unverified package"); } catch { }
-                    return false;
-                }
-
-                expected = UpdateHelper.FindSha256For(sums, fileName) ?? "";
-            }
-            catch (Exception ex)
-            {
-                try { DiagLog.Error("Update", "Checksum verification failed; refusing to install unverified package", ex); } catch { }
-                return false;
-            }
-
-            if (string.IsNullOrWhiteSpace(expected))
-            {
-                try { DiagLog.Error("Update", $"No checksum entry for {fileName}; refusing to install unverified package"); } catch { }
-                return false;
-            }
-
-            string actual = await UpdateHelper.ComputeSha256Async(filePath, CancellationToken.None);
-            if (string.Equals(expected, actual, StringComparison.OrdinalIgnoreCase))
-            {
-                try { DiagLog.Info("Update", "SHA-256 verified"); } catch { }
-                return true;
-            }
-
-            try { DiagLog.Error("Update", $"SHA-256 mismatch; expected={expected} actual={actual}"); } catch { }
-            try { File.Delete(filePath); } catch { }
-            return false;
-        }
 
         // Updater / optional runtime state
         private GitHubRelease? _releaseInfo;
@@ -317,6 +243,7 @@ namespace SnapFind
         private System.Windows.Controls.TextBlock AboutDiagSystemArchText => AboutTab.AboutDiagSystemArchText;
         private System.Windows.Controls.TextBlock UpdateSubMetaText => AboutTab.UpdateSubMetaText;
         private System.Windows.Controls.Button BtnCopyDiagButton => AboutTab.BtnCopyDiagButton;
+        private System.Windows.Controls.TextBlock BtnClearLogText => AboutTab.BtnClearLogText;
         private System.Windows.Controls.TextBlock ProgressPercentText => AboutTab.ProgressPercentText;
         private System.Windows.Controls.TextBlock AboutDiagInferenceLabel => AboutTab.AboutDiagInferenceLabel;
         private System.Windows.Controls.TextBlock UpdateStatusReadyText => AboutTab.UpdateStatusReadyText;
@@ -1288,6 +1215,7 @@ namespace SnapFind
             if (AboutDiagConfigPathLabel != null) AboutDiagConfigPathLabel.Text = Localization.AboutDiagConfigPath;
             if (BtnCopyDiagButton != null) BtnCopyDiagButton.Content = Localization.BtnCopyDiag;
             if (BtnOpenConfigDirButton != null) BtnOpenConfigDirButton.Content = Localization.BtnOpenConfigDir;
+            if (BtnClearLogText != null) BtnClearLogText.Text = Localization.BtnClearLog;
 
             if (AboutIntroTitleText != null) AboutIntroTitleText.Text = Localization.HeaderAboutDesc;
             if (AboutIntroContentText != null) AboutIntroContentText.Text = Localization.AboutIntroText;

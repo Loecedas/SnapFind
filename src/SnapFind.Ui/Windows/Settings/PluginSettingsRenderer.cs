@@ -91,6 +91,20 @@ namespace SnapFind
         {
             var root = new StackPanel();
 
+            var descriptors = _schema.EnumerateAll().ToList();
+            bool hasSecret = descriptors.Any(d => d.NormalizedType == PluginSettingTypes.Secret);
+            bool hasSensitivePlain = descriptors.Any(LooksSensitivePlain);
+            if (hasSecret || hasSensitivePlain)
+            {
+                TextBlock note = BuildRowHint(
+                    _isEnglish
+                        ? "Secret fields use Windows DPAPI encryption; other fields are stored as plain JSON."
+                        : "密钥字段使用 Windows DPAPI 加密保存；其他字段为明文 JSON。",
+                    topMargin: 0);
+                note.Margin = new Thickness(0, 0, 0, 10);
+                root.Children.Add(note);
+            }
+
             foreach (PluginSettingDescriptor descriptor in _schema.Items)
             {
                 Row? row = CreateItem(descriptor, parent: null);
@@ -166,6 +180,24 @@ namespace SnapFind
 
         internal int? SelectedIndexFor(string key) =>
             FindRow(key)?.Control is ComboBox combo ? combo.SelectedIndex : null;
+
+        private static readonly string[] SensitiveKeywords =
+        {
+            "token", "secret", "password", "passwd", "apikey", "api_key", "api-key",
+            "accesskey", "access_key", "credential", "密钥", "令牌", "密码", "凭据"
+        };
+
+        internal static bool LooksSensitivePlain(PluginSettingDescriptor descriptor)
+        {
+            if (descriptor == null) return false;
+            string type = descriptor.NormalizedType;
+            if (type == PluginSettingTypes.Secret) return false;
+            if (type is not (PluginSettingTypes.String or PluginSettingTypes.Text)) return false;
+
+            string haystack = ((descriptor.Key ?? "") + " " + (descriptor.Label ?? "") + " " + (descriptor.LabelEn ?? ""))
+                .ToLowerInvariant();
+            return SensitiveKeywords.Any(k => haystack.Contains(k, StringComparison.Ordinal));
+        }
 
         private Row? FindRow(string key)
         {

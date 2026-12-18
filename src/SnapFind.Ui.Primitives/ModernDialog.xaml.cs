@@ -19,8 +19,11 @@ namespace SnapFind
         private readonly string? _confirmLabel;
         private readonly string? _cancelLabel;
 
-        /// <summary>主操作按钮是否靠右（Windows/Fluent 习惯）；默认沿用本工程既有的“主操作在左”。</summary>
+        /// <summary>
+        /// 主操作按钮是否靠右（Windows/Fluent 习惯）；默认沿用本工程既有的“主操作在左”。
+        /// </summary>
         private readonly bool _primaryLast;
+        private readonly bool _destructiveConfirm;
         public MessageBoxResult Result { get; private set; } = MessageBoxResult.None;
 
         /// <summary>
@@ -34,7 +37,7 @@ namespace SnapFind
 
         public ModernDialog(string message, string title, MessageBoxButton button, MessageBoxImage image,
             Window? owner = null, string? details = null, string? confirmLabel = null, string? cancelLabel = null,
-            FrameworkElement? customContent = null, bool primaryLast = false)
+            FrameworkElement? customContent = null, bool primaryLast = false, bool destructiveConfirm = false)
         {
             ThemeService.ApplyTheme();
             InitializeComponent();
@@ -46,6 +49,7 @@ namespace SnapFind
             _confirmLabel = confirmLabel;
             _cancelLabel = cancelLabel;
             _primaryLast = primaryLast;
+            _destructiveConfirm = destructiveConfirm;
 
             Title = title;
             TitleText.Text = title;
@@ -186,7 +190,7 @@ namespace SnapFind
             switch (button)
             {
                 case MessageBoxButton.OK:
-                    AddButton(ok, MessageBoxResult.OK, isPrimary: true);
+                    AddButton(ok, MessageBoxResult.OK, isPrimary: true, destructive: _destructiveConfirm);
                     return;
             }
 
@@ -217,17 +221,25 @@ namespace SnapFind
             foreach (var item in items)
             {
                 AddButton(item.Text, item.Result, item.IsPrimary,
-                    ButtonsPanel.Children.Count == 0 ? null : new Thickness(8, 0, 0, 0));
+                    ButtonsPanel.Children.Count == 0 ? null : new Thickness(8, 0, 0, 0),
+                    destructive: _destructiveConfirm && item.IsPrimary);
             }
         }
 
-        private void AddButton(string text, MessageBoxResult result, bool isPrimary, Thickness? margin = null)
+        private void AddButton(string text, MessageBoxResult result, bool isPrimary, Thickness? margin = null, bool destructive = false)
         {
+            string styleKey = isPrimary ? (destructive ? "DangerButton" : "PrimaryButton") : "ModernButton";
+            // 所有对话框按钮统一宽高、内边距和字重，避免主/次按钮尺寸不一致
             var btn = new Button
             {
                 Content = text,
-                Style = (Style)FindResource(isPrimary ? "PrimaryButton" : "ModernButton"),
-                Margin = margin ?? new Thickness(0)
+                Style = (Style)FindResource(styleKey),
+                Margin = margin ?? new Thickness(0),
+                Height = 32,
+                MinWidth = 88,
+                Padding = new Thickness(16, 0, 16, 0),
+                FontSize = 12.5,
+                FontWeight = FontWeights.Normal
             };
             btn.Click += (s, e) =>
             {
@@ -336,15 +348,15 @@ namespace SnapFind
         public static MessageBoxResult Show(string message, string title = "SnapFind",
             MessageBoxButton button = MessageBoxButton.OK, MessageBoxImage image = MessageBoxImage.None,
             Window? owner = null, string? details = null, string? confirmLabel = null, string? cancelLabel = null,
-            FrameworkElement? customContent = null, bool primaryLast = false)
+            FrameworkElement? customContent = null, bool primaryLast = false, bool destructiveConfirm = false)
         {
             if (Application.Current != null && !Application.Current.Dispatcher.CheckAccess())
             {
                 return Application.Current.Dispatcher.Invoke(() =>
-                    Show(message, title, button, image, owner, details, confirmLabel, cancelLabel, customContent, primaryLast));
+                    Show(message, title, button, image, owner, details, confirmLabel, cancelLabel, customContent, primaryLast, destructiveConfirm));
             }
 
-            var dlg = new ModernDialog(message, title, button, image, owner, details, confirmLabel, cancelLabel, customContent, primaryLast);
+            var dlg = new ModernDialog(message, title, button, image, owner, details, confirmLabel, cancelLabel, customContent, primaryLast, destructiveConfirm);
             dlg.ShowDialog();
             return dlg.Result;
         }

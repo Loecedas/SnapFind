@@ -74,10 +74,13 @@ namespace SnapFind
         public Dictionary<string, string> PluginHotkeyGestures { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        /// 更新包下载源：auto（默认，官方优先，超时自动切镜像）/ official（仅官方）/ mirror（镜像优先）。
-        /// 更新信息只从 GitHub 获取；不记录任何地区信息。
+        /// 更新源：auto（默认，GitHub 优先，访问慢时回退加速源）/ official（仅 GitHub）/ mirror（镜像优先）。
+        /// 不进行基于 IP 的地区探测；LastGoodUpdateSource 只记录上次成功的源名。
         /// </summary>
         public string UpdateDownloadSource { get; set; } = "auto";
+
+        /// <summary>上次成功获取发布信息的源名：github / gitee / mirror；空 = 无记忆。</summary>
+        public string LastGoodUpdateSource { get; set; } = "";
 
         public List<string> DisabledPlugins { get; set; } = new List<string>();
     }

@@ -148,9 +148,9 @@
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
                                                         <TextBlock x:Name="LabelUpdateSource" Text="下载源" FontSize="12" Foreground="{DynamicResource TextMain}"/>
-                                                        <TextBlock x:Name="TipUpdateSource" Text="官方优先，超时自动切换加速源" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                                        <TextBlock x:Name="TipUpdateSource" Text="官方优先，超时自动切换加速源" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                                     </StackPanel>
-                                                    <ComboBox x:Name="UpdateSourceCombo" Grid.Column="1" Width="152" Height="30" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                    <ComboBox x:Name="UpdateSourceCombo" Grid.Column="1" MinWidth="108" Height="30" HorizontalAlignment="Right" VerticalAlignment="Center"
                                                               Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderMedium}"
                                                               Template="{StaticResource ThemeComboBoxTemplate}" SelectionChanged="UpdateSourceCombo_SelectionChanged"/>
                                                 </Grid>
@@ -163,7 +163,7 @@
                                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                         <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0">
                                                             <TextBlock TextWrapping="Wrap" x:Name="NotificationTitleText" Text="已是最新" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}"/>
-                                                            <TextBlock TextWrapping="Wrap" x:Name="UpdateSubMetaText" Text="" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,3,0,0"/>
+                                                            <TextBlock TextWrapping="Wrap" x:Name="UpdateSubMetaText" Text="" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,3,0,0"/>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                             <Button x:Name="IgnoreButton" Click="IgnoreButton_Click" Style="{StaticResource ModernButton}" Height="30" Padding="11,0" Margin="0,0,8,0" Visibility="Collapsed"/>
@@ -176,8 +176,8 @@
                                                     <StackPanel x:Name="ProgressPanel" Visibility="Collapsed" Margin="0,11,0,0">
                                                         <ProgressBar x:Name="DownloadProgressBar" Height="6" Minimum="0" Maximum="100" Value="0"
                                                                      Foreground="{DynamicResource BrandBlue}" Background="{DynamicResource SubtleNoteBg}" BorderThickness="0"/>
-                                                        <TextBlock x:Name="ProgressPercentText" Text="" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,6,0,0"/>
-                                                        <TextBlock x:Name="ProgressBytesText" Text="" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                                        <TextBlock x:Name="ProgressPercentText" Text="" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,6,0,0"/>
+                                                        <TextBlock x:Name="ProgressBytesText" Text="" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
                                                     </StackPanel>
                                                     <!-- 兼容保留：历史控件由代码写入，默认隐藏 -->
                                                     <TextBlock x:Name="UpdateStatusReadyText" Visibility="Collapsed"/>
@@ -275,6 +275,9 @@
                                                             <primitives:LucideIcon Width="14" Height="14" StrokeThickness="2" Data="{StaticResource GeoCopy}" Stroke="White" Margin="0,0,5,0" VerticalAlignment="Center"/>
                                                             <TextBlock x:Name="BtnCopyDiagText" Text="复制诊断报告" FontSize="12" VerticalAlignment="Center"/>
                                                         </StackPanel>
+                                                    </Button>
+                                                    <Button x:Name="BtnClearLogButton" Click="BtnClearLog_Click" Style="{StaticResource ModernButton}" Height="30" Padding="11,0" Margin="0,0,8,0" FontSize="12" MinWidth="104">
+                                                        <TextBlock x:Name="BtnClearLogText" Text="清空日志" FontSize="12"/>
                                                     </Button>
                                                     <Button x:Name="BtnOpenConfigDirButton" Click="BtnOpenConfigDir_Click" Style="{StaticResource ModernButton}" Height="30" Padding="11,0" Margin="0,0,8,0" FontSize="12" MinWidth="104">
                                                         <TextBlock x:Name="BtnOpenConfigDirText" Text="打开配置目录" FontSize="12"/>

@@ -55,7 +55,8 @@ namespace SnapFind
     /// <item>同时在内存里保留最近若干条，供"复制诊断报告"直接附带；</item>
     /// <item>任何异常都被吞掉（日志自身绝不允许拖垮主程序）。</item>
     /// </list>
-    /// 注意：绝不记录 OCR 识别出来的文字，避免把用户的敏感内容写进日志/Issue。
+    /// 注意：宿主自身不记录 OCR 识别出来的文字；插件日志可能含任意文本，
+    /// 写入前做路径/URL 脱敏，诊断报告默认省略插件日志原文。
     /// </summary>
     public static class DiagLog
     {
@@ -203,6 +204,33 @@ namespace SnapFind
             }
         }
 
+        /// <summary>清空当前日志、轮转归档与内存缓冲；返回是否全部删除成功。</summary>
+        public static bool Clear()
+        {
+            lock (Sync)
+            {
+                try
+                {
+                    try { _writer?.Dispose(); } catch { }
+                    _writer = null;
+                    _writerUnavailable = false;
+                    _writesSinceSizeCheck = 0;
+                    Ring.Clear();
+                    _errorCount = 0;
+                    _warnCount = 0;
+
+                    bool ok = true;
+                    try { if (File.Exists(LogFilePath)) File.Delete(LogFilePath); } catch { ok = false; }
+                    try { if (File.Exists(ArchivedLogFilePath)) File.Delete(ArchivedLogFilePath); } catch { ok = false; }
+                    return ok;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+        }
+
         /// <summary>仅用于单元测试：清空内存环形缓冲与计数器，不触碰磁盘日志。</summary>
         public static void ResetInMemoryForTests()
         {
@@ -236,7 +264,7 @@ namespace SnapFind
                     TimestampUtc = DateTime.UtcNow,
                     Level = level,
                     Category = category ?? "",
-                    Message = message ?? ""
+                    Message = DiagRedactor.Redact(message)
                 };
 
                 lock (Sync)

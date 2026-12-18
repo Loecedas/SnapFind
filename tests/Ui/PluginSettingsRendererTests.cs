@@ -433,6 +433,43 @@ namespace SnapFind.Tests
         }
 
         [Fact]
+        public void SensitivePlainField_ShowsGuidance_SecretFieldDoesNotWarn()
+        {
+            UiTestHost.RunOnSta(() =>
+            {
+                UiTestHost.EnsureAppWithIcons();
+                using var temp = new TempRoot();
+                var store = new PluginSettingsStore(temp.Path, "demo");
+                var schema = new PluginSettingsSchema("demo", new List<PluginSettingDescriptor>
+                {
+                    new() { Key = "apiKey", Label = "API Key", Type = PluginSettingTypes.String },
+                    new() { Key = "token", Label = "Token", Type = PluginSettingTypes.Secret },
+                    new() { Key = "name", Label = "Name", Type = PluginSettingTypes.String }
+                });
+
+                Assert.True(PluginSettingsRenderer.LooksSensitivePlain(schema.Find("apiKey")!));
+                Assert.False(PluginSettingsRenderer.LooksSensitivePlain(schema.Find("token")!));
+                Assert.False(PluginSettingsRenderer.LooksSensitivePlain(schema.Find("name")!));
+
+                var renderer = new PluginSettingsRenderer(schema, store, isEnglish: false);
+                FrameworkElement root = renderer.Build();
+                var texts = new List<string>();
+                CollectTexts(root, texts);
+
+                Assert.Contains(texts, t => t.Contains("DPAPI", StringComparison.Ordinal));
+                Assert.Contains(texts, t => t.Contains("疑似密钥字段", StringComparison.Ordinal));
+            });
+        }
+
+        private static void CollectTexts(DependencyObject node, List<string> texts)
+        {
+            if (node is TextBlock tb && !string.IsNullOrEmpty(tb.Text)) texts.Add(tb.Text);
+            int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+            for (int i = 0; i < count; i++)
+                CollectTexts(System.Windows.Media.VisualTreeHelper.GetChild(node, i), texts);
+        }
+
+        [Fact]
         public void PluginManifest_Icon_DeserializesAndDefaultsToNull()
         {
             var withIcon = JsonSerializer.Deserialize<PluginManifest>(

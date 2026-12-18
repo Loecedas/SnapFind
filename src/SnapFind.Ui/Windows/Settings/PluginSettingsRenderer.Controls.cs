@@ -168,6 +168,17 @@ namespace SnapFind
                 innerBody.Children.Add(error);
             }
 
+            if (LooksSensitivePlain(descriptor))
+            {
+                TextBlock warning = BuildRowHint(
+                    _isEnglish
+                        ? "Looks like a secret: declare this field as type secret (DPAPI-encrypted)."
+                        : "疑似密钥字段：请让插件声明为 secret（DPAPI 加密）。",
+                    topMargin: 6);
+                warning.SetResourceReference(TextBlock.ForegroundProperty, "ThemeWarning");
+                innerBody.Children.Add(warning);
+            }
+
             if (parent != null)
             {
                 container.Children.Add(innerBody);

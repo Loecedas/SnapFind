@@ -309,118 +309,6 @@ namespace SnapFind
 
 #endif
 
-            // 异步自动清理上一次更新遗留的临时更新器、PowerShell 脚本和临时解压目录
-
-            Task.Run(() =>
-
-            {
-
-                try
-
-                {
-
-                    string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-
-                    string cacheDir = System.IO.Path.Combine(baseDir, "cache");
-
-                    string updaterExe = System.IO.Path.Combine(cacheDir, "temp_updater.exe");
-
-                    // 等待最多 5 秒，直到 temp_updater.exe 进程完全退出并释放文件锁
-
-                    for (int i = 0; i < 10; i++)
-
-                    {
-
-                        if (!System.IO.File.Exists(updaterExe)) break;
-
-                        try
-
-                        {
-
-                            System.IO.File.Delete(updaterExe);
-
-                            break;
-
-                        }
-
-                        catch
-
-                        {
-
-                            System.Threading.Thread.Sleep(500);
-
-                        }
-
-                    }
-
-                    string scriptPath = System.IO.Path.Combine(cacheDir, "update.ps1");
-
-                    if (System.IO.File.Exists(scriptPath))
-
-                    {
-
-                        try { System.IO.File.Delete(scriptPath); } catch { }
-
-                    }
-
-                    string logPath = System.IO.Path.Combine(cacheDir, "update.log");
-
-                    if (System.IO.File.Exists(logPath))
-
-                    {
-
-                        try { System.IO.File.Delete(logPath); } catch { }
-
-                    }
-
-                    string tempDir = System.IO.Path.Combine(cacheDir, "temp_update");
-
-                    if (System.IO.Directory.Exists(tempDir))
-
-                    {
-
-                        try { System.IO.Directory.Delete(tempDir, true); } catch { }
-
-                    }
-
-                    // 清理更新完成后遗留在 cache 目录下的安装包与便携包
-
-                    if (System.IO.Directory.Exists(cacheDir))
-
-                    {
-
-                        string[] patterns = new[] { "SnapFindSetup_*.exe", "SnapFindPortable_*.7z.exe", "SnapFindPortable_*.zip", "SnapFindUpdate_*.exe" };
-
-                        foreach (string pattern in patterns)
-
-                        {
-
-                            try
-
-                            {
-
-                                foreach (string file in System.IO.Directory.GetFiles(cacheDir, pattern))
-
-                                {
-
-                                    try { System.IO.File.Delete(file); } catch { }
-
-                                }
-
-                            }
-
-                            catch { }
-
-                        }
-
-                    }
-
-                }
-
-                catch { }
-
-            });
-
             // 1. Single Instance check
 
             _mutex = new Mutex(true, "SnapFind-SingleInstance-Mutex-Key", out bool isNewInstance);
@@ -438,6 +326,10 @@ namespace SnapFind
                 return;
 
             }
+
+            // 确认唯一实例后再清理临时残留，避免误删正在运行实例的文件
+
+            Task.Run(() => StartupCleanup.Run(AppDomain.CurrentDomain.BaseDirectory));
 
             // Load Configuration
 
@@ -762,7 +654,8 @@ namespace SnapFind
             try
             {
                 release = await ReleaseCatalog.FetchAsync(
-                    ReleaseCatalog.IsInstalledEdition(), CancellationToken.None);
+                    ReleaseCatalog.IsInstalledEdition(), CancellationToken.None,
+                    ConfigManager.Current.UpdateDownloadSource, ConfigManager.Current.LastGoodUpdateSource);
             }
             catch (Exception ex)
             {
@@ -779,6 +672,7 @@ namespace SnapFind
                 return;
             }
 
+            ConfigManager.RememberUpdateSource(release.Source);
             _ = LastReleaseCache.SaveAsync(release);
 
             bool newer = IsNewerThanCurrent(release.TagName);

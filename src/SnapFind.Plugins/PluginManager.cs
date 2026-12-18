@@ -67,20 +67,6 @@ namespace SnapFind
         /// <summary>插件扩展点（文本变换/命令）的运行时故障，供设置页诊断使用。</summary>
         public static IReadOnlyList<string> ExtensionFaults { get { lock (_extensionFaultsLock) return new List<string>(_extensionFaults); } }
 
-        private static void RecordExtensionFault(string pluginId, string message)
-        {
-            string entry = $"[{pluginId}] {message}";
-            lock (_extensionFaultsLock)
-            {
-                if (!_extensionFaults.Contains(entry))
-                {
-                    _extensionFaults.Add(entry);
-                    if (_extensionFaults.Count > 50) _extensionFaults.RemoveAt(0);
-                }
-            }
-            try { DiagLog.Warn("Plugin", "extension fault " + entry); } catch { }
-        }
-
         private static void RecordLoadFailure(string dir, string reason)
         {
             string name = Path.GetFileName(Path.GetFullPath(dir));
@@ -145,7 +131,7 @@ namespace SnapFind
             }
             catch (Exception ex)
             {
-                RecordLoadFailure(dir, $"{ex.GetType().Name}: {ex.Message}");
+                RecordLoadFailure(dir, ex.GetType().Name);
                 return null;
             }
         }
@@ -1614,58 +1600,6 @@ namespace SnapFind
             {
                 errorMessage = ex.Message;
                 return false;
-            }
-        }
-
-        public static (bool ok, string errorMessage) DeletePlugin(string idOrLocation)
-        {
-            try
-            {
-                string targetPath = idOrLocation;
-                string foundKey = "";
-                LoadedPluginInstance? targetInstance = null;
-
-                foreach (var pair in _loadedPlugins)
-                {
-                    if (string.Equals(pair.Key, idOrLocation, StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(pair.Value.PluginDirectory, idOrLocation, StringComparison.OrdinalIgnoreCase))
-                    {
-                        foundKey = pair.Key;
-                        targetPath = pair.Value.PluginDirectory;
-                        targetInstance = pair.Value;
-                        break;
-                    }
-                }
-
-                if (!string.IsNullOrEmpty(foundKey) && targetInstance != null)
-                {
-                    _loadedPlugins.Remove(foundKey);
-                    SafeUnloadPluginInstance(targetInstance);
-                }
-
-                if (Directory.Exists(targetPath))
-                {
-                    SafeDeleteDirectory(targetPath);
-                    return (true, "");
-                }
-                if (File.Exists(targetPath))
-                {
-                    SafeDeleteFile(targetPath);
-                    return (true, "");
-                }
-
-                string pluginsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "plugins", idOrLocation);
-                if (Directory.Exists(pluginsDir))
-                {
-                    SafeDeleteDirectory(pluginsDir);
-                    return (true, "");
-                }
-
-                return (false, Localization.IsEnglish ? "Target plugin file or directory does not exist." : "目标插件文件或目录不存在。");
-            }
-            catch (Exception ex)
-            {
-                return (false, ex.Message);
             }
         }
 

@@ -106,7 +106,7 @@ namespace SnapFind
 
         public void Log(string message, LogLevel level = LogLevel.Info)
         {
-            string text = message ?? "";
+            string text = DiagRedactor.Redact(message);
             if (text.Length > 2000) text = text.Substring(0, 2000) + " (truncated)";
 
             text = "[" + _pluginId + "] " + text;
