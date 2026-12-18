@@ -8,7 +8,7 @@
     公开 API。仓库内的插件测试项目直接 ProjectReference 本工程即可。
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>

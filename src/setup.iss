@@ -8,7 +8,7 @@
 #endif
 
 #ifndef PublishDir
-#define PublishDir "bin\Release\net8.0-windows10.0.19041.0\win-x64\publish"
+#define PublishDir "bin\Release\net10.0-windows10.0.19041.0\win-x64\publish"
 #endif
 
 ; 语系模型打包开关（对应 csproj 的 IncludeScriptModels）：

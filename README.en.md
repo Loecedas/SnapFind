@@ -141,7 +141,9 @@ A tier that is not downloaded can still be selected; the matching download row a
 
 ### System Requirements
 - Operating System: Windows 10 / Windows 11 (64-bit)
-- Runtime: [.NET 8.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
+- Runtime: [.NET 10.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+
+> If .NET 10 Desktop Runtime is not installed yet, launching SnapFind shows the native .NET prompt (“You must install or update .NET to run this application.”): click **Download it now** and install **.NET Desktop Runtime 10.0.x — Windows x64** (not the SDK), then reopen SnapFind.
 
 ### Installation & Usage
 1. **Download**: Visit the [Releases Page](https://github.com/Loecedas/SnapFind/releases) to download the installer (`SnapFindSetup_*.exe`) or portable ZIP (`SnapFindPortable_*.zip`).
