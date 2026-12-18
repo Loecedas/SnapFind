@@ -141,7 +141,9 @@ libs\
 
 ### 环境要求
 - 操作系统：Windows 10 / Windows 11 (64 位)
-- 运行环境：[.NET 8.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
+- 运行环境：[.NET 10.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+
+> 如果电脑尚未安装 .NET 10 Desktop Runtime，启动 SnapFind 时会出现 .NET 原生提示框（“You must install or update .NET to run this application.”）：点击 **Download it now** 下载并安装 **.NET Desktop Runtime 10.0.x — Windows x64**（不是 SDK），安装完成后重新打开 SnapFind 即可。
 
 ### 安装与使用
 1. **下载使用**：前往 [Releases 页面](https://github.com/Loecedas/SnapFind/releases) 下载安装包（`SnapFindSetup_*.exe`）或便携 ZIP（`SnapFindPortable_*.zip`）。
