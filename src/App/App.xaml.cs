@@ -762,7 +762,8 @@ namespace SnapFind
             try
             {
                 release = await ReleaseCatalog.FetchAsync(
-                    ReleaseCatalog.IsInstalledEdition(), CancellationToken.None);
+                    ReleaseCatalog.IsInstalledEdition(), CancellationToken.None,
+                    ConfigManager.Current.UpdateDownloadSource, ConfigManager.Current.LastGoodUpdateSource);
             }
             catch (Exception ex)
             {
@@ -779,6 +780,7 @@ namespace SnapFind
                 return;
             }
 
+            ConfigManager.RememberUpdateSource(release.Source);
             _ = LastReleaseCache.SaveAsync(release);
 
             bool newer = IsNewerThanCurrent(release.TagName);

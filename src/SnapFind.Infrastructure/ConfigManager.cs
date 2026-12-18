@@ -96,6 +96,8 @@ namespace SnapFind
                             config.OcrEngine = NormalizeOcrEngine(config.OcrEngine);
                             ApplyOcrModelMigration(config);
                             config.PaddleDownloadSource = NormalizePaddleDownloadSource(config.PaddleDownloadSource);
+                            config.UpdateDownloadSource = NormalizeUpdateDownloadSource(config.UpdateDownloadSource);
+                            config.LastGoodUpdateSource = NormalizeUpdateSourceName(config.LastGoodUpdateSource);
                             config.TrayClickAction = NormalizeTrayAction(config.TrayClickAction, "none");
                             config.TrayDoubleClickAction = NormalizeTrayAction(config.TrayDoubleClickAction, "screenshot");
                             config.ModelPackStorageRoot = (config.ModelPackStorageRoot ?? "").Trim();
@@ -205,7 +207,7 @@ namespace SnapFind
             };
         }
 
-        /// <summary>更新下载源：auto（默认，官方优先）/ official / mirror，非法值归一到 auto。</summary>
+        /// <summary>更新源：auto（默认，GitHub 优先，失败回退）/ official / mirror，非法值归一到 auto。</summary>
         public static string NormalizeUpdateDownloadSource(string? value)
         {
             return value?.Trim().ToLowerInvariant() switch
@@ -214,6 +216,28 @@ namespace SnapFind
                 "mirror" => "mirror",
                 _ => "auto"
             };
+        }
+
+        /// <summary>上次成功源名只接受 github / gitee / mirror，其余归一为空。</summary>
+        public static string NormalizeUpdateSourceName(string? value)
+        {
+            return value?.Trim().ToLowerInvariant() switch
+            {
+                "github" => "github",
+                "gitee" => "gitee",
+                "mirror" => "mirror",
+                _ => ""
+            };
+        }
+
+        /// <summary>记录上次成功的更新源；只保存源名，不保存 IP / 地区。</summary>
+        public static void RememberUpdateSource(string? source)
+        {
+            string normalized = NormalizeUpdateSourceName(source);
+            if (normalized.Length == 0) return;
+            if (string.Equals(Current.LastGoodUpdateSource, normalized, StringComparison.OrdinalIgnoreCase)) return;
+            Current.LastGoodUpdateSource = normalized;
+            Save();
         }
 
         public static void Save()

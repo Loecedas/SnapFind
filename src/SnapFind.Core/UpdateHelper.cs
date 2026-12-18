@@ -28,9 +28,6 @@ namespace SnapFind
         /// <summary>Release 里附带的校验清单文件名。</summary>
         public const string Sha256SumsFileName = "SHA256SUMS.txt";
 
-        // 注：发布签名链路已移除（应更新只走 GitHub + 加速镜像，包完整性由 SHA256SUMS.txt 校验）。
-
-        /// <summary>安装包静默升级参数（集中定义，避免再手写成错拼）。</summary>
         public const string InstallerSilentArgs = "/SILENT /SUPPRESSMSGBOXES /NORESTART /SP-";
 
         public static System.Net.Http.HttpClient CreateClient(System.TimeSpan? attemptTimeout = null)
@@ -45,10 +42,6 @@ namespace SnapFind
                 Timeout = attemptTimeout ?? System.TimeSpan.FromMinutes(2)
             };
         }
-
-        public static bool IsHttpsUrl(string? url) =>
-            System.Uri.TryCreate(url, System.UriKind.Absolute, out System.Uri? uri)
-            && string.Equals(uri.Scheme, System.Uri.UriSchemeHttps, System.StringComparison.OrdinalIgnoreCase);
 
         public static string? SelectAsset(IEnumerable<string> assets, bool isInstalled)
         {
@@ -99,17 +92,18 @@ namespace SnapFind
             return list;
         }
 
-        public static string ToMirrorUrl(string officialUrl)
+        public static bool IsMirrorUrl(string? url)
         {
-            var mirrors = ToMirrorUrls(officialUrl);
-            return mirrors.Count > 0 ? mirrors[0] : officialUrl;
+            if (string.IsNullOrWhiteSpace(url)) return false;
+            foreach (string prefix in MirrorPrefixes)
+            {
+                if (url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
 
-        /// <summary>
-        /// 按下载源返回候选地址（按优先级）：
-        /// official = 仅官方；auto = 官方优先，失败后依次尝试镜像；mirror = 镜像优先，最后回退官方。
-        /// </summary>
-        public static System.Collections.Generic.IReadOnlyList<string> BuildDownloadCandidates(string officialUrl, string? source)
+        public static System.Collections.Generic.IReadOnlyList<string> BuildDownloadCandidates(
+            string officialUrl, string? source, string? lastGoodSource = null)
         {
             var list = new System.Collections.Generic.List<string>();
             if (string.IsNullOrWhiteSpace(officialUrl)) return list;
@@ -125,23 +119,18 @@ namespace SnapFind
                     list.Add(officialUrl);
                     break;
                 default: // auto
-                    list.Add(officialUrl);
-                    list.AddRange(mirrors);
+                    if (string.Equals(lastGoodSource, UpdateSourcePlanner.Mirror, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        list.AddRange(mirrors);
+                        list.Add(officialUrl);
+                    }
+                    else
+                    {
+                        list.Add(officialUrl);
+                        list.AddRange(mirrors);
+                    }
                     break;
             }
-
-            return System.Linq.Enumerable.ToList(
-                System.Linq.Enumerable.Distinct(list, System.StringComparer.OrdinalIgnoreCase));
-        }
-
-        /// <summary>检查更新的候选源：官方 API → 各加速镜像包裹的 API。只认 GitHub。</summary>
-        public static System.Collections.Generic.IReadOnlyList<string> BuildCheckCandidates(string apiUrl)
-        {
-            var list = new System.Collections.Generic.List<string>();
-            if (string.IsNullOrWhiteSpace(apiUrl)) return list;
-
-            list.Add(apiUrl);
-            list.AddRange(ToMirrorUrls(apiUrl));
 
             return System.Linq.Enumerable.ToList(
                 System.Linq.Enumerable.Distinct(list, System.StringComparer.OrdinalIgnoreCase));
@@ -185,90 +174,11 @@ namespace SnapFind
             return sb.ToString();
         }
 
-        private static int s_mainlandChinaCache = -1; // -1=未知, 0=否, 1=是
-        private static readonly SemaphoreSlim s_geoGate = new(1, 1);
-
-        /// <summary>已缓存的中国大陆 IP 检测结果（未检测过时为 null）。</summary>
-        public static bool? IsMainlandChinaCached => s_mainlandChinaCache switch
-        {
-            1 => true,
-            0 => false,
-            _ => null
-        };
-
-        /// <summary>检测当前公网 IP 是否位于中国大陆（结果按会话缓存，超时 2 秒自动回退）。</summary>
-        public static async Task<bool> IsMainlandChinaAsync(CancellationToken token = default)
-        {
-            int cached = Volatile.Read(ref s_mainlandChinaCache);
-            if (cached >= 0) return cached == 1;
-
-            await s_geoGate.WaitAsync(token).ConfigureAwait(false);
-            try
-            {
-                cached = Volatile.Read(ref s_mainlandChinaCache);
-                if (cached >= 0) return cached == 1;
-
-                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
-                timeoutCts.CancelAfter(TimeSpan.FromSeconds(2));
-                using var client = CreateClient(TimeSpan.FromSeconds(2));
-
-                Task<string?> t1 = ProbeCountryFromCloudflareAsync(client, timeoutCts.Token);
-                Task<string?> t2 = TryGetTextAsync(client, "https://ipinfo.io/country", timeoutCts.Token);
-
-                var pending = new System.Collections.Generic.List<Task<string?>> { t1, t2 };
-                string? country = null;
-                while (pending.Count > 0)
-                {
-                    Task<string?> done = await Task.WhenAny(pending).ConfigureAwait(false);
-                    pending.Remove(done);
-                    try
-                    {
-                        string? code = (await done.ConfigureAwait(false))?.Trim().ToUpperInvariant();
-                        if (!string.IsNullOrEmpty(code) && code.Length == 2 && char.IsLetter(code[0]) && char.IsLetter(code[1]))
-                        {
-                            country = code;
-                            break;
-                        }
-                    }
-                    catch { }
-                }
-
-                timeoutCts.Cancel();
-                bool isCn = string.Equals(country, "CN", StringComparison.OrdinalIgnoreCase);
-                Volatile.Write(ref s_mainlandChinaCache, isCn ? 1 : 0);
-                return isCn;
-            }
-            catch
-            {
-                return false;
-            }
-            finally
-            {
-                s_geoGate.Release();
-            }
-        }
-
-        private static async Task<string?> ProbeCountryFromCloudflareAsync(HttpClient client, CancellationToken token)
-        {
-            string? trace = await TryGetTextAsync(client, "https://www.cloudflare.com/cdn-cgi/trace", token).ConfigureAwait(false);
-            if (string.IsNullOrWhiteSpace(trace)) return null;
-
-            foreach (string raw in trace.Split('\n'))
-            {
-                string line = raw.Trim();
-                if (line.StartsWith("loc=", StringComparison.OrdinalIgnoreCase))
-                {
-                    return line.Substring(4).Trim();
-                }
-            }
-            return null;
-        }
-
         /// <summary>从候选地址里依次尝试下载文本（跟随下载源策略）。</summary>
         public static async Task<string?> TryDownloadTextAsync(
-            HttpClient client, string url, CancellationToken token, string? source = null)
+            HttpClient client, string url, CancellationToken token, string? source = null, string? lastGoodSource = null)
         {
-            foreach (string candidate in BuildDownloadCandidates(url, source ?? "auto"))
+            foreach (string candidate in BuildDownloadCandidates(url, source ?? "auto", lastGoodSource))
             {
                 string? text = await TryGetTextAsync(client, candidate, token).ConfigureAwait(false);
                 if (!string.IsNullOrWhiteSpace(text)) return text;

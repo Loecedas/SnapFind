@@ -16,15 +16,12 @@ namespace SnapFind
     {
         private GitHubRelease? _pluginReleaseInfo;
 
-        /// <summary>「获取扩展插件」：在浏览器中打开插件仓库 Releases 页面（中国大陆 IP 优先跳转 Gitee）。</summary>
+        /// <summary>「获取扩展插件」：在浏览器中打开插件仓库 Releases 页面。</summary>
         internal void BtnGetPlugins_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                string url = UpdateHelper.IsMainlandChinaCached == true
-                    ? ReleaseCatalog.PluginGiteeReleasesPageUrl
-                    : ReleaseCatalog.PluginReleasesPageUrl;
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(ReleaseCatalog.PluginReleasesPageUrl) { UseShellExecute = true });
             }
             catch { }
         }
@@ -47,7 +44,9 @@ namespace SnapFind
                 GitHubRelease? release = await ReleaseCatalog.FetchAsync(
                     ReleaseCatalog.PluginGitHubApiUrl,
                     isInstalled: false,
-                    CancellationToken.None);
+                    CancellationToken.None,
+                    ConfigManager.Current.UpdateDownloadSource,
+                    ConfigManager.Current.LastGoodUpdateSource);
 
                 if (!IsLoaded) return;
 
@@ -57,6 +56,7 @@ namespace SnapFind
                     return;
                 }
 
+                ConfigManager.RememberUpdateSource(release.Source);
                 _pluginReleaseInfo = release;
 
                 var updatedPlugins = new List<(string Name, string Id, string LocalVer, string RemoteVer, GitHubReleaseAsset Asset)>();

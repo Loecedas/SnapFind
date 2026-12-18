@@ -49,17 +49,6 @@ namespace SnapFind.Tests
         }
 
         [Fact]
-        public void CheckCandidates_OnlyUseGitHubApiAndItsMirrors()
-        {
-            var candidates = UpdateHelper.BuildCheckCandidates(ReleaseCatalog.GitHubApiUrl);
-
-            Assert.Equal(ReleaseCatalog.GitHubApiUrl, candidates[0]);
-            Assert.Contains(UpdateHelper.MirrorPrefix + ReleaseCatalog.GitHubApiUrl, candidates);
-            Assert.Contains(UpdateHelper.SecondaryMirrorPrefix + ReleaseCatalog.GitHubApiUrl, candidates);
-            Assert.All(candidates, url => Assert.Contains("api.github.com", url));
-        }
-
-        [Fact]
         public void UpdateCheck_DefaultsToGitHubOnly()
         {
             var config = new AppConfig();

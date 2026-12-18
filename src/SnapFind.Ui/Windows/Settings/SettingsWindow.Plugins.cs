@@ -1220,6 +1220,7 @@ namespace SnapFind
             string tag = item.Tag?.ToString() ?? "official";
             if (string.Equals(ConfigManager.Current.UpdateDownloadSource, tag, StringComparison.OrdinalIgnoreCase)) return;
             ConfigManager.Current.UpdateDownloadSource = tag;
+            ConfigManager.Current.LastGoodUpdateSource = "";
             ConfigManager.Save();
         }
 
