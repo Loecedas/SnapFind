@@ -509,7 +509,9 @@ namespace SnapFind
                     MessageBoxButton.OKCancel,
                     MessageBoxImage.Warning,
                     confirmLabel: Localization.BtnDeletePluginConfirm,
-                    cancelLabel: Localization.BtnCancel);
+                    cancelLabel: Localization.BtnCancel,
+                    primaryLast: true,
+                    destructiveConfirm: true);
                 if (confirm == MessageBoxResult.OK)
                 {
                     var (ok, msg) = PluginManager.DeletePlugin(plugin.Id);

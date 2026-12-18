@@ -62,7 +62,7 @@ namespace SnapFind
             { "登录后常驻托盘，随时可用全局快捷键呼出。", "Stays in the tray and can be opened with a global hotkey." },
             { "启动时检查更新", "Check for updates on startup" },
             { "联网", "Online" },
-            { "只连接 GitHub 检查新版本。", "Contacts GitHub only to check for updates." },
+            { "默认自动检测：GitHub 优先，失败后回退加速源。", "Default auto-detect: GitHub first, falls back to an accelerator." },
             { "截图、识别文本和设置仅保存在本机；更新检查不会携带识别文本。", "Screenshots, OCR text and settings stay on this PC. Update checks never include OCR text." },
             { "点击按键槽后按下组合键（需含 Ctrl、Alt 或 Shift），按下即生效；Backspace 清除。", "Select a slot and press a combination (Ctrl, Alt or Shift). It applies immediately; Backspace clears it." },
             { "本机全局生效", "Active on this PC" },

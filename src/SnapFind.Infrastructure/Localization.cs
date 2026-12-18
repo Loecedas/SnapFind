@@ -326,7 +326,7 @@ public static class Localization
     public static string MsgDiagCopied => IsEnglish ? "Report copied." : "报告已复制。";
     public static string MsgCopiedDetails => IsEnglish ? "Details copied." : "详情已复制。";
     public static string BtnCopyDetails => IsEnglish ? "Copy details" : "复制详情";
-    public static string BtnDeletePluginConfirm => IsEnglish ? "Delete extension" : "删除扩展插件";
+    public static string BtnDeletePluginConfirm => IsEnglish ? "Delete" : "删除";
     public static string TitleDeletePlugin => IsEnglish ? "Delete extension?" : "删除扩展插件？";
 
     // ---------- 更新 ----------

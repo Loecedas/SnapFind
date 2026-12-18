@@ -1207,7 +1207,7 @@ namespace SnapFind
             }
 
             Add("auto", "自动检测", "Automatic");
-            Add("official", "GitHub 官方", "GitHub (official)");
+            Add("official", "GitHub 官方", "GitHub official");
             Add("mirror", "加速镜像", "Accelerated mirror");
 
             if (UpdateSourceCombo.SelectedIndex < 0) UpdateSourceCombo.SelectedIndex = 0;
