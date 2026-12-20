@@ -79,7 +79,7 @@ namespace SnapFind
         /// </summary>
         public string UpdateDownloadSource { get; set; } = "auto";
 
-        /// <summary>上次成功获取发布信息的源名：github / gitee / mirror；空 = 无记忆。</summary>
+        /// <summary>上次成功获取发布信息的源名：github / mirror；空 = 无记忆。</summary>
         public string LastGoodUpdateSource { get; set; } = "";
 
         public List<string> DisabledPlugins { get; set; } = new List<string>();

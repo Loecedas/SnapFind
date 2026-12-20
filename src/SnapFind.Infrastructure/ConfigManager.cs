@@ -218,13 +218,12 @@ namespace SnapFind
             };
         }
 
-        /// <summary>上次成功源名只接受 github / gitee / mirror，其余归一为空。</summary>
+        /// <summary>上次成功源名只接受 github / mirror，其余归一为空。</summary>
         public static string NormalizeUpdateSourceName(string? value)
         {
             return value?.Trim().ToLowerInvariant() switch
             {
                 "github" => "github",
-                "gitee" => "gitee",
                 "mirror" => "mirror",
                 _ => ""
             };

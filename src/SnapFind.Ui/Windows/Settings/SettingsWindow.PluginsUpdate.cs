@@ -100,12 +100,9 @@ namespace SnapFind
                 }
 
                 string diffMarkdown = BuildPluginDiffMarkdown(release, updatedPlugins);
-                string pageUrl = string.Equals(release.Source, "gitee", StringComparison.OrdinalIgnoreCase)
-                    ? ReleaseCatalog.PluginGiteeReleasesPageUrl
-                    : ReleaseCatalog.PluginReleasesPageUrl;
                 var win = new ReleaseNotesWindow(
                     release.TagName,
-                    pageUrl,
+                    ReleaseCatalog.PluginReleasesPageUrl,
                     diffMarkdown,
                     Localization.IsEnglish,
                     Localization.IsEnglish ? "Extension Updates" : "扩展插件更新")
@@ -430,12 +427,9 @@ namespace SnapFind
                     : body;
             }
 
-            string pageUrl = string.Equals(release.Source, "gitee", StringComparison.OrdinalIgnoreCase)
-                ? ReleaseCatalog.PluginGiteeReleasesPageUrl
-                : ReleaseCatalog.PluginReleasesPageUrl;
             var win = new ReleaseNotesWindow(
                 release.TagName,
-                pageUrl,
+                ReleaseCatalog.PluginReleasesPageUrl,
                 markdown,
                 Localization.IsEnglish)
             {

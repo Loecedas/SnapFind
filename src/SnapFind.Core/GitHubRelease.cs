@@ -22,7 +22,7 @@ namespace SnapFind
         /// <summary>Release 里 SHA256SUMS.txt 的下载地址（没有则为空）。</summary>
         public string Sha256SumsUrl { get; set; } = "";
 
-        /// <summary>本次信息的来源：github / gitee / mirror / cache。</summary>
+        /// <summary>本次信息的来源：github / mirror / cache。</summary>
         public string Source { get; set; } = "";
         public System.DateTimeOffset? PublishedAt { get; set; }
 

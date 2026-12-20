@@ -73,16 +73,11 @@ namespace SnapFind
                        name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase));
         }
 
-        /// <summary>把官方下载地址重写成加速镜像地址（多个镜像按优先级返回；Gitee 地址不套用 GitHub 代理）。</summary>
+        /// <summary>把官方下载地址重写成加速镜像地址（多个镜像按优先级返回）。</summary>
         public static System.Collections.Generic.IReadOnlyList<string> ToMirrorUrls(string officialUrl)
         {
             var list = new System.Collections.Generic.List<string>();
             if (string.IsNullOrWhiteSpace(officialUrl)) return list;
-            if (officialUrl.StartsWith("https://gitee.com/", StringComparison.OrdinalIgnoreCase)
-                || officialUrl.StartsWith("http://gitee.com/", StringComparison.OrdinalIgnoreCase))
-            {
-                return list;
-            }
 
             foreach (string prefix in MirrorPrefixes)
             {
