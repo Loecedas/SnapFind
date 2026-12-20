@@ -8,32 +8,26 @@ namespace SnapFind.Tests
         [Fact]
         public void Planner_Official_OnlyUsesGitHub()
         {
-            Assert.Equal(new[] { "github" }, UpdateSourcePlanner.BuildOrder("official", "mirror", hasGitee: true));
+            Assert.Equal(new[] { "github" }, UpdateSourcePlanner.BuildOrder("official", "mirror"));
         }
 
         [Fact]
         public void Planner_Auto_WithoutMemory_TriesGitHubThenAccelerators()
         {
             Assert.Equal(
-                new[] { "github", "gitee", "mirror" },
-                UpdateSourcePlanner.BuildOrder("auto", "", hasGitee: true));
-            Assert.Equal(
                 new[] { "github", "mirror" },
-                UpdateSourcePlanner.BuildOrder("auto", "", hasGitee: false));
+                UpdateSourcePlanner.BuildOrder("auto", ""));
         }
 
         [Fact]
         public void Planner_Auto_RememberedAcceleratorIsTriedFirst()
         {
             Assert.Equal(
-                new[] { "mirror", "github", "gitee" },
-                UpdateSourcePlanner.BuildOrder("auto", "mirror", hasGitee: true));
-            Assert.Equal(
-                new[] { "gitee", "github", "mirror" },
-                UpdateSourcePlanner.BuildOrder("auto", "gitee", hasGitee: true));
+                new[] { "mirror", "github" },
+                UpdateSourcePlanner.BuildOrder("auto", "mirror"));
             Assert.Equal(
                 new[] { "github", "mirror" },
-                UpdateSourcePlanner.BuildOrder("auto", "gitee", hasGitee: false));
+                UpdateSourcePlanner.BuildOrder("auto", "gitee"));
         }
 
         [Fact]
@@ -59,7 +53,7 @@ namespace SnapFind.Tests
         public void Config_RemembersOnlyKnownSourceNames()
         {
             Assert.Equal("github", ConfigManager.NormalizeUpdateSourceName(" GitHub "));
-            Assert.Equal("gitee", ConfigManager.NormalizeUpdateSourceName("gitee"));
+            Assert.Equal("", ConfigManager.NormalizeUpdateSourceName("gitee"));
             Assert.Equal("mirror", ConfigManager.NormalizeUpdateSourceName("mirror"));
             Assert.Equal("", ConfigManager.NormalizeUpdateSourceName("cloudflare"));
             Assert.Equal("", new AppConfig().LastGoodUpdateSource);
