@@ -47,5 +47,18 @@ namespace SnapFind.Tests
             Assert.False(Win32TrayIcon.IsContextMenuMessage(0x0204)); // WM_RBUTTONDOWN
             Assert.False(Win32TrayIcon.IsContextMenuMessage(0x0205)); // WM_RBUTTONUP
         }
+
+        [Fact]
+        public void NotifyFlags_IncludeNifShowTipForVersion4Tooltip()
+        {
+            const uint nifTip = 0x00000004;
+            const uint nifShowTip = 0x00000080;
+            const uint nifIcon = 0x00000002;
+
+            Assert.Equal(nifTip | nifShowTip, Win32TrayIcon.BuildTipFlags());
+            Assert.NotEqual(0u, Win32TrayIcon.BuildIconFlags(hasIcon: false) & nifShowTip);
+            Assert.NotEqual(0u, Win32TrayIcon.BuildIconFlags(hasIcon: true) & nifIcon);
+            Assert.NotEqual(0u, Win32TrayIcon.BuildIconFlags(hasIcon: true) & nifShowTip);
+        }
     }
 }
