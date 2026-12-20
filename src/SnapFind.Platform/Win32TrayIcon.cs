@@ -23,6 +23,7 @@ namespace SnapFind
         private const uint NIF_ICON = 0x00000002;
         private const uint NIF_TIP = 0x00000004;
         private const uint NIF_INFO = 0x00000010;
+        private const uint NIF_SHOWTIP = 0x00000080;
 
         private const uint NIIF_INFO = 0x00000001;
         private const uint NOTIFYICON_VERSION_4 = 4;
@@ -107,7 +108,7 @@ namespace SnapFind
             _toolTip = Truncate(toolTip, 127);
             if (!_added) return;
 
-            var nid = CreateData(NIF_TIP);
+            var nid = CreateData(BuildTipFlags());
             nid.szTip = _toolTip;
             Shell_NotifyIconW(NIM_MODIFY, ref nid);
         }
@@ -141,8 +142,7 @@ namespace SnapFind
 
         private void AddOrUpdateIcon()
         {
-            uint flags = NIF_MESSAGE | NIF_TIP;
-            if (_hIcon != IntPtr.Zero) flags |= NIF_ICON;
+            uint flags = BuildIconFlags(_hIcon != IntPtr.Zero);
 
             var nid = CreateData(flags);
             nid.uCallbackMessage = WM_TRAY_CALLBACK;
@@ -239,6 +239,18 @@ namespace SnapFind
         /// 仅响应 WM_CONTEXTMENU（鼠标右键与键盘上下文菜单键均会触发）以避免菜单关闭后二次弹出。
         /// </summary>
         internal static bool IsContextMenuMessage(int mouseMsg) => mouseMsg == WM_CONTEXTMENU;
+
+        /// <summary>
+        /// NOTIFYICON_VERSION_4 下系统默认抑制标准 szTip 悬停提示，必须同时携带 NIF_SHOWTIP 才会显示。
+        /// </summary>
+        internal static uint BuildTipFlags() => NIF_TIP | NIF_SHOWTIP;
+
+        internal static uint BuildIconFlags(bool hasIcon)
+        {
+            uint flags = NIF_MESSAGE | BuildTipFlags();
+            if (hasIcon) flags |= NIF_ICON;
+            return flags;
+        }
 
         private void ScheduleLeftClick()
         {
