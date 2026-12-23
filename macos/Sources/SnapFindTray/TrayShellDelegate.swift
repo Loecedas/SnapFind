@@ -275,7 +275,7 @@ final class TrayShellDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.minimumWidth = 178
 
-        let captureTitle = Self.t("截图识别", "Capture OCR")
+        let captureTitle = Self.t("截图 OCR", "Screenshot OCR")
         let captureItem = NSMenuItem(title: captureTitle, action: #selector(menuCapture), keyEquivalent: "")
         captureItem.target = self
         captureItem.image = nil

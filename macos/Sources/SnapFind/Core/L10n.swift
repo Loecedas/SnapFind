@@ -16,10 +16,10 @@ extension SidebarTab {
     var localizedTitle: String {
         switch self {
         case .general: return L10n.t("通用", "General")
-        case .shortcuts: return L10n.t("快捷键", "Shortcuts")
+        case .shortcuts: return L10n.t("快捷键", "Hotkeys")
         case .capture: return L10n.t("截图与识别", "Capture & OCR")
         case .ocr: return L10n.t("OCR 与语言", "OCR & Languages")
-        case .plugins: return L10n.t("扩展插件", "Plugins")
+        case .plugins: return L10n.t("扩展插件", "Extensions")
         case .permissions: return L10n.t("权限引导", "Permissions")
         case .about: return L10n.t("关于", "About")
         }
@@ -52,7 +52,7 @@ extension TrayClickAction {
     var localizedLabel: String {
         switch self {
         case .showMenu: return L10n.t("弹出菜单", "Show Menu")
-        case .captureOCR: return L10n.t("截图 OCR", "Capture OCR")
+        case .captureOCR: return L10n.t("截图 OCR", "Screenshot OCR")
         case .openControlCenter: return L10n.t("打开控制中心", "Open Control Center")
         case .none: return L10n.t("无操作", "No Action")
         }

@@ -622,7 +622,7 @@ final class ModelDownloadManager {
                 markCompleted(id: id)
             } catch is CancellationError {
             } catch {
-                markFailed(id: id, message: L10n.t("下载失败：\(error.localizedDescription)", "Download failed: \(error.localizedDescription)"))
+                markFailed(id: id, message: L10n.t("无法下载模型文件，请检查网络或切换下载源后重试。", "Couldn't download the model file. Check your connection or switch download sources, then try again."))
             }
             runningTasks[id] = nil
         }

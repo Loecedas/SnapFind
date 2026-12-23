@@ -555,7 +555,7 @@ namespace SnapFind
                     }
 
                     MessageBoxResult confirm = ModernDialog.Show(
-                        Localization.PackRemove + "?",
+                        Localization.PackRemove + (Localization.IsEnglish ? "?" : "？"),
                         Localization.TitleInfo,
                         MessageBoxButton.YesNo,
                         MessageBoxImage.Question,

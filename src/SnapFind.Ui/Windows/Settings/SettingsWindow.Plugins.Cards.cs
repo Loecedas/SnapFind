@@ -505,7 +505,7 @@ namespace SnapFind
                 string displayName = string.IsNullOrWhiteSpace(plugin.Name) ? plugin.Id : plugin.Name;
                 var confirm = ModernDialog.Show(
                     Localization.MsgConfirmDeletePlugin(displayName),
-                    Localization.TitleDeletePlugin,
+                    Localization.TitleDeletePlugin(displayName),
                     MessageBoxButton.OKCancel,
                     MessageBoxImage.Warning,
                     confirmLabel: Localization.BtnDeletePluginConfirm,

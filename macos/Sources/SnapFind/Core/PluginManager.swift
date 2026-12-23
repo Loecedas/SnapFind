@@ -198,17 +198,17 @@ enum PluginImportError: LocalizedError {
         let isEn = UserDefaults.standard.string(forKey: "uiLanguage") == "English"
         switch self {
         case .unsupportedFormat:
-            return isEn ? "Only .sfplugin or .zip plugin packages are supported." : "仅支持导入 .sfplugin 或 .zip 格式的插件包。"
+            return isEn ? "Only .sfplugin or .zip extension packages are supported." : "仅支持导入 .sfplugin 或 .zip 格式的扩展插件包。"
         case .unzipFailed(let detail):
-            return (isEn ? "Failed to extract plugin archive: " : "解压插件包失败：") + detail
+            return (isEn ? "Failed to extract extension archive: " : "解压扩展插件包失败：") + detail
         case .unsafeArchivePath:
-            return isEn ? "Plugin archive contains unsafe paths and was blocked." : "插件包包含不安全的路径（已拦截）。"
+            return isEn ? "Extension archive contains unsafe paths and was blocked." : "扩展插件包包含不安全的路径（已拦截）。"
         case .manifestNotFound:
-            return isEn ? "plugin.json manifest was not found in the archive." : "插件包内未找到 plugin.json 清单文件。"
+            return isEn ? "plugin.json manifest was not found in the archive." : "扩展插件包内未找到 plugin.json 清单文件。"
         case .invalidManifest(let detail):
             return (isEn ? "Failed to parse plugin.json: " : "plugin.json 解析失败：") + detail
         case .invalidPluginId(let id):
-            return isEn ? "Invalid plugin ID: \(id)" : "插件 ID 无效：\(id)"
+            return isEn ? "Invalid extension ID: \(id)" : "扩展插件 ID 无效：\(id)"
         }
     }
 }
@@ -315,7 +315,7 @@ final class PluginManager {
         var map = loadEnabledMap()
         map.removeValue(forKey: id)
         saveEnabledMap(map)
-        lastStatusMessage = L10n.t("已移除插件 \(id)", "Removed plugin \(id)")
+        lastStatusMessage = L10n.t("已移除扩展插件 \(id)", "Removed extension \(id)")
         reload()
     }
 
@@ -403,7 +403,7 @@ final class PluginManager {
     func checkUpdates() {
         guard !isCheckingUpdates else { return }
         guard !plugins.isEmpty else {
-            lastStatusMessage = L10n.t("暂无已安装的扩展插件可检查", "No installed plugins to check")
+            lastStatusMessage = L10n.t("暂无已安装的扩展插件可检查", "No installed extensions to check")
             onStateChanged?()
             return
         }
@@ -457,12 +457,12 @@ final class PluginManager {
             }
 
             let finalRemote = parsedRemote
-            let finalError = fetchError
+            let hasError = fetchError != nil
             await MainActor.run {
                 let manager = PluginManager.shared
                 manager.isCheckingUpdates = false
-                if let finalError {
-                    manager.lastStatusMessage = L10n.t("检查更新失败：\(finalError)", "Update check failed: \(finalError)")
+                if hasError {
+                    manager.lastStatusMessage = L10n.t("无法检查扩展插件更新，请检查网络后重试。", "Couldn't check for extension updates. Check your connection and try again.")
                     manager.onStateChanged?()
                     return
                 }
@@ -477,9 +477,13 @@ final class PluginManager {
                 }
 
                 if updatableCount > 0 {
-                    manager.lastStatusMessage = L10n.t("发现 \(updatableCount) 个插件有新版本可用", "\(updatableCount) plugin update(s) available")
+                    manager.lastStatusMessage = updatableCount == 1
+                        ? L10n.t("发现 1 个扩展插件有可用更新", "1 extension update available")
+                        : L10n.t("发现 \(updatableCount) 个扩展插件有可用更新", "\(updatableCount) extension updates available")
+                } else if installedSnapshot.count == 1 {
+                    manager.lastStatusMessage = L10n.t("已安装的 1 个扩展插件为最新版本", "1 installed extension is up to date")
                 } else {
-                    manager.lastStatusMessage = L10n.t("已安装的 \(installedSnapshot.count) 个插件均为最新版本", "All \(installedSnapshot.count) installed plugin(s) are up to date")
+                    manager.lastStatusMessage = L10n.t("已安装的 \(installedSnapshot.count) 个扩展插件均为最新版本", "All \(installedSnapshot.count) installed extensions are up to date")
                 }
                 manager.reload()
             }

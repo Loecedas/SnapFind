@@ -571,14 +571,14 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
             self?.state.resetAllHotKeys()
             self?.rebuildPage(animated: false)
             DesktopToastController.shared.show(
-                title: L10n.t("快捷键", "Shortcuts"),
-                message: L10n.t("已恢复全部默认快捷键", "Restored all default shortcuts")
+                title: L10n.t("快捷键", "Hotkeys"),
+                message: L10n.t("已恢复全部默认快捷键", "Restored all default hotkeys")
             )
         }
 
         let headerRow = accessoryRow(
             text: sectionTitle(
-                L10n.t("全局快捷键", "Global Shortcuts"),
+                L10n.t("全局快捷键", "Global Hotkeys"),
                 L10n.t("点击按键槽录制组合键（需含 ⌘、⌥ 或 ⌃），再次点击或按 Esc 取消，Backspace 清除。", "Click a slot to record (requires ⌘, ⌥, or ⌃). Click again or press Esc to cancel; Backspace clears.")
             ),
             accessories: [reset],
@@ -612,14 +612,14 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
         var globalViews: [NSView] = [
             headerRow,
             makeDivider(),
-            hotkeyRow(L10n.t("截图 OCR", "Capture OCR"), hint: L10n.t("从任意窗口框选并识别文字。", "Select any region on screen to recognize text."), button: capture, divider: true),
+            hotkeyRow(L10n.t("截图 OCR", "Screenshot OCR"), hint: L10n.t("从任意窗口框选并识别文字。", "Select any region on screen to recognize text."), button: capture, divider: true),
             hotkeyRow(L10n.t("控制中心", "Control Center"), hint: L10n.t("打开或切回设置窗口。", "Open or bring forward the settings window."), button: control, divider: false)
         ]
 
         if hasDuplicate {
             globalViews.append(
                 note(
-                    L10n.t("检测到重复的全局快捷键组合，请修改其中一项以确保正常触发。", "Duplicate global shortcut detected. Change one of the conflicting bindings so both can trigger."),
+                    L10n.t("检测到重复的全局快捷键组合，请修改其中一项以确保正常触发。", "Duplicate global hotkey detected. Change one of the conflicting bindings so both can trigger."),
                     icon: .warning,
                     color: Theme.warning
                 )
@@ -653,8 +653,8 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
 
         return [
             pageHeader(
-                L10n.t("快捷键", "Shortcuts"),
-                L10n.t("点击按键槽后直接按下组合键即生效；再次点击可取消录制。", "Click any shortcut slot and press your desired combination; click again to cancel.")
+                L10n.t("快捷键", "Hotkeys"),
+                L10n.t("点击按键槽后直接按下组合键即生效；再次点击可取消录制。", "Click any hotkey slot and press your desired combination; click again to cancel.")
             ),
             globalCard,
             resultCard
@@ -667,7 +667,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
             makeLabel(hint, size: 12, color: .secondaryLabelColor, lines: 0)
         ], spacing: 2, fill: true)
         let reset = ActionButton("", icon: .rotate, style: .secondary, height: 34, minWidth: 34)
-        reset.toolTip = L10n.t("恢复默认", "Reset to Default")
+        reset.toolTip = L10n.t("恢复默认", "Reset Defaults")
         reset.onClick = { [weak button] in button?.onReset?() }
         let row = accessoryRow(text: text, accessories: [button, reset], spacing: 10, verticalPadding: 10, minHeight: 48)
         if divider {
@@ -761,7 +761,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
             }
         ])
 
-        let sampleBody = L10n.t("功能清单\n1. 截图 OCR\n2. 多段框选\n3. 本地识别", "Feature List\n1. Capture OCR\n2. Multi-Region\n3. Local Vision")
+        let sampleBody = L10n.t("功能清单\n1. 截图 OCR\n2. 多段框选\n3. 本地识别", "Feature List\n1. Screenshot OCR\n2. Multi-Region\n3. Local Vision")
         let previewSource = sampleBox(title: L10n.t("框选内容", "Selected Region"), body: sampleBody, inner: true)
         let previewResult = sampleBox(title: L10n.t("识别结果", "Recognized Output"), body: sampleBody, inner: true)
         let previewRow = accessoryRow(
@@ -949,7 +949,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
             let header = accessoryRow(
                 text: sectionTitle(
                     L10n.t("PP-OCRv6 模型", "PP-OCRv6 Models"),
-                    L10n.t("选择适合的离线模型下载到本地，随时可切换或移除。", "Download an offline model locally. Switch or remove anytime.")
+                    L10n.t("选择适合的离线模型下载到本地，随时可切换或删除。", "Download an offline model locally. Switch or delete it anytime.")
                 ),
                 accessories: [open],
                 spacing: 10,
@@ -1070,7 +1070,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
                 accessories.append(useBtn)
             }
             let delBtn = ActionButton("", icon: .trash, style: .secondary, height: 28)
-            delBtn.toolTip = L10n.t("移除语种包", "Remove pack")
+            delBtn.toolTip = L10n.t("删除语种包", "Delete pack")
             delBtn.onClick = { [weak self] in
                 guard let self else { return }
                 if self.state.selectedLanguagePackID == pack.id {
@@ -1221,7 +1221,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
                 }
                 buttons.append(useBtn)
             }
-            let remove = ActionButton(L10n.t("移除", "Remove"), icon: .trash, style: .destructive, height: 28, minWidth: 64)
+            let remove = ActionButton(L10n.t("删除", "Delete"), icon: .trash, style: .destructive, height: 28, minWidth: 64)
             remove.onClick = { [weak self] in
                 self?.downloader.removeTier(engine: .rapidOCR, tier: tier)
                 self?.rebuildPage(animated: false)
@@ -1279,7 +1279,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
 
         let action: NSView
         if installed {
-            let remove = ActionButton(L10n.t("移除", "Remove"), icon: .trash, style: .destructive, height: 28, minWidth: 64)
+            let remove = ActionButton(L10n.t("删除", "Delete"), icon: .trash, style: .destructive, height: 28, minWidth: 64)
             remove.onClick = { [weak self] in
                 guard let self else { return }
                 self.downloader.removeLanguagePack(pack, engine: self.state.selectedEngine)
@@ -1304,7 +1304,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
         let loaded = pluginManager.loadedCount
         let enabled = pluginManager.enabledCount
 
-        let get = ActionButton(L10n.t("获取扩展插件", "Browse Plugins"), icon: .external, style: .tinted, height: 30)
+        let get = ActionButton(L10n.t("获取扩展插件", "Browse extensions"), icon: .external, style: .tinted, height: 30)
         get.onClick = {
             if let url = URL(string: "https://github.com/Loecedas/SnapFind.Plugin/releases") {
                 NSWorkspace.shared.open(url)
@@ -1313,19 +1313,19 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
 
         let checkTitle = pluginManager.isCheckingUpdates
             ? L10n.t("检查中…", "Checking…")
-            : L10n.t("检查更新", "Check Updates")
+            : L10n.t("检查更新", "Check for updates")
         let check = ActionButton(checkTitle, icon: .rotate, style: .secondary, height: 30)
         check.isEnabled = !plugins.isEmpty && !pluginManager.isCheckingUpdates
         check.onClick = { [weak self] in
             self?.pluginManager.checkUpdates()
         }
 
-        let importButton = ActionButton(L10n.t("导入扩展插件", "Import Plugin"), icon: .download, style: .prominent, height: 30)
+        let importButton = ActionButton(L10n.t("导入扩展插件", "Import extension"), icon: .download, style: .prominent, height: 30)
         importButton.onClick = { [weak self] in
             self?.presentPluginImportPanel()
         }
 
-        let open = ActionButton(L10n.t("打开扩展插件目录", "Open Plugins Folder"), icon: .folder, style: .secondary, height: 30)
+        let open = ActionButton(L10n.t("打开扩展插件目录", "Open extensions folder"), icon: .folder, style: .secondary, height: 30)
         open.onClick = { [weak self] in self?.downloader.openPluginsFolder() }
 
         let refresh = ActionButton(L10n.t("刷新", "Refresh"), icon: .rotate, style: .secondary, height: 30)
@@ -1338,13 +1338,13 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
         let toolbar = makeHStack([get, check, makeFlexibleSpacer(), importButton, open, refresh], spacing: 8, alignment: .centerY)
         pinNaturalWidth(get); pinNaturalWidth(check); pinNaturalWidth(importButton); pinNaturalWidth(open); pinNaturalWidth(refresh)
 
-        let statusText = L10n.t("已加载 \(loaded) 个插件 · 已启用 \(enabled) 个", "\(loaded) loaded · \(enabled) enabled")
+        let statusText = L10n.t("已加载 \(loaded) 个扩展插件 · 已启用 \(enabled) 个", "\(loaded) extensions loaded · \(enabled) enabled")
         let status = makeLabel(statusText, size: 12, color: .tertiaryLabelColor)
 
         let headerGroup = makeVStack([
             pageHeader(
-                L10n.t("扩展插件", "Plugins"),
-                L10n.t("扩展插件为可选功能，导入后立即加载，可随时停用或移除；基础截图与 OCR 不依赖插件。", "Plugins are optional extensions; core screen capture and OCR work standalone.")
+                L10n.t("扩展插件", "Extensions"),
+                L10n.t("扩展插件为可选功能，导入后立即加载，可随时停用或移除；基础截图与 OCR 不依赖扩展插件。", "Extensions are optional, load right after import, and can be disabled or removed at any time. Core capture and OCR work without them.")
             ),
             status
         ], spacing: 6, fill: true)
@@ -1382,7 +1382,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
         case "ocr":
             return L10n.t("OCR 引擎", "OCR Engine")
         case "config", "settings":
-            return L10n.t("插件配置", "Settings")
+            return L10n.t("扩展插件配置", "Extension settings")
         case "ui":
             return L10n.t("界面扩展", "UI Extension")
         case "notifications", "notification":
@@ -1454,7 +1454,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
         toggle.isEnabled = plugin.isRunnableOnMacOS
         if !plugin.isRunnableOnMacOS {
             toggle.alphaValue = 0.42
-            toggle.toolTip = L10n.t("该插件仅包含 Windows .NET DLL，暂无法在 macOS 上启用", "This package only contains a Windows .NET DLL and cannot run on macOS yet")
+            toggle.toolTip = L10n.t("该扩展插件仅包含 Windows .NET DLL，暂无法在 macOS 上启用", "This extension only contains a Windows .NET DLL and cannot run on macOS yet")
         }
         toggle.onChange = { [weak self] enabled in
             self?.pluginManager.setEnabled(plugin.id, enabled: enabled)
@@ -1482,7 +1482,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
 
         if case .windowsOnly = plugin.runtimeKind {
             let winNote = makeLabel(
-                L10n.t("该插件当前仅包含 Windows .NET DLL，暂无法在 macOS 启用；待上游发布跨平台包后重新导入即可。", "This package currently only contains a Windows .NET DLL; re-import once a cross-platform build is released."),
+                L10n.t("该扩展插件当前仅包含 Windows .NET DLL，暂无法在 macOS 启用；待上游发布跨平台包后重新导入即可。", "This extension currently only contains a Windows .NET DLL; re-import once a cross-platform build is released."),
                 size: 11.5,
                 color: Theme.warning,
                 lines: 0
@@ -1503,16 +1503,16 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
         deleteBtn.onClick = { [weak self] in
             guard let self else { return }
             self.alert(
-                title: L10n.t("删除插件「\(plugin.displayName)」？", "Delete \"\(plugin.displayName)\"?"),
-                message: L10n.t("将从本地插件目录删除该插件文件，不会影响基础截图与 OCR 功能。", "This deletes the plugin folder from your Mac. Core capture and OCR are unaffected."),
+                title: L10n.t("删除扩展插件「\(plugin.displayName)」？", "Delete “\(plugin.displayName)”?"),
+                message: L10n.t("将删除本机的该扩展插件文件，此操作无法撤销。基础截图与 OCR 不受影响。", "This deletes the extension files from your Mac. You can’t undo this. Core capture and OCR are unaffected."),
                 confirmTitle: L10n.t("删除", "Delete")
             ) {
                 do {
                     try self.pluginManager.remove(id: plugin.id)
                 } catch {
                     DesktopToastController.shared.show(
-                        title: L10n.t("删除失败", "Delete Failed"),
-                        message: error.localizedDescription,
+                        title: L10n.t("无法删除扩展插件", "Couldn't delete the extension"),
+                        message: L10n.t("请关闭占用它的程序后重试。", "Close any app using it, then try again."),
                         isError: true
                     )
                 }
@@ -1601,7 +1601,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
                     guard case .macOSNative = plugin.runtimeKind else {
                         DesktopToastController.shared.show(
                             title: plugin.displayName,
-                            message: L10n.t("此操作需等待 macOS 原生插件完整适配后启用", "Requires full macOS native helper support")
+                            message: L10n.t("此操作需等待该扩展插件完整适配 macOS 后启用", "Requires full macOS native support from the extension")
                         )
                         return
                     }
@@ -1659,7 +1659,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
                     recorder?.binding = self.pluginManager.loadPluginHotKey(pluginId: plugin.id, key: desc.key, fallback: fallback)
                 }
                 let resetBtn = ActionButton("", icon: .rotate, style: .secondary, height: 32, minWidth: 32)
-                resetBtn.toolTip = L10n.t("恢复默认", "Reset to Default")
+                resetBtn.toolTip = L10n.t("恢复默认", "Reset Defaults")
                 resetBtn.onClick = { [weak recorder] in recorder?.onReset?() }
                 accessories = [recorder, resetBtn]
 
@@ -1782,8 +1782,8 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
 
     private func presentPluginImportPanel() {
         let panel = NSOpenPanel()
-        panel.title = L10n.t("选择 SnapFind 扩展插件包", "Select SnapFind Plugin Package")
-        panel.message = L10n.t("支持 .sfplugin 或 .zip 插件包（如 Loecedas/SnapFind.Plugin Releases）", "Choose a .sfplugin or .zip plugin archive")
+        panel.title = L10n.t("选择 SnapFind 扩展插件包", "Select SnapFind extension package")
+        panel.message = L10n.t("支持 .sfplugin 或 .zip 扩展插件包（如 Loecedas/SnapFind.Plugin Releases）", "Choose a .sfplugin or .zip extension package")
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
@@ -1807,28 +1807,26 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
     private func importPluginFiles(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
         var importedNames: [String] = []
-        var firstError: String? = nil
+        var hadImportError = false
 
         for url in urls {
             do {
                 let installed = try pluginManager.importPackage(from: url)
                 importedNames.append(installed.displayName)
             } catch {
-                if firstError == nil {
-                    firstError = "\(url.lastPathComponent): \(error.localizedDescription)"
-                }
+                hadImportError = true
             }
         }
 
-        if let err = firstError {
+        if hadImportError {
             DesktopToastController.shared.show(
-                title: L10n.t("插件导入失败", "Plugin Import Failed"),
-                message: err,
+                title: L10n.t("无法导入扩展插件", "Couldn't import the extension"),
+                message: L10n.t("请确认文件是有效的 .sfplugin 或 .zip 包后重试。", "Check that the file is a valid .sfplugin or .zip package, then try again."),
                 isError: true
             )
         } else if !importedNames.isEmpty {
             DesktopToastController.shared.show(
-                title: L10n.t("已导入扩展插件", "Plugin Imported"),
+                title: L10n.t("已导入扩展插件", "Extension imported"),
                 message: importedNames.joined(separator: "、")
             )
         }
@@ -1869,7 +1867,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
             granted: state.hasScreenCapturePermission,
             desc: L10n.t("用于框选屏幕区域并进行本地 Vision OCR 识别。", "Required to capture screen regions for offline Vision OCR."),
             pathHint: L10n.t("系统设置 → 隐私与安全性 → 录屏与系统录音", "System Settings → Privacy & Security → Screen & System Audio Recording"),
-            buttonTitle: state.hasScreenCapturePermission ? L10n.t("打开设置", "Open Settings") : L10n.t("去授权", "Grant Access"),
+            buttonTitle: state.hasScreenCapturePermission ? L10n.t("打开系统设置", "Open System Settings") : L10n.t("去授权", "Grant Access"),
             prominent: !state.hasScreenCapturePermission
         ) { [weak self] in
             PermissionHelper.openScreenCaptureSettings()
@@ -1884,9 +1882,9 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
             title: L10n.t("辅助功能", "Accessibility"),
             tagText: L10n.t("推荐", "Recommended"),
             granted: state.hasAccessibilityPermission,
-            desc: L10n.t("用于稳定监听全局快捷键与快捷键录制。", "Recommended for reliable global hotkeys and shortcut recording."),
+            desc: L10n.t("用于稳定监听全局快捷键与快捷键录制。", "Recommended for reliable global hotkeys and hotkey recording."),
             pathHint: L10n.t("系统设置 → 隐私与安全性 → 辅助功能", "System Settings → Privacy & Security → Accessibility"),
-            buttonTitle: state.hasAccessibilityPermission ? L10n.t("打开设置", "Open Settings") : L10n.t("打开系统设置", "Open Settings"),
+            buttonTitle: L10n.t("打开系统设置", "Open System Settings"),
             prominent: !state.hasAccessibilityPermission
         ) { [weak self] in
             PermissionHelper.openAccessibilitySettings()
@@ -1925,7 +1923,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
             )
         ], spacing: 3, fill: true)
 
-        let openSettingsBtn = ActionButton(L10n.t("打开系统设置", "Open Settings"), icon: .external, style: .tinted, height: 30, minWidth: 112)
+        let openSettingsBtn = ActionButton(L10n.t("打开系统设置", "Open System Settings"), icon: .external, style: .tinted, height: 30, minWidth: 112)
         openSettingsBtn.onClick = {
             PermissionHelper.openScreenCaptureSettings()
         }
@@ -1963,7 +1961,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
         let cmdLabel = makeLabel(PermissionHelper.tccResetCommand, size: 12, weight: .medium, color: .labelColor)
         cmdLabel.font = .monospacedSystemFont(ofSize: 12, weight: .medium)
 
-        let copyCmd = ActionButton(L10n.t("复制命令", "Copy"), icon: .copy, style: .secondary, height: 28)
+        let copyCmd = ActionButton(L10n.t("复制命令", "Copy command"), icon: .copy, style: .secondary, height: 28)
         copyCmd.onClick = {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(PermissionHelper.tccResetCommand, forType: .string)
@@ -2263,7 +2261,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
             busyBtn.isEnabled = false
             actionButtons = [busyBtn]
         case .idle, .upToDate, .failed:
-            let check = ActionButton(L10n.t("检查更新", "Check Now"), style: .prominent, height: 30)
+            let check = ActionButton(L10n.t("检查更新", "Check for updates"), style: .prominent, height: 30)
             check.onClick = { [weak self] in self?.checkForUpdates() }
             actionButtons = [check]
         }
@@ -2336,7 +2334,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
 
         let diag = card([
             accessoryRow(
-                text: sectionTitle(L10n.t("运行环境与诊断", "Environment & Diagnostics"), L10n.t("反馈问题时复制诊断报告（不含截图或识别文本）。", "Copy diagnostic info for issue reports (contains no captures or OCR text).")),
+                text: sectionTitle(L10n.t("运行环境与诊断", "Environment & Diagnostics"), L10n.t("复制诊断报告以反馈问题（不含截图或识别文本）。", "Copy a diagnostic report for issue reports. It contains no captures or recognized text.")),
                 accessories: [diagStatus],
                 spacing: 8,
                 verticalPadding: 0,
@@ -2382,7 +2380,7 @@ final class ControlCenterController: NSObject, NSWindowDelegate {
     }
 
     private func copyDiagButton() -> NSView {
-        let button = ActionButton(L10n.t("复制诊断报告", "Copy Diagnostics"), icon: .copy, style: .prominent, height: 30)
+        let button = ActionButton(L10n.t("复制诊断报告", "Copy diagnostic report"), icon: .copy, style: .prominent, height: 30)
         button.onClick = { [weak self] in
             guard let self else { return }
             let info = "SnapFind v\(UpdateManager.appVersion)-macOS\nOS: macOS \(ProcessInfo.processInfo.operatingSystemVersionString)\nArch: \(self.runArchitecture())\nRuntime: Swift + AppKit\nEngine: \(self.state.effectiveEngineDiagnosticLabel(downloader: self.downloader))\nMemory: \(String(format: "%.1f MB", MemoryInspector.currentFootprintMB()))"
@@ -2544,7 +2542,7 @@ private final class PluginDropZoneView: NSView {
         if isCompact {
             let icon = makeIconView(.download, size: 15, color: Theme.accent)
             let label = makeLabel(
-                L10n.t("拖入 .sfplugin / .zip 插件包到此处即可快速导入或覆盖升级", "Drop a .sfplugin or .zip plugin package here to install or upgrade"),
+                L10n.t("拖入 .sfplugin / .zip 扩展插件包到此处即可快速导入或覆盖升级", "Drop a .sfplugin or .zip extension package here to install or upgrade"),
                 size: 12,
                 color: .secondaryLabelColor
             )
@@ -2576,10 +2574,10 @@ private final class PluginDropZoneView: NSView {
                 plugIcon.centerYAnchor.constraint(equalTo: iconBox.centerYAnchor)
             ])
 
-            let emptyTitle = makeLabel(L10n.t("暂无扩展插件", "No Plugins Installed"), size: 14, weight: .semibold)
+            let emptyTitle = makeLabel(L10n.t("暂无扩展插件", "No extensions yet"), size: 14, weight: .semibold)
             emptyTitle.alignment = .center
             let emptyDesc = makeLabel(
-                L10n.t("点击「导入扩展插件」或直接将 .sfplugin / .zip 插件包拖入此处。", "Click \"Import Plugin\" or drag a .sfplugin / .zip archive here."),
+                L10n.t("点击「导入扩展插件」或直接将 .sfplugin / .zip 扩展插件包拖入此处。", "Select Import extension or drag a .sfplugin / .zip archive here."),
                 size: 12,
                 color: .secondaryLabelColor,
                 lines: 0
@@ -2588,7 +2586,7 @@ private final class PluginDropZoneView: NSView {
             emptyDesc.preferredMaxLayoutWidth = 460
 
             let compatHint = makeLabel(
-                L10n.t("扩展插件导入后可随时停用或删除；当前支持 universal-js 与 osx-arm64 跨平台包。", "Imported plugins can be toggled or deleted anytime; supports universal-js and osx-arm64 packages."),
+                L10n.t("扩展插件导入后可随时停用或删除；当前支持 universal-js 与 osx-arm64 跨平台包。", "Imported extensions can be disabled or removed at any time. Supports universal-js and osx-arm64 packages."),
                 size: 11.5,
                 color: .tertiaryLabelColor,
                 lines: 0

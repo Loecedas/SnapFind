@@ -236,7 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.minimumWidth = 178
 
-        let captureTitle = L10n.t("截图识别", "Capture OCR")
+        let captureTitle = L10n.t("截图 OCR", "Screenshot OCR")
         let captureItem = NSMenuItem(title: captureTitle, action: #selector(menuCapture), keyEquivalent: "")
         captureItem.target = self
         captureItem.image = nil
@@ -291,7 +291,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if directives.isEmpty {
                 DesktopToastController.shared.show(
                     title: pluginName,
-                    message: L10n.t("已触发插件快捷键", "Plugin shortcut triggered")
+                    message: L10n.t("已触发扩展插件快捷键", "Extension hotkey triggered")
                 )
                 return
             }
@@ -412,15 +412,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     DesktopToastController.shared.show(
                         title: L10n.t("已复制全部暂存文本", "Copied Staged Text"),
                         message: count > 0
-                            ? L10n.t("共复制 \(count) 字到剪贴板", "Copied \(count) chars to clipboard")
+                            ? L10n.t("共复制 \(count) 字到剪贴板", count == 1 ? "Copied \(count) char to clipboard" : "Copied \(count) chars to clipboard")
                             : L10n.t("未检测到可识别文字", "No text detected")
                     )
                 } else {
                     self.presentOCRResult(ocr)
                 }
             } catch {
-                self.state.lastCaptureError = L10n.t("合并识别失败：", "Merged OCR failed: ") + error.localizedDescription
-                DesktopToastController.shared.show(title: L10n.t("识别失败", "OCR Failed"), message: error.localizedDescription, isError: true)
+                let title = L10n.t("无法识别暂存片段", "Couldn't recognize staged snippets")
+                let message = L10n.t("请重试，或减少片段数量后再试。", "Try again, or select fewer snippets.")
+                self.state.lastCaptureError = L10n.t("无法识别暂存片段。请重试，或减少片段数量后再试。", "Couldn't recognize staged snippets. Try again, or select fewer snippets.")
+                DesktopToastController.shared.show(title: title, message: message, isError: true)
             }
         }
     }
@@ -475,12 +477,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         )
                         self.presentOCRResult(ocr)
                     } catch {
-                        self.state.lastCaptureError = L10n.t("OCR 识别失败：", "OCR failed: ") + error.localizedDescription
-                        DesktopToastController.shared.show(title: L10n.t("识别失败", "OCR Failed"), message: error.localizedDescription, isError: true)
+                        let title = L10n.t("无法识别文字", "Couldn't recognize text")
+                        let message = L10n.t("请重试，或切换识别引擎后再试。", "Try again, or switch OCR engines and retry.")
+                        self.state.lastCaptureError = L10n.t("无法识别文字。请重试，或切换识别引擎后再试。", "Couldn't recognize text. Try again, or switch OCR engines and retry.")
+                        DesktopToastController.shared.show(title: title, message: message, isError: true)
                     }
                 }
-            case .failure(let error):
-                self.state.lastCaptureError = error.localizedDescription
+            case .failure(_):
+                let title = L10n.t("无法截取屏幕", "Couldn't capture the screen")
+                let message = L10n.t("请重试；仍失败时，请检查「屏幕录制」权限。", "Try again. If it still fails, check Screen Recording permission.")
+                self.state.lastCaptureError = L10n.t("无法截取屏幕。请重试；仍失败时，请检查「屏幕录制」权限。", "Couldn't capture the screen. Try again. If it still fails, check Screen Recording permission.")
                 if CaptureStagingStore.shared.hasItems {
                     self.showStagingCapsule()
                 }
@@ -489,8 +495,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self.openControlCenter()
                 } else {
                     DesktopToastController.shared.show(
-                        title: L10n.t("截图未完成", "Capture Failed"),
-                        message: error.localizedDescription,
+                        title: title,
+                        message: message,
                         isError: true
                     )
                 }
@@ -502,8 +508,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         state.lastCaptureError = nil
         guard let cgImage = CaptureManager.shared.captureFromClipboard() else {
             DesktopToastController.shared.show(
-                title: L10n.t("剪贴板识别", "Clipboard OCR"),
-                message: L10n.t("剪贴板中未检测到图片", "No image found in clipboard"),
+                title: L10n.t("剪贴板里没有图片", "No image in clipboard"),
+                message: L10n.t("先复制一张图片，再试一次。", "Copy an image first, then try again."),
                 isError: true
             )
             return
@@ -523,8 +529,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 )
                 self.presentOCRResult(ocr)
             } catch {
-                self.state.lastCaptureError = L10n.t("剪贴板识别失败：", "Clipboard OCR failed: ") + error.localizedDescription
-                DesktopToastController.shared.show(title: L10n.t("剪贴板识别失败", "Clipboard OCR Failed"), message: error.localizedDescription, isError: true)
+                let title = L10n.t("无法识别剪贴板图片", "Couldn't recognize clipboard image")
+                let message = L10n.t("请重新复制图片后重试。", "Copy the image again, then try again.")
+                self.state.lastCaptureError = L10n.t("无法识别剪贴板图片。请重新复制图片后重试。", "Couldn't recognize clipboard image. Copy the image again, then try again.")
+                DesktopToastController.shared.show(title: title, message: message, isError: true)
             }
         }
     }
@@ -539,7 +547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DesktopToastController.shared.show(
                 title: L10n.t("静默识别完成", "Silent OCR Complete"),
                 message: count > 0
-                    ? L10n.t("已复制 \(count) 字到剪贴板", "Copied \(count) chars to clipboard")
+                    ? L10n.t("已复制 \(count) 字到剪贴板", count == 1 ? "Copied \(count) char to clipboard" : "Copied \(count) chars to clipboard")
                     : L10n.t("未检测到可识别文字", "No text detected")
             )
             return
