@@ -1,0 +1,33 @@
+name: Build macOS Native App & DMG
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "macos/**"
+      - ".github/workflows/macos.yml"
+  pull_request:
+    paths:
+      - "macos/**"
+      - ".github/workflows/macos.yml"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: macos
+
+jobs:
+  build-macos:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build SnapFind.app & DMG
+        run: |
+          chmod +x scripts/build-app.sh
+          ./scripts/build-app.sh
+      - name: Upload DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnapFind-macOS-DMG
+          path: macos/dist/*.dmg

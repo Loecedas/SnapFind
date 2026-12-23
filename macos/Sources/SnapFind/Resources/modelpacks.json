@@ -1,0 +1,890 @@
+{
+  "schemaVersion": 1,
+  "revision": "v3.10.0",
+  "source": "ModelScope · RapidAI/RapidOCR",
+  "primaryBase": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/",
+  "repoAPIFallback": "https://www.modelscope.cn/api/v1/models/RapidAI/RapidOCR/repo?Revision=v3.10.0&FilePath=",
+  "hashNote": "模型文件 SHA256 取自官方 python/rapidocr/default_models.yaml（v3.10.0）；词典文件官方 yaml 只给 URL 未给哈希，本文件中的词典 SHA256 由 2026-11-14 从 ModelScope 实际下载后计算。 tiny 档 det/rec/cls 哈希取自官方 default_models.yaml；tiny 词典哈希由迁移实现按官方文件计算。",
+  "tiers": [
+    {
+      "id": "tiny",
+      "engine": "rapid",
+      "nameZh": "PP-OCRv6 tiny",
+      "nameEn": "PP-OCRv6 tiny",
+      "distribution": "ondemand",
+      "files": [
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_tiny.onnx",
+          "path": "onnx/PP-OCRv6/det/PP-OCRv6_det_tiny.onnx",
+          "name": "PP-OCRv6_det_tiny.onnx",
+          "sha256": "f42c0fbd294d95eac1a550e131b277dac97462c8025fa4b6c3cec1b7894bd3d5",
+          "bytes": 1829618,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
+          "path": "onnx/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
+          "name": "ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
+          "sha256": "54379ae5174d026780215fc748a7f31910dee36818e63d49e17dc598ecc82df7",
+          "bytes": 1018508,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_tiny.onnx",
+          "path": "onnx/PP-OCRv6/rec/PP-OCRv6_rec_tiny.onnx",
+          "name": "PP-OCRv6_rec_tiny.onnx",
+          "sha256": "e16e242de5937ad92609223f19bc2aff3727ee40b095f996907c24749bad251b",
+          "bytes": 4489813,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt",
+          "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt",
+          "name": "ppocrv6_tiny_dict.txt",
+          "sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+          "bytes": 27156,
+          "target": "root"
+        }
+      ]
+    },
+    {
+      "id": "small",
+      "engine": "rapid",
+      "nameZh": "PP-OCRv6 small",
+      "nameEn": "PP-OCRv6 small",
+      "distribution": "ondemand",
+      "files": [
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+          "path": "onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+          "name": "PP-OCRv6_det_small.onnx",
+          "sha256": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+          "bytes": 9929594,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
+          "path": "onnx/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
+          "name": "ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
+          "sha256": "54379ae5174d026780215fc748a7f31910dee36818e63d49e17dc598ecc82df7",
+          "bytes": 1018508,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+          "path": "onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+          "name": "PP-OCRv6_rec_small.onnx",
+          "sha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+          "bytes": 21234383,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt",
+          "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt",
+          "name": "ppocrv6_dict.txt",
+          "sha256": "b5f2bfe2bdd9448429e3e82b51c789775d9b42f2403d082b00662eb77e401c5d",
+          "bytes": 74947,
+          "target": "root"
+        }
+      ]
+    },
+    {
+      "id": "tiny",
+      "engine": "paddle",
+      "nameZh": "PaddleOCR PP-OCRv6 tiny",
+      "nameEn": "PaddleOCR PP-OCRv6 tiny",
+      "distribution": "ondemand",
+      "files": [
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/det/PP-OCRv6_det_tiny/inference.json",
+          "path": "paddle/PP-OCRv6/det/PP-OCRv6_det_tiny/inference.json",
+          "name": "det_tiny_inference.json",
+          "sha256": "935c18972799dd8f2a2ff424b9f8b2c6adee4b89f3a76f0746210ec33ba9b3d8",
+          "bytes": 229184,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/det/PP-OCRv6_det_tiny/inference.pdiparams",
+          "path": "paddle/PP-OCRv6/det/PP-OCRv6_det_tiny/inference.pdiparams",
+          "name": "det_tiny_inference.pdiparams",
+          "sha256": "853f7ed317d4f2f80de646842e5bbc32f9d39c601562cbe466cda42e4bafb1b1",
+          "bytes": 1718055,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/det/PP-OCRv6_det_tiny/inference.yml",
+          "path": "paddle/PP-OCRv6/det/PP-OCRv6_det_tiny/inference.yml",
+          "name": "det_tiny_inference.yml",
+          "sha256": "3ac018be6f97499a08faa3bbdeb33640968d9307f6736d152902747a9f259593",
+          "bytes": 883,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile/inference.json",
+          "path": "paddle/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile/inference.json",
+          "name": "cls_inference.json",
+          "sha256": "8b3f80ca25f4765594640ddb3cb26f507f00e7e5d11bfef4c2915a6b9dff5d3c",
+          "bytes": 104123,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile/inference.pdiparams",
+          "path": "paddle/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile/inference.pdiparams",
+          "name": "cls_inference.pdiparams",
+          "sha256": "08ee1ce4bcdb30dd4e784862334d1df49d80a600294d75daae4ca4c70bc860e9",
+          "bytes": 985712,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/inference.json",
+          "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/inference.json",
+          "name": "rec_tiny_inference.json",
+          "sha256": "b5b14770c7dcf092781e92f4278a2ae5f95048f08b4b8a04140e88cb2745f147",
+          "bytes": 108959,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/inference.pdiparams",
+          "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/inference.pdiparams",
+          "name": "rec_tiny_inference.pdiparams",
+          "sha256": "bb2f8f54d1e25f28c71b6fa4fe23f5940e159cae27fbee96155c99f822156e57",
+          "bytes": 4420410,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt",
+          "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt",
+          "name": "ppocrv6_tiny_dict.txt",
+          "sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+          "bytes": 27156,
+          "target": "root"
+        }
+      ]
+    },
+    {
+      "id": "small",
+      "engine": "paddle",
+      "nameZh": "PaddleOCR PP-OCRv6 small",
+      "nameEn": "PaddleOCR PP-OCRv6 small",
+      "distribution": "ondemand",
+      "files": [
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/det/PP-OCRv6_det_small/inference.json",
+          "path": "paddle/PP-OCRv6/det/PP-OCRv6_det_small/inference.json",
+          "name": "det_small_inference.json",
+          "sha256": "89240f689a4a77aad75ef55a8df0a15c8e1d4980a327d17e58f24bbadde5aeab",
+          "bytes": 229307,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/det/PP-OCRv6_det_small/inference.pdiparams",
+          "path": "paddle/PP-OCRv6/det/PP-OCRv6_det_small/inference.pdiparams",
+          "name": "det_small_inference.pdiparams",
+          "sha256": "5043d4ccc8d63402ccea8feefcee4db57077431a873e78d2191836a178a492da",
+          "bytes": 9817888,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/det/PP-OCRv6_det_small/inference.yml",
+          "path": "paddle/PP-OCRv6/det/PP-OCRv6_det_small/inference.yml",
+          "name": "det_small_inference.yml",
+          "sha256": "193f435274bf9f0b5f71a929bbfbcf148282df7e633b34e7c373e8f44741b516",
+          "bytes": 885,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile/inference.json",
+          "path": "paddle/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile/inference.json",
+          "name": "cls_inference.json",
+          "sha256": "8b3f80ca25f4765594640ddb3cb26f507f00e7e5d11bfef4c2915a6b9dff5d3c",
+          "bytes": 104123,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile/inference.pdiparams",
+          "path": "paddle/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile/inference.pdiparams",
+          "name": "cls_inference.pdiparams",
+          "sha256": "08ee1ce4bcdb30dd4e784862334d1df49d80a600294d75daae4ca4c70bc860e9",
+          "bytes": 985712,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/inference.json",
+          "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/inference.json",
+          "name": "rec_small_inference.json",
+          "sha256": "f0bf53c853937a917affdd74467472167727f8ab0f0f7bded01c4a16c27e46e6",
+          "bytes": 208004,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/inference.pdiparams",
+          "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/inference.pdiparams",
+          "name": "rec_small_inference.pdiparams",
+          "sha256": "406e1e689c9a7fbb04178007a3fe10cf852afe7bf8bb3bc6dbb9d532b13bd907",
+          "bytes": 21074618,
+          "target": "root"
+        },
+        {
+          "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt",
+          "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt",
+          "name": "ppocrv6_dict.txt",
+          "sha256": "b5f2bfe2bdd9448429e3e82b51c789775d9b42f2403d082b00662eb77e401c5d",
+          "bytes": 74947,
+          "target": "root"
+        }
+      ]
+    }
+  ],
+  "packs": [
+    {
+      "id": "cyrillic",
+      "nameZh": "西里尔语系",
+      "nameEn": "Cyrillic",
+      "coverageZh": "俄语、乌克兰语、保加利亚语等",
+      "coverageEn": "Russian, Ukrainian, Bulgarian and more",
+      "distribution": "ondemand",
+      "rapid": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile.onnx",
+            "path": "onnx/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile.onnx",
+            "name": "cyrillic_PP-OCRv5_rec_mobile.onnx",
+            "sha256": "90f761b4bfcce0c8c561c0cb5c887b0971d3ec01c32164bdf7374a35b0982711",
+            "bytes": 8074092,
+            "target": "root"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/ppocrv5_cyrillic_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/ppocrv5_cyrillic_dict.txt",
+            "name": "ppocrv5_cyrillic_dict.txt",
+            "sha256": "db40aa52ceb112055be80c694afdf655d5d2c4f7873704524cc16a447ca913ba",
+            "bytes": 2781,
+            "target": "root"
+          }
+        ]
+      },
+      "paddle": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/inference.json",
+            "path": "paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/inference.json",
+            "name": "inference.json",
+            "sha256": "5d90f1bfca52d80c01de176c5238fae2459995a99ff1dbfe5319ab4ed1735df2",
+            "bytes": 217712,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "path": "paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "name": "inference.pdiparams",
+            "sha256": "434dc9fa2a99fa3653e08f8cf793ae56be7dd41c35c4980e6255147cc02bbc80",
+            "bytes": 7972691,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/inference.yml",
+            "path": "paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/inference.yml",
+            "name": "inference.yml",
+            "sha256": "5c76cc91fa98410178a09f498db10050d0ec1634a660053d3005ab7be581f501",
+            "bytes": 6991,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/ppocrv5_cyrillic_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/ppocrv5_cyrillic_dict.txt",
+            "name": "ppocrv5_cyrillic_dict.txt",
+            "sha256": "db40aa52ceb112055be80c694afdf655d5d2c4f7873704524cc16a447ca913ba",
+            "bytes": 2781,
+            "target": "root"
+          }
+        ],
+        "directory": "cyrillic_PP-OCRv5_rec_infer"
+      }
+    },
+    {
+      "id": "arabic",
+      "nameZh": "阿拉伯语系",
+      "nameEn": "Arabic",
+      "coverageZh": "阿拉伯语、波斯语等从右向左文本",
+      "coverageEn": "Arabic, Persian and other RTL scripts",
+      "distribution": "ondemand",
+      "rapid": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile.onnx",
+            "path": "onnx/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile.onnx",
+            "name": "arabic_PP-OCRv5_rec_mobile.onnx",
+            "sha256": "c1192e632d0baa9146ae5b756a0e635e3dc63c1733737ebfd1629e87144e9295",
+            "bytes": 8023828,
+            "target": "root"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/ppocrv5_arabic_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/ppocrv5_arabic_dict.txt",
+            "name": "ppocrv5_arabic_dict.txt",
+            "sha256": "7f92f7dbb9b75a4787a83bfb4f6d14a8ab515525130c9d40a9036f61cf6999e9",
+            "bytes": 2369,
+            "target": "root"
+          }
+        ]
+      },
+      "paddle": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/inference.json",
+            "path": "paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/inference.json",
+            "name": "inference.json",
+            "sha256": "d43832804d89c0e18d59f8446a3babd0ef60c44bc335efddac3176caf71d50af",
+            "bytes": 217712,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "path": "paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "name": "inference.pdiparams",
+            "sha256": "4b4271fd1dd89a40b2056e1a42e58de7c0df2fdcf1a97ca9a8916d7ec45f9143",
+            "bytes": 7922839,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/inference.yml",
+            "path": "paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/inference.yml",
+            "name": "inference.yml",
+            "sha256": "21368419e6c016c31db55d316d59e11c128e1913e6e6fe10287084710043d3a6",
+            "bytes": 6165,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/ppocrv5_arabic_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/ppocrv5_arabic_dict.txt",
+            "name": "ppocrv5_arabic_dict.txt",
+            "sha256": "7f92f7dbb9b75a4787a83bfb4f6d14a8ab515525130c9d40a9036f61cf6999e9",
+            "bytes": 2369,
+            "target": "root"
+          }
+        ],
+        "directory": "arabic_PP-OCRv5_rec_infer"
+      }
+    },
+    {
+      "id": "korean",
+      "nameZh": "韩语",
+      "nameEn": "Korean",
+      "coverageZh": "韩文与常见混排文本",
+      "coverageEn": "Hangul and common mixed text",
+      "distribution": "ondemand",
+      "rapid": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx",
+            "path": "onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx",
+            "name": "korean_PP-OCRv5_rec_mobile.onnx",
+            "sha256": "cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b",
+            "bytes": 13488748,
+            "target": "root"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/ppocrv5_korean_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/ppocrv5_korean_dict.txt",
+            "name": "ppocrv5_korean_dict.txt",
+            "sha256": "a88071c68c01707489baa79ebe0405b7beb5cca229f4fc94cc3ef992328802d7",
+            "bytes": 47451,
+            "target": "root"
+          }
+        ]
+      },
+      "paddle": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/inference.json",
+            "path": "paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/inference.json",
+            "name": "inference.json",
+            "sha256": "562404e3c590c50c93778d5f0a94df21b47b5ab8f3ea6d47c7f8a7930c3bc844",
+            "bytes": 217724,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "path": "paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "name": "inference.pdiparams",
+            "sha256": "cac3e5f12cf04aaa77f6a5bc704e4e736ef2908476551891d84b41b4e9090462",
+            "bytes": 13342671,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/inference.yml",
+            "path": "paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/inference.yml",
+            "name": "inference.yml",
+            "sha256": "f757fa1c40e99edcf27e9cce879b93eb2a51fa46f5ef39095689b8c37dd75998",
+            "bytes": 96039,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/ppocrv5_korean_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/ppocrv5_korean_dict.txt",
+            "name": "ppocrv5_korean_dict.txt",
+            "sha256": "a88071c68c01707489baa79ebe0405b7beb5cca229f4fc94cc3ef992328802d7",
+            "bytes": 47451,
+            "target": "root"
+          }
+        ],
+        "directory": "korean_PP-OCRv5_rec_infer"
+      }
+    },
+    {
+      "id": "devanagari",
+      "nameZh": "天城文语系",
+      "nameEn": "Devanagari",
+      "coverageZh": "印地语、马拉地语、尼泊尔语等",
+      "coverageEn": "Hindi, Marathi, Nepali and more",
+      "distribution": "ondemand",
+      "rapid": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile.onnx",
+            "path": "onnx/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile.onnx",
+            "name": "devanagari_PP-OCRv5_rec_mobile.onnx",
+            "sha256": "d6f0a906580e3fa6b324a318718f1f31f268b6ea8ef985f91c2012a37f52c91e",
+            "bytes": 7940361,
+            "target": "root"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/ppocrv5_devanagari_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/ppocrv5_devanagari_dict.txt",
+            "name": "ppocrv5_devanagari_dict.txt",
+            "sha256": "09c7440bfc5477e5c41052304b6b185aff8c4a5e8b2b4c23c1c706f6fe1ee9fc",
+            "bytes": 1943,
+            "target": "root"
+          }
+        ]
+      },
+      "paddle": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/inference.json",
+            "path": "paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/inference.json",
+            "name": "inference.json",
+            "sha256": "20d3b121184ec6b7de1705015022f4b22117990f6e5728a5d21c314bac9c1444",
+            "bytes": 217712,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "path": "paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "name": "inference.pdiparams",
+            "sha256": "719be7d20bfe9530e2deae324c999e9911087496bce5e70846767c448d023a01",
+            "bytes": 7836203,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/inference.yml",
+            "path": "paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/inference.yml",
+            "name": "inference.yml",
+            "sha256": "9bd172dd26440c8ce94d1cde5d5baea6aefdc7cf3c5c8492e0beedef656d4e54",
+            "bytes": 5027,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/ppocrv5_devanagari_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/ppocrv5_devanagari_dict.txt",
+            "name": "ppocrv5_devanagari_dict.txt",
+            "sha256": "09c7440bfc5477e5c41052304b6b185aff8c4a5e8b2b4c23c1c706f6fe1ee9fc",
+            "bytes": 1943,
+            "target": "root"
+          }
+        ],
+        "directory": "devanagari_PP-OCRv5_rec_infer"
+      }
+    },
+    {
+      "id": "th",
+      "nameZh": "泰语",
+      "nameEn": "Thai",
+      "coverageZh": "泰文与拉丁字母混排",
+      "coverageEn": "Thai with Latin mixed text",
+      "distribution": "ondemand",
+      "rapid": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile.onnx",
+            "path": "onnx/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile.onnx",
+            "name": "th_PP-OCRv5_rec_mobile.onnx",
+            "sha256": "de541dd83161c241ff426f7ecfd602a0ba77d686cf3ab9a6c255ea82fd08006e",
+            "bytes": 7915294,
+            "target": "root"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/ppocrv5_th_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/ppocrv5_th_dict.txt",
+            "name": "ppocrv5_th_dict.txt",
+            "sha256": "57f5406f94bb6688fb7077f7be65f08bbd71cecf48c01ea26c522cb5c4836b7a",
+            "bytes": 1767,
+            "target": "root"
+          }
+        ]
+      },
+      "paddle": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/inference.json",
+            "path": "paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/inference.json",
+            "name": "inference.json",
+            "sha256": "b92a9442af5ac6da3c6ba30ce1672d00a2d7a0fbd8068ed543ac6dcb9d5c7764",
+            "bytes": 217712,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "path": "paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "name": "inference.pdiparams",
+            "sha256": "45ec91f2322b58b8d30ba27d18fcfdbb8bf388b918dd978162d2af91e0c66d4b",
+            "bytes": 7814907,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/inference.yml",
+            "path": "paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/inference.yml",
+            "name": "inference.yml",
+            "sha256": "f6ba7fefc38ca1ff398ddafa75d67d16e0b3757c4e6c833adffee98a981766c9",
+            "bytes": 4667,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/ppocrv5_th_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/ppocrv5_th_dict.txt",
+            "name": "ppocrv5_th_dict.txt",
+            "sha256": "57f5406f94bb6688fb7077f7be65f08bbd71cecf48c01ea26c522cb5c4836b7a",
+            "bytes": 1767,
+            "target": "root"
+          }
+        ],
+        "directory": "th_PP-OCRv5_rec_infer"
+      }
+    },
+    {
+      "id": "el",
+      "nameZh": "希腊语",
+      "nameEn": "Greek",
+      "coverageZh": "现代希腊文与常见符号",
+      "coverageEn": "Modern Greek and common symbols",
+      "distribution": "ondemand",
+      "rapid": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile.onnx",
+            "path": "onnx/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile.onnx",
+            "name": "el_PP-OCRv5_rec_mobile.onnx",
+            "sha256": "b4368bccd557123c702b7549fee6cd1e94b581337d1c9b65310f109131542b7f",
+            "bytes": 7832350,
+            "target": "root"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/ppocrv5_el_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/ppocrv5_el_dict.txt",
+            "name": "ppocrv5_el_dict.txt",
+            "sha256": "31defc62c0c3ad3674a82da6192226a2ba98ef4ff014a7045cb88d59f9c3de31",
+            "bytes": 1103,
+            "target": "root"
+          }
+        ]
+      },
+      "paddle": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/inference.json",
+            "path": "paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/inference.json",
+            "name": "inference.json",
+            "sha256": "7fb97d32c52562deb0a0654e0839acbb54cacc0441a857cc1d66e12892337e41",
+            "bytes": 217712,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "path": "paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "name": "inference.pdiparams",
+            "sha256": "4d69bbb8ed9f84373631d121ab459f8583cd978df813b5fb9b139b7783b05fbd",
+            "bytes": 7732627,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/inference.yml",
+            "path": "paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/inference.yml",
+            "name": "inference.yml",
+            "sha256": "17d85b2fe2d2f24cd4ab07bcbc33e0c126859b956ced36e281dc65e2d0c1f0bf",
+            "bytes": 3317,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/ppocrv5_el_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/ppocrv5_el_dict.txt",
+            "name": "ppocrv5_el_dict.txt",
+            "sha256": "31defc62c0c3ad3674a82da6192226a2ba98ef4ff014a7045cb88d59f9c3de31",
+            "bytes": 1103,
+            "target": "root"
+          }
+        ],
+        "directory": "el_PP-OCRv5_rec_infer"
+      }
+    },
+    {
+      "id": "latin",
+      "nameZh": "拉丁语系增强",
+      "nameEn": "Extended Latin",
+      "coverageZh": "西欧、北欧与中欧语言",
+      "coverageEn": "Western, Nordic and Central European languages",
+      "distribution": "ondemand",
+      "rapid": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile.onnx",
+            "path": "onnx/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile.onnx",
+            "name": "latin_PP-OCRv5_rec_mobile.onnx",
+            "sha256": "b20bd37c168a570f583afbc8cd7925603890efbcdc000a59e22c269d160b5f5a",
+            "bytes": 7904513,
+            "target": "root"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/ppocrv5_latin_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/ppocrv5_latin_dict.txt",
+            "name": "ppocrv5_latin_dict.txt",
+            "sha256": "3c0a8a79b612653c25f765271714f71281e4e955962c153e272b7b8c1d2b13ff",
+            "bytes": 1634,
+            "target": "root"
+          }
+        ]
+      },
+      "paddle": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/inference.json",
+            "path": "paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/inference.json",
+            "name": "inference.json",
+            "sha256": "ea8f315e69b96e33a1339dde868651eadb4aaa62ce92e70c546f4b25e43134e7",
+            "bytes": 217712,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "path": "paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "name": "inference.pdiparams",
+            "sha256": "ecebeaac46267ecaa9f21025ac3ba8972a93c4a906c505ceb8a525299e466e0a",
+            "bytes": 7804259,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/inference.yml",
+            "path": "paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/inference.yml",
+            "name": "inference.yml",
+            "sha256": "13cfe9c251d13aaabc619c135ff1724444d0a9e247bd8e0b2f4a76298c87eba0",
+            "bytes": 4499,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/ppocrv5_latin_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/ppocrv5_latin_dict.txt",
+            "name": "ppocrv5_latin_dict.txt",
+            "sha256": "3c0a8a79b612653c25f765271714f71281e4e955962c153e272b7b8c1d2b13ff",
+            "bytes": 1634,
+            "target": "root"
+          }
+        ],
+        "directory": "latin_PP-OCRv5_rec_infer"
+      }
+    },
+    {
+      "id": "eslav",
+      "nameZh": "东斯拉夫语系",
+      "nameEn": "East Slavic",
+      "coverageZh": "俄语、乌克兰语、白俄罗斯语等的专项模型",
+      "coverageEn": "Russian, Ukrainian, Belarusian and more",
+      "distribution": "ondemand",
+      "rapid": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile.onnx",
+            "path": "onnx/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile.onnx",
+            "name": "eslav_PP-OCRv5_rec_mobile.onnx",
+            "sha256": "08705d6721849b1347d26187f15a5e362c431963a2a62bfff4feac578c489aab",
+            "bytes": 7911802,
+            "target": "root"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/ppocrv5_eslav_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/ppocrv5_eslav_dict.txt",
+            "name": "ppocrv5_eslav_dict.txt",
+            "sha256": "3e95f1581557162870cacdba5af91a4c6be2890710d395b0c3c7578e7ee5e6eb",
+            "bytes": 1663,
+            "target": "root"
+          }
+        ]
+      },
+      "paddle": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/inference.json",
+            "path": "paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/inference.json",
+            "name": "inference.json",
+            "sha256": "3fb6e2e658f5139ff16e35260de8f0577f106a9505c902e1dfc1f4f1d03cc9cb",
+            "bytes": 217712,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "path": "paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "name": "inference.pdiparams",
+            "sha256": "f11057b05d8517868bca505271278973d706600d9dcc184cbcf5c4512091c32b",
+            "bytes": 7811519,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/inference.yml",
+            "path": "paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/inference.yml",
+            "name": "inference.yml",
+            "sha256": "025039bac23eb4a308efcefa4d58eab3af440767815c6ba6938468bf6353ee5a",
+            "bytes": 4538,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/ppocrv5_eslav_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/ppocrv5_eslav_dict.txt",
+            "name": "ppocrv5_eslav_dict.txt",
+            "sha256": "3e95f1581557162870cacdba5af91a4c6be2890710d395b0c3c7578e7ee5e6eb",
+            "bytes": 1663,
+            "target": "root"
+          }
+        ],
+        "directory": "eslav_PP-OCRv5_rec_infer"
+      }
+    },
+    {
+      "id": "ta",
+      "nameZh": "泰米尔语",
+      "nameEn": "Tamil",
+      "coverageZh": "泰米尔文（南印度、斯里兰卡）",
+      "coverageEn": "Tamil script (South India, Sri Lanka)",
+      "distribution": "ondemand",
+      "rapid": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile.onnx",
+            "path": "onnx/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile.onnx",
+            "name": "ta_PP-OCRv5_rec_mobile.onnx",
+            "sha256": "a42448808b7dea87597336f12438935f40353f1949e8360acd9e06b4da21bfe1",
+            "bytes": 7909926,
+            "target": "root"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/ppocrv5_ta_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/ppocrv5_ta_dict.txt",
+            "name": "ppocrv5_ta_dict.txt",
+            "sha256": "85b541352ae18dc6ba6d47152d8bf8adff6b0266e605d2eef2990c1bf466117b",
+            "bytes": 1723,
+            "target": "root"
+          }
+        ]
+      },
+      "paddle": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/inference.json",
+            "path": "paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/inference.json",
+            "name": "inference.json",
+            "sha256": "9f845b15eef3272a47201fa0e411f8e466392b7dcfd705ade2890bf434b70370",
+            "bytes": 217712,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "path": "paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "name": "inference.pdiparams",
+            "sha256": "7e7bb6c9cbcc401aeaceb0cdace485dbfcc15a410f299294e7c3123bbcbc68f0",
+            "bytes": 7809583,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/inference.yml",
+            "path": "paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/inference.yml",
+            "name": "inference.yml",
+            "sha256": "88a28f5a1bb30cabe38a0985cb5e6619fa4f0c7c78e57a08274674228c5219a6",
+            "bytes": 4579,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/ppocrv5_ta_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/ppocrv5_ta_dict.txt",
+            "name": "ppocrv5_ta_dict.txt",
+            "sha256": "85b541352ae18dc6ba6d47152d8bf8adff6b0266e605d2eef2990c1bf466117b",
+            "bytes": 1723,
+            "target": "root"
+          }
+        ],
+        "directory": "ta_PP-OCRv5_rec_infer"
+      }
+    },
+    {
+      "id": "te",
+      "nameZh": "泰卢固语",
+      "nameEn": "Telugu",
+      "coverageZh": "泰卢固文（印度安得拉邦）",
+      "coverageEn": "Telugu script (Andhra Pradesh, India)",
+      "distribution": "ondemand",
+      "rapid": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile.onnx",
+            "path": "onnx/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile.onnx",
+            "name": "te_PP-OCRv5_rec_mobile.onnx",
+            "sha256": "a3690451b50028a09a3316a1274f7c05728151ea3f8fd392696397a7fefcbd92",
+            "bytes": 7923102,
+            "target": "root"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/ppocrv5_te_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/ppocrv5_te_dict.txt",
+            "name": "ppocrv5_te_dict.txt",
+            "sha256": "42f83f5d3fdb50778e4fa5b66c58d99a59ab7792151c5e74f34b8ffd7b61c9d6",
+            "bytes": 1831,
+            "target": "root"
+          }
+        ]
+      },
+      "paddle": {
+        "files": [
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/inference.json",
+            "path": "paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/inference.json",
+            "name": "inference.json",
+            "sha256": "ad866e22872fbc0ee498b2c47d9537bd8f49f125353e43d82a4d173b595e6bfb",
+            "bytes": 217712,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "path": "paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/inference.pdiparams",
+            "name": "inference.pdiparams",
+            "sha256": "45967d00d6b4af590221733bf0d93791babc1feb17b98da401dba53d3cf110c9",
+            "bytes": 7822651,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/inference.yml",
+            "path": "paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/inference.yml",
+            "name": "inference.yml",
+            "sha256": "acebbe53f1831bf28ddfed75aedf58225d7aa5d09100c1d5a9140a2a53b137ce",
+            "bytes": 4795,
+            "target": "dir"
+          },
+          {
+            "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/ppocrv5_te_dict.txt",
+            "path": "paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/ppocrv5_te_dict.txt",
+            "name": "ppocrv5_te_dict.txt",
+            "sha256": "42f83f5d3fdb50778e4fa5b66c58d99a59ab7792151c5e74f34b8ffd7b61c9d6",
+            "bytes": 1831,
+            "target": "root"
+          }
+        ],
+        "directory": "te_PP-OCRv5_rec_infer"
+      }
+    }
+  ]
+}
