@@ -4,7 +4,7 @@
 
 | 脚本 | 作用 | 是否需要手动执行 |
 |---|---|---|
-| `fetch-libs.ps1` | 把 OCR 运行库与模型拉取到 `libs/`（不入库）：默认约 38 MB；`-WithScriptModels` 约 119 MB；`-Full -WithScriptModels` 约 540 MB（含 Paddle 运行库）。不会拉 `.lib` / `.pdb` | 首次编译前 / `build.ps1` 会自动调用 |
+| `fetch-libs.ps1` | 把 OCR 运行库与模型拉取到 `libs/`（不入库）：默认约 27 MB；`-WithScriptModels` 约 108 MB；`-Full -WithScriptModels` 约 540 MB（含 Paddle 运行库）。不会拉 `.lib` / `.pdb` | 首次编译前 / `build.ps1` 会自动调用 |
 | `build.ps1` | 发布打包：`dotnet publish` → 便携 ZIP → Inno Setup 安装包 → `SHA256SUMS.txt` | 本地出包时 |
 
 > `libs/` 不入库；`releases/` 是产物目录（也已忽略）。
@@ -27,9 +27,9 @@
 
 | 参数 | 说明 |
 |---|---|
-| 无参数 | 基础依赖（RapidOCR 运行库 + 默认模型），约 62 MB，日常编译够用 |
+| 无参数 | 基础依赖（RapidOCR 运行库 + 默认模型），约 27 MB，日常编译够用 |
 | `-Full` | 额外拉 PaddleOCR 原生库（打到安装版的 `libs\paddle`） |
-| `-WithScriptModels` | 额外拉 7 个语系模型（离线完整包用） |
+| `-WithScriptModels` | 额外拉 10 个语系模型（离线完整包用） |
 | `-Force` | 忽略本地已有文件，强制重新下载 |
 | `-ModelRevision` | 模型版本，默认 `v3.10.0`，一般不用改 |
 
@@ -47,7 +47,7 @@ libs/
 **注意**
 
 - `libs/` 已存在时会秒跳过；只有加 `-Force` 才强制重新下载。
-- `build.ps1 -Full` 会自动检查 7 个语系模型，缺失时以 `-Full -WithScriptModels` 补拉，不会静默打出残缺的“-full”包。
+- `build.ps1 -Full` 会自动检查语系模型，缺失时以 `-Full -WithScriptModels` 补拉，不会静默打出残缺的“-full”包。
 - 拉到一半失败只需重跑，脚本会补齐缺失文件。
 
 ---
@@ -95,10 +95,10 @@ releases/SHA256SUMS.txt
 ## 常用命令
 
 ```powershell
-# 首次编译（基础依赖，约 62 MB）
+# 首次编译（基础依赖，约 27 MB）
 powershell -ExecutionPolicy Bypass -File scripts\fetch-libs.ps1
 
-# 打离线完整包（Paddle 原生库 + 7 个语系模型，约 540 MB）
+# 打离线完整包（Paddle 原生库 + 10 个语系模型，约 540 MB）
 powershell -ExecutionPolicy Bypass -File scripts\fetch-libs.ps1 -Full -WithScriptModels
 
 # 出包（版本号取自 csproj）
@@ -110,7 +110,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Version 3.4.0 -NoIns
 
 ## 与 CI 的关系
 
-`.github/workflows/build.yml`：多项目编译 + `dotnet test`（含覆盖率）。
+`.github/workflows/build.yml`：多项目编译 + `dotnet test`。
 `.github/workflows/release.yml`：推送 `v*` 标签触发 → `fetch-libs.ps1` → `dotnet test`（失败即中止）→ 便携 ZIP → 安装包 → 校验产物 → `SHA256SUMS.txt` → 创建 Release 并上传资产。
 
 **发布只认标签**：只推 `main` 不会触发 Release。

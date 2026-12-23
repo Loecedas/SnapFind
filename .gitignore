@@ -28,7 +28,6 @@ SnapFindSetup_*.exe
 /backup/
 /.agents/
 AGENTS.md
-/.pi/
 /.work/
 examples
 

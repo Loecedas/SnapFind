@@ -1,12 +1,12 @@
 # SnapFind 运行时依赖（libs/）拉取脚本
 #
-# libs/ 约 537 MB，不入库，从官方源拉取：NuGet.org（原生库）+ ModelScope（RapidOCR 模型）。
+# libs/ 默认约 27 MB、全量约 540 MB，不入库，从官方源拉取：NuGet.org（原生库）+ ModelScope（RapidOCR 模型）。
 # 版本与下载地址的后备说明见 README「获取运行时依赖 libs/」。
 #
 # 用法：
 #   fetch-libs.ps1                        编译 / 打基础包所需
 #   fetch-libs.ps1 -Full                 额外拉 Paddle 原生库（打 -Full 包）
-#   fetch-libs.ps1 -Full -WithScriptModels   同时拉 7 个语系模型
+#   fetch-libs.ps1 -Full -WithScriptModels   同时拉全部语系模型
 #   fetch-libs.ps1 -Force                强制重新下载
 
 param(
@@ -193,7 +193,7 @@ foreach ($m in $mainModels) {
     }
 }
 
-# 可选的 7 个语系模型（运行时也可由设置页按需下载）
+# 可选的语系模型（运行时也可由设置页按需下载；列表与 modelpacks.json 保持一致）
 if ($WithScriptModels) {
     Write-Host "`n[2b]  语系模型（可选）" -ForegroundColor Yellow
     foreach ($lang in @('arabic', 'cyrillic', 'devanagari', 'el', 'korean', 'latin', 'th', 'eslav', 'ta', 'te')) {

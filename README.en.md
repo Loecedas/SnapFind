@@ -2,200 +2,226 @@
 
 # SnapFind
 
+Offline-first local screenshot OCR and quick search utility for Windows
+
 <p>
-  <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white" alt=".NET 8.0" /></a>
-  <a href="./LICENSE.md"><img src="https://img.shields.io/badge/License-MIT-blue" alt="License" /></a>
-  <a href="https://github.com/Loecedas/SnapFind/releases"><img src="https://img.shields.io/github/v/release/Loecedas/SnapFind?logo=github" alt="Latest Release" /></a>
-  <a href="https://github.com/Loecedas/SnapFind/releases"><img src="https://img.shields.io/github/downloads/Loecedas/SnapFind/total?logo=github" alt="Downloads" /></a>
+  <a href="https://dotnet.microsoft.com/en-us/download/dotnet/10.0"><img src="https://img.shields.io/badge/.NET-10.0-512BD4?style=flat" alt=".NET 10.0" /></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat" alt="License" /></a>
+  <a href="https://github.com/Loecedas/SnapFind/releases"><img src="https://img.shields.io/github/v/release/Loecedas/SnapFind?style=flat&logo=github" alt="Latest Release" /></a>
+  <a href="https://github.com/Loecedas/SnapFind/releases"><img src="https://img.shields.io/github/downloads/Loecedas/SnapFind/total?style=flat&logo=github" alt="Downloads" /></a>
   <a href="https://github.com/Loecedas/SnapFind"><img src="https://img.shields.io/github/stars/Loecedas/SnapFind?style=flat&logo=github" alt="Stars" /></a>
 </p>
 
-*High-performance, offline-first local screenshot OCR and instant search tool deeply customized for Windows*
-
 <p>
-  <a href="README.md">简体中文</a> | <b>English</b>
+  <a href="README.md">简体中文</a> · <b>English</b>
 </p>
 
 </div>
 
-**SnapFind** is a high-performance, lightweight, and offline-first screenshot OCR and search utility deeply customized for Windows. RapidOCR is built in, while PaddleOCR can be downloaded on demand. OCR inference runs entirely on your machine; screenshots and text are not uploaded. Only the update check connects to GitHub. It also provides quick search, automated copy-to-close workflows, and multi-session staged drawers.
+---
 
-### 📊 Why Choose SnapFind?
+**SnapFind** is a lightweight screenshot OCR and instant search tool for Windows 10 / 11, built with WPF and .NET 10. It ships with RapidOCR ready to use out of the box and supports optional PaddleOCR runtimes and script packs downloaded on demand.
 
-| Features / Metrics | Common Online/Cloud OCR | Electron-based Tools | **SnapFind** |
-| :--- | :---: | :---: | :---: |
-| **Data Privacy** | ⚠️ Uploads screenshots to cloud | Depends on service | 🟢 **Local inference, screenshots not uploaded** |
-| **Standby RAM** | ~50MB - 100MB | 🔴 **200MB - 500MB** | 🟢 **< 10MB (Smart Idle Memory Reclamation)** |
-| **Multi-Screen Staging** | ❌ Not Supported | ❌ Mostly Unsupported | 🟢 **Supported (Staged Drawer Capsule)** |
-| **Startup / Response** | Network-dependent latency | Sluggish | 🟢 **Millisecond-Level Instant Response** |
-| **Win11 Native Aesthetics** | Basic adaptation | Web-rendered feel | 🟢 **Fluent Ultra-thin Scrollbar / DWM Rounded Corners** |
+OCR inference runs entirely on your device. Screenshots and recognized text are never uploaded. Network access occurs only when checking for updates or when you explicitly download optional runtimes, models, or plugins.
 
-## 🎬 Feature Demos
+## Features
 
-### 1. Instant OCR & Auto-Copy to Clipboard
-Press the global hotkey (default `Ctrl + Alt + S`) to invoke the screenshot overlay. Selecting the text region automatically recognizes and copies the extracted text to the clipboard.
+- **Local Offline Inference**: Built-in RapidOCR powered by ONNX Runtime works without an internet connection and never uploads screen content or extracted text.
+- **Low Idle Memory**: The OCR engine is not preloaded at startup by default. After each recognition pass, the large object heap is compacted and the working set is trimmed; after 30 seconds idle, the engine is unloaded and background memory drops below 10 MB.
+- **Multi-Region and Cross-Window Staging**: Capture multiple regions in sequence within a single overlay session, or switch between windows while staging previous captures in a top capsule bar. The insert drawer supports thumbnail previews, reordering, deletion, and undo (`Ctrl + Z`).
+- **Single Build, On-Demand Extras**: Only one base package is distributed. The `PP-OCRv6 small` model tier, native PaddleOCR runtime, and 10 multilingual script packs can all be downloaded on demand from Settings.
+- **Native Windows Experience**: Supports multi-monitor setups with independent DPI scaling (Per-Monitor V2), follows system light/dark themes with Windows 11 DWM rounded corners and Fluent-styled controls, and provides bilingual UI (Simplified Chinese and English).
+- **Extensible Plugin System**: Supports plugins for post-processing, translation, result actions, and custom global hotkeys, with multi-plugin import, declarative manifest icons, and plugin update checks.
+- **Flexible Workflow Options**: Customizable tray click/double-click actions, auto-copy without opening the result window, adjustable result font size, optional out-of-process OCR worker mode, and multi-source updates (GitHub first with automatic mirror fallback, without IP-based region detection).
 
-<p align="center">
-  <img src="assets/screenshots/1.webp" alt="Instant OCR & Auto-Copy" width="650" />
-</p>
+## Install
 
-### 2. Multi-Region Continuous Selection
-Supports selecting multiple snippets continuously within a single screenshot session, displaying index badges above top-left and aggregating recognized content in order.
+### Requirements
 
-<p align="center">
-  <img src="assets/screenshots/2.webp" alt="Multi-Region Selection" width="650" />
-</p>
+| Item | Requirement |
+| :--- | :--- |
+| Operating System | Windows 10 / Windows 11 (64-bit) |
+| Runtime | [.NET 10.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) |
+| Building from Source | .NET 10 SDK (x64) |
 
-### 3. Cross-Application Staging & Capsule Drawer Insertion
-Seamlessly capture screenshots across different applications and windows. Selecting "Switch Interface" automatically stages previous captures into the top capsule bar, keeping new canvases 100% clean. The dedicated "Insert" drawer enables thumbnail previewing, reordering with Move Up / Move Down, deleting, and `Ctrl + Z` undo history.
+> [!NOTE]
+> If the .NET 10 Desktop Runtime is not installed, launching SnapFind displays the standard .NET prompt. Select **Download it now**, install the **Windows x64 Desktop Runtime** (not the SDK), and reopen the app.
 
-<p align="center">
-  <img src="assets/screenshots/3.webp" alt="Cross-Application Staging & Drawer Insertion" width="650" />
-</p>
+### Download
 
-## ✨ Core Features
+Download the latest release from the [Releases](https://github.com/Loecedas/SnapFind/releases) page:
 
-- 🔒 **100% Offline Local Inference**: Built-in RapidOCR supports Chinese, English, Japanese, Korean, Russian, Arabic, Devanagari, Thai, Greek, and Latin-script text. PaddleOCR remains available as an optional on-demand engine for local inference.
-- ⚡ **Smart memory reclamation**: after each recognition it compacts the large object heap and calls Windows `EmptyWorkingSet` (measured on a 4K image: peak 204 MB → 153 MB, committed memory across repeated runs 134 MB → 89 MB). The engine is disposed after 30 seconds idle, dropping background memory below **10MB**.
-- 🌐 **Intelligent Translation Plugin (`SnapFind.Plugin.Translation`)**:
-  - **Synchronous Translation**: Automatically translates extracted text below the OCR results (toggleable in settings; zero overhead when disabled).
-  - **Standalone Translation Window**: Press a customizable global hotkey to summon an instant lookup/translation float window supporting multi-lingual translation and proxy options.
-  - **Clean Native UX**: Borderless UI without redundant scrollbars, one-click SVG copy button, and seamless dark/light theme integration.
-- 🖥️ **Multi-Monitor & DPI Adaptation**: Automatically traverses screen monitors and handles independent DPI scaling factors across multi-screen setups.
-- 🎨 **Modern Windows 11 UI**: Native dark/light theme integration, DWM rounded corners, drop shadows, and 6px ultra-thin Fluent animated scrollbars.
-- 🎛️ **Unified Control Center**: Unified Settings, Plugin Management, About, and GitHub update checks with bilingual support.
-- ⌨️ **Productive Shortcut Ecosystem**:
-  - `Ctrl + Alt + S`: Global screenshot OCR trigger (customizable in settings)
-  - `Ctrl + Alt + C`: Open the Control Center
-  - `Ctrl + Alt + T`: Open/close standalone Translation Window (requires plugin, customizable)
-  - `Ctrl + C`: Copy result and close popup immediately
-  - `Enter`: Launch query in default web browser
-  - `Ctrl + Z`: Undo accidental deletions/reorderings in staged drawer
+- **Installer**: `SnapFindSetup_v*.exe` (built with Inno Setup)
+- **Portable**: `SnapFindPortable_v*.zip` (keep the `libs/` directory alongside `SnapFind.exe` after extraction)
 
-## 📂 Project Structure
+## Usage
 
-```text
-SnapFind/
-├── src/                          # Source (WPF / C#), layered by dependency direction
-│   ├── App/                      # Entry: startup, single instance, tray, update, service wiring
-│   ├── Assets/                   # Icons, manifest and other packaged assets
-│   ├── Resources/                # Embedded resources (modelpacks.json)
-│   ├── SnapFind.Core/            # Pure logic: config model, layout, update matching (no WPF)
-│   ├── SnapFind.Diagnostics/     # Diagnostic log
-│   ├── SnapFind.Platform/        # Win32: hotkeys, clipboard
-│   ├── SnapFind.Infrastructure/  # Config, localization, notifications, runtime status
-│   ├── SnapFind.Ui.Primitives/   # Shared dialogs, motion, theme application
-│   ├── SnapFind.Ocr/             # OCR: engine manager, tier downloads, script packs, inference worker
-│   │   └── OcrWorker/            # OCR child-process protocol and host
-│   ├── SnapFind.Plugins/         # Plugin loader, host services, extension pipeline
-│   ├── SnapFind.Plugin.Abstractions/  # Plugin contract (one capability per file)
-│   ├── SnapFind.Plugin.TestHost/ # Plugin static checker (used by tests and --verify-plugin)
-│   ├── SnapFind.Ui/              # Windows, controls, theme, motion
-│   └── SnapFind.csproj           # Main project (setup.iss lives next to it)
-├── tests/                        # Unit tests (xUnit, grouped per package)
-├── scripts/                      # fetch-libs.ps1 (deps) / build.ps1 (packaging)
-├── assets/                       # Repo assets: screenshots/ used by this README
-├── tools/                        # Packaging tools: Inno Setup
-├── .github/                      # CI and issue templates
-├── SnapFind.sln
-└── README.md · README.en.md · LICENSE.md
-```
+### Default Shortcuts
 
-> These are the directories that actually live in the repository. Local folders such as `libs/`, `releases/` and `examples/` are not tracked; see `.gitignore` for the full list.
+All global shortcuts can be rebound under **Control Center > Settings > General**.
 
-## 🤖 OCR Engine Selection (Single Build, On-Demand Models)
-
-SnapFind ships as a single build. RapidOCR is built in and works immediately; PaddleOCR is optional and is not bundled by default. Select PaddleOCR under **Settings > OCR & Language** to download its runtime and models.
-
-| Comparison | RapidOCR (Built In) | PaddleOCR (Optional) |
+| Shortcut | Scope | Action |
 | :--- | :--- | :--- |
-| **Inference Runtime** | ONNX Runtime | Paddle Inference (Native C++) |
-| **Base Package** | Includes `libs/rapid` | Not included |
-| **Multilingual Models** | Chinese, English, Japanese, Korean, Russian, Arabic, Devanagari, Thai, Greek, and Latin-script models | Coverage depends on downloaded Paddle models |
-| **Install Location** | Included with the base package | Downloaded to `libs/paddle` |
-| **Download Source** | No download required | NuGet official source, with Huawei Cloud acceleration and automatic fallback |
-| **Best For** | Screen captures, code, UI text, and everyday office use | Complex document layouts or workloads that benefit from Paddle native operators |
+| `Ctrl + Alt + S` | Global | Start screenshot OCR |
+| `Ctrl + Alt + C` | Global | Open Control Center (Settings, Plugins, About & Updates) |
+| `Ctrl + C` | Result Window | Copy recognized text and close window |
+| `Enter` | Result Window | Search the current text in the default browser |
+| `Ctrl + Z` | Staging Drawer | Undo the last removal or reorder |
+| Double-click tray icon | System Tray | Start screenshot OCR (single/double-click actions are customizable) |
 
-The extracted base package contains only:
+## OCR Engines and Models
 
-```text
-SnapFind.exe
-libs\
-  rapid\
-```
+### Engine Comparison
 
-Selecting PaddleOCR reveals its own block (runtime status + **Download runtime**); the engine takes effect once the runtime and the selected model are downloaded and verified. Removing the runtime does not affect the built-in RapidOCR engine.
+Switch engines anytime under **Settings > OCR & Language**. Each engine remembers its own selected model tier independently.
+
+| Dimension | RapidOCR (Built In) | PaddleOCR (Optional) |
+| :--- | :--- | :--- |
+| Backend | ONNX Runtime | Paddle Inference (native C++) |
+| Base Package | Included (`libs/rapid`) | Not included |
+| Install Path | Bundled with app | Downloaded to `libs/paddle` |
+| Download Source | None required | Official NuGet (with mirror fallback) |
+| Best For | Screenshots, code, UI text, everyday use | Complex layouts or Paddle native operators |
+
+> [!TIP]
+> Removing the PaddleOCR runtime does not affect the built-in RapidOCR engine.
 
 ### Model Tiers
 
-Both engines share the same `PP-OCRv6` tiers, chosen under **OCR & Language → OCR model**:
+Both engines share the same `PP-OCRv6` model tiers:
 
 | Tier | Size | Bundled | Notes |
 | :--- | ---: | :---: | :--- |
-| `PP-OCRv6 tiny` | 6.3 MB | ✅ | Default, faster |
-| `PP-OCRv6 small` | 28 MB | ❌ | More accurate, downloaded on first use |
+| `PP-OCRv6 tiny` | 6.3 MB | Yes | Default tier, faster inference |
+| `PP-OCRv6 small` | 28 MB | No | Higher accuracy, downloaded on demand |
 
-A tier that is not downloaded can still be selected; the matching download row appears below it. If the Rapid `small` files are missing, recognition falls back to `tiny` and the hint line says so.
+Selecting `small` in RapidOCR before downloading it automatically falls back to `tiny` and displays a download prompt.
 
-## 🚀 Quick Start
+### Multilingual Script Packs
 
-### System Requirements
-- Operating System: Windows 10 / Windows 11 (64-bit)
-- Runtime: [.NET 10.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+The bundled pipeline covers Chinese, English, and Japanese. Ten additional script recognition packs can be downloaded on demand from **Settings > OCR & Language** (locked to `v3.10.0` from ModelScope `RapidAI/RapidOCR`):
 
-> If .NET 10 Desktop Runtime is not installed yet, launching SnapFind shows the native .NET prompt (“You must install or update .NET to run this application.”): click **Download it now** and install **.NET Desktop Runtime 10.0.x — Windows x64** (not the SDK), then reopen SnapFind.
+`arabic` · `cyrillic` · `devanagari` · `el` · `eslav` · `korean` · `latin` · `ta` · `te` · `th`
 
-### Installation & Usage
-1. **Download**: Visit the [Releases Page](https://github.com/Loecedas/SnapFind/releases) to download the installer (`SnapFindSetup_*.exe`) or portable ZIP (`SnapFindPortable_*.zip`).
-2. **Build from Source**:
-   ```bash
-   git clone https://github.com/Loecedas/SnapFind.git
-   cd SnapFind/src
-   dotnet run --project SnapFind.csproj
-   ```
+When the application directory is writable, script packs are stored there; otherwise they fall back to `%LOCALAPPDATA%\SnapFind\model-packs`.
 
-### Getting runtime dependencies (`libs/`)
+## Plugins
 
-`libs/` is **not committed to Git**, but it is required to build and package. `src/SnapFind.Ocr/SnapFind.Ocr.csproj` embeds two Paddle dictionaries (`libs/paddle/inference/ppocrv6_dict.txt`, `ppocrv6_tiny_dict.txt`) plus `src/Resources/modelpacks.json` via `EmbeddedResource` — if the two dictionaries are missing, the Ocr project fails to compile; `libs/rapid/**` is copied next to the app, and if it is missing you get `DllNotFoundException` at runtime.
+SnapFind exposes a lightweight plugin system. Plugin contracts, starter templates, and official plugins (such as translation) are maintained in a separate repository:
 
-Size depends on how much you fetch (measured):
+- Official plugin repository: [Loecedas/SnapFind.Plugin](https://github.com/Loecedas/SnapFind.Plugin)
 
-| Scope | Size | When you need it |
+From the Plugins page in the Control Center, you can enable or disable plugins, import multiple plugin packages at once, check for plugin updates, and manage global hotkeys registered by plugins.
+
+## Building from Source
+
+### Project Layout
+
+```text
+SnapFind/
+├── src/                               # Source code (WPF / C#, layered by dependency)
+│   ├── App/                           # Entry point: startup, single instance, tray, updates, DI
+│   ├── Assets/                        # Icons, manifest, and packaged assets
+│   ├── Resources/                     # Embedded resources (modelpacks.json)
+│   ├── SnapFind.Core/                 # Pure domain logic (no WPF dependency)
+│   ├── SnapFind.Diagnostics/          # Diagnostic logging
+│   ├── SnapFind.Platform/             # Win32 interop: hotkeys, clipboard, tray
+│   ├── SnapFind.Infrastructure/       # Configuration, localization, notifications, runtime state
+│   ├── SnapFind.Ui.Primitives/        # Shared dialogs, motion, and theme helpers
+│   ├── SnapFind.Ocr/                  # OCR engines, model downloads, script packs, worker process
+│   ├── SnapFind.Plugins/              # Plugin loader, host services, extension pipeline
+│   ├── SnapFind.Plugin.Abstractions/  # Plugin contract interfaces
+│   ├── SnapFind.Plugin.TestHost/      # Static plugin verifier (--verify-plugin)
+│   ├── SnapFind.Ui/                   # Windows, controls, themes, and animations
+│   └── SnapFind.csproj                # Main project (setup.iss sits alongside)
+├── tests/                             # xUnit tests grouped by module
+├── scripts/                           # fetch-libs.ps1 and build.ps1
+├── tools/                             # Packaging tool (Inno Setup)
+└── .github/                           # CI workflows and templates
+```
+
+### Fetching Dependencies and Building
+
+The `libs/` directory is not tracked in Git, but it is required to build and run the app: `src/SnapFind.Ocr` embeds two dictionaries (`ppocrv6_dict.txt`, `ppocrv6_tiny_dict.txt`) as `EmbeddedResource`, and runtime requires the native libraries and models under `libs/rapid/`.
+
+```powershell
+git clone https://github.com/Loecedas/SnapFind.git
+cd SnapFind
+
+# 1. Fetch base runtime dependencies (~27 MB)
+powershell -ExecutionPolicy Bypass -File scripts\fetch-libs.ps1
+
+# 2. Build and test
+dotnet build SnapFind.sln -c Release
+dotnet test SnapFind.sln -c Release --nologo
+
+# 3. Run locally
+dotnet run --project src\SnapFind.csproj
+```
+
+| `fetch-libs.ps1` Flags | Approx. Size | Purpose |
 | :--- | ---: | :--- |
-| **Minimal** — default `fetch-libs.ps1` | **~38 MB** | Building, basic features, base package |
-| **+ script models** — `fetch-libs.ps1 -WithScriptModels` | **~119 MB** | Local testing of multilingual recognition (users download these on demand) |
-| **Full** — `fetch-libs.ps1 -Full -WithScriptModels` | **~540 MB** | Building the `-Full` offline package (includes the PaddleOCR runtime) |
+| None | ~27 MB | Local builds, debugging, and base packages |
+| `-WithScriptModels` | ~108 MB | Also fetch the 10 multilingual script models |
+| `-Full -WithScriptModels` | ~540 MB | Also fetch PaddleOCR native libs for `-Full` offline packages |
 
-> The script skips `.lib` / `.pdb` files: only `.dll` is used at runtime, and packaging strips the rest.
+For packaging options and script details, see [scripts/README.md](scripts/README.md).
 
-**After the first clone, pick one:**
+<details>
+<summary>Manual runtime dependency list (expand if not using the script)</summary>
 
-- **Option A (recommended)** — fetch automatically from the official sources:
-  ```powershell
-  # Required to build / package the base build (~38 MB)
-  powershell -ExecutionPolicy Bypass -File scripts\fetch-libs.ps1
+#### Minimal Set (required for building and base packages)
 
-  # Required for the -Full offline build (Paddle native libs + script models, ~540 MB)
-  powershell -ExecutionPolicy Bypass -File scripts\fetch-libs.ps1 -Full -WithScriptModels
-  ```
-  Optional flags: `-Full` (also fetch Paddle native libs), `-WithScriptModels` (also fetch the 7 script models), `-Force` (force re-download).
+| Target Path | Official Source |
+| :--- | :--- |
+| `libs/rapid/onnxruntime.dll`<br>`libs/rapid/onnxruntime_providers_shared.dll` | NuGet [`Microsoft.ML.OnnxRuntime` 1.32.0](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.32.0) -> `runtimes/win-x64/native/` |
+| `libs/rapid/rapid_models/PP-OCRv6_det_tiny.onnx` | [ModelScope `v3.10.0`](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_tiny.onnx) |
+| `libs/rapid/rapid_models/PP-OCRv6_rec_tiny.onnx` | [ModelScope `v3.10.0`](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_tiny.onnx) |
+| `libs/rapid/rapid_models/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx` | [ModelScope `v3.10.0`](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx) |
+| `libs/rapid/rapid_models/ppocrv6_tiny_dict.txt` | [ModelScope `v3.10.0`](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt) |
+| `libs/paddle/inference/ppocrv6_tiny_dict.txt` | Same `ppocrv6_tiny_dict.txt` (embedded at compile time; required in both paths) |
+| `libs/paddle/inference/ppocrv6_dict.txt` | [ModelScope `v3.10.0`](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt) |
 
-- **Option B (manual)** — download the files into the matching paths. The authoritative table (minimal set / full set, with official sources and SHA-256 checks) is in the [Chinese README's "获取运行时依赖 libs/" section](README.md); target paths are identical.
+#### Full Set (only needed for `-Full` offline packages)
 
-## ❓ Frequently Asked Questions
+| Target Path | Official Source |
+| :--- | :--- |
+| `libs/paddle/*.dll`, `ytcputools.exe` | NuGet [`paddle.runtime.win_x64` 3.3.0.1](https://www.nuget.org/packages/paddle.runtime.win_x64/3.3.0.1) -> `build/win_x64/` |
+| `libs/paddle/PaddleOCR.dll` | NuGet [`PaddleOCRSharp` 6.2.0](https://www.nuget.org/packages/PaddleOCRSharp/6.2.0) -> `build/ytLib/PaddleOCR.dll` |
+| `libs/paddle/inference/PP-OCRv6_{tiny,small}_{det,rec}_infer/`<br>`libs/paddle/inference/PP-OCRv5_mobile_cls_infer/` | Same `PaddleOCRSharp` 6.2.0 package -> `build/ytLib/inference/` |
+
+> Model revisions must remain locked to `v3.10.0` (matching `src/Resources/modelpacks.json`). `paddle_inference.dll` is ABI-bound to `PaddleOCRSharp 6.2.0`; do not mix other versions.
+
+</details>
+
+## FAQ
 
 **Q: Prompted with `DllNotFoundException` when running the portable version?**
-> **A**: Ensure the built-in `libs/rapid/` folder is located in the same directory as `SnapFind.exe`. If PaddleOCR was selected separately, verify that its downloaded runtime is available under `libs/paddle/`.
+
+> **A**: Ensure the built-in `libs/rapid/` folder is located in the same directory as `SnapFind.exe`. If you switched to PaddleOCR, verify that `libs/paddle/` has finished downloading.
 
 **Q: Global shortcuts do not respond?**
-> **A**: The shortcut key may be occupied by another application. Right-click the system tray icon or press `Ctrl + Alt + C` to open the Control Center and customize your hotkeys.
+
+> **A**: The shortcut may be occupied by another application. Right-click the system tray icon or press `Ctrl + Alt + C` to open the Control Center and rebind your hotkeys.
 
 **Q: Auto-start on boot does not work?**
-> **A**: Auto-launch configures the registry run key under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Please verify your security software hasn't blocked the registry edit.
 
-## 📄 License & Acknowledgments
+> **A**: Auto-launch registers the current-user key `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Please check whether security software is blocking that registry write.
 
-- Distributed under the [MIT License](LICENSE.md).
-- Special thanks to [RapidOCR](https://github.com/RapidAI/RapidOCR), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), and [Inno Setup](https://jrsoftware.org/isinfo.php).
+**Q: Can SnapFind be used completely offline?**
 
-> **Disclaimer**: All OCR recognition is performed locally on your device. SnapFind will never upload screen content or extracted text to external servers.
+> **A**: Yes. The built-in RapidOCR models ship with the package; day-to-day capture and OCR require no internet access except when checking for updates or downloading optional components.
+
+## Privacy and Network
+
+- Screen captures, OCR output, and staged items are processed strictly in local memory and are never uploaded to third-party servers.
+- Update checks try GitHub first and fall back to an accelerated mirror when GitHub is slow or unreachable, without performing IP-based region detection. You can also lock updates to GitHub only in Settings.
+
+## Contributing
+
+Feel free to open [Issues](https://github.com/Loecedas/SnapFind/issues) for bug reports or feature suggestions. Before submitting a Pull Request, please verify locally with `dotnet build SnapFind.sln -c Release` and `dotnet test SnapFind.sln -c Release --nologo`.
+
+## License and Acknowledgments
+
+- Released under the [MIT License](LICENSE.md).
+- Built with [RapidOCR](https://github.com/RapidAI/RapidOCR), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [ONNX Runtime](https://github.com/microsoft/onnxruntime), and [Inno Setup](https://jrsoftware.org/isinfo.php).

@@ -27,13 +27,14 @@ if (-not $nextVersion) { throw "无法确定版本号：请用 -Version 指定�
 if (-not (Test-Path $installersDir)) { New-Item -ItemType Directory -Path $installersDir -Force | Out-Null }
 if (-not (Test-Path $portablesDir)) { New-Item -ItemType Directory -Path $portablesDir -Force | Out-Null }
 
-# libs/ 不入库（~537 MB），首次构建前自动拉取。已存在则秒跳过。
+# libs/ 不入库（默认约 27 MB，-Full 约 540 MB），首次构建前自动拉取。已存在则秒跳过。
 $libsReady = (Test-Path "$workspaceRoot\libs\rapid\onnxruntime.dll") -and
              (Test-Path "$workspaceRoot\libs\paddle\inference\ppocrv6_dict.txt")
 
-# -Full（离线完整包）必须真的带上 7 个语系模型：libs/ 已存在时上面的 $libsReady 会跳过拉取，
+# -Full（离线完整包）必须真的带上全部语系模型：libs/ 已存在时上面的 $libsReady 会跳过拉取，
 # 如果当初没加 -WithScriptModels，就会静默打出一个缺语系模型的 "-full" 包。
-$scriptLanguages = @('arabic', 'cyrillic', 'devanagari', 'el', 'korean', 'latin', 'th')
+# 语系列表必须与 scripts/fetch-libs.ps1 和 src/Resources/modelpacks.json 保持一致。
+$scriptLanguages = @('arabic', 'cyrillic', 'devanagari', 'el', 'korean', 'latin', 'th', 'eslav', 'ta', 'te')
 $missingScriptModels = @()
 if ($Full) {
     foreach ($lang in $scriptLanguages) {
