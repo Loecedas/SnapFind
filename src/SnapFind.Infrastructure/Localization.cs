@@ -43,19 +43,19 @@ public static class Localization
     public static string BtnPluginReleaseNotes => IsEnglish ? "Release notes" : "更新日志";
     public static string BtnOpenPluginFolder => IsEnglish ? "Open folder" : "打开目录";
     public static string BtnRefreshPlugins => IsEnglish ? "Refresh" : "刷新";
-    public static string PluginsEmptyTitle => IsEnglish ? "No extensions" : "暂无扩展插件";
+    public static string PluginsEmptyTitle => IsEnglish ? "No extensions yet" : "暂无扩展插件";
     public static string PluginsEmptyDesc => IsEnglish
-        ? "Click Import extension and pick a .zip plugin package."
-        : "点「导入扩展插件」选择 .zip 插件包。";
+        ? "Extensions add optional actions and OCR engines. Import a .zip package to get started."
+        : "扩展插件可按需增添操作、OCR 引擎等能力。导入 .zip 包即可开始。";
     public static string PluginsImportSuccess => IsEnglish ? "Extension imported." : "扩展插件已导入。";
     public static string PluginsImportFailed => IsEnglish ? "Import failed. Check the file and try again." : "导入失败，请检查文件后重试。";
-    public static string PluginsFilterText => IsEnglish ? "Plugin package (*.zip)|*.zip" : "插件安装包 (*.zip)|*.zip";
+    public static string PluginsFilterText => IsEnglish ? "Extension package (*.zip)|*.zip" : "扩展插件包 (*.zip)|*.zip";
     public static string BtnDeletePlugin => IsEnglish ? "Delete" : "删除";
     public static string CheckAutoTranslateOcr => IsEnglish ? "Translate after OCR" : "识别后自动翻译";
     public static string CheckAutoTranslateOcrTitle => CheckAutoTranslateOcr;
     public static string CheckAutoTranslateOcrDesc => IsEnglish ? "Shows the translation below the recognized text." : "识别完成后在下方显示译文。";
     public static string TipPluginOpenFolder => IsEnglish ? "Open extensions folder" : "打开扩展插件目录";
-    public static string TipPluginDelete => IsEnglish ? "Remove this extension" : "移除此扩展插件";
+    public static string TipPluginDelete => IsEnglish ? "Delete this extension" : "删除此扩展插件";
 
     // ---------- 语言 ----------
     public static string LangTraditionalChinese => IsEnglish ? "Traditional Chinese" : "繁體中文";
@@ -122,7 +122,7 @@ public static class Localization
 
     public static string PaddleInstallTitle => IsEnglish ? "Install the PaddleOCR runtime?" : "安装 PaddleOCR 运行库？";
     public static string PaddleInstallPrompt => IsEnglish ? "The PaddleOCR runtime and the selected model will be downloaded. Continue?" : "将下载 PaddleOCR 运行库与所选模型，是否继续？";
-    public static string BtnChangeSource => IsEnglish ? "Change" : "更改";
+    public static string BtnChangeSource => IsEnglish ? "Change source" : "更改来源";
     public static string RememberDownloadSource => IsEnglish ? "Remember this choice" : "记住此选择";
     public static string PaddleDownloadPromptWithSource(string source) => IsEnglish
         ? $"PaddleOCR runtime and the selected model will be downloaded from \"{source}\". Continue?"
@@ -131,7 +131,7 @@ public static class Localization
     public static string PaddleRemovePrompt => IsEnglish
         ? "The optional runtime will be deleted. RapidOCR is not affected."
         : "将删除可选运行库，RapidOCR 不受影响。";
-    public static string PaddleDownloadFailed => IsEnglish ? "PaddleOCR download failed." : "PaddleOCR 下载失败。";
+    public static string PaddleDownloadFailed => IsEnglish ? "Couldn't download the PaddleOCR runtime. Check your connection or switch download sources, then try again." : "PaddleOCR 运行库下载失败，请检查网络或更换下载源后重试。";
     public static string PaddleDownloadCancelled => IsEnglish ? "Download cancelled." : "下载已取消。";
     public static string PaddleReady => IsEnglish ? "PaddleOCR is ready." : "PaddleOCR 已就绪。";
     public static string PaddleRemoved => IsEnglish ? "PaddleOCR runtime deleted." : "PaddleOCR 运行库已删除。";
@@ -154,7 +154,7 @@ public static class Localization
     public static string PackRequiresRuntime => IsEnglish ? "Download the runtime first" : "需先下载运行库";
     public static string PackReinstall => IsEnglish ? "Reinstall" : "重新安装";
 
-    public static string PackRemove => IsEnglish ? "Delete" : "删除";
+    public static string PackRemove => IsEnglish ? "Delete pack" : "删除语种包";
     public static string PackInstalled => IsEnglish ? "Installed" : "已安装";
     public static string PackMissing => IsEnglish ? "Not installed" : "未安装";
     public static string PackInstalling => IsEnglish ? "Installing…" : "正在安装…";
@@ -163,7 +163,7 @@ public static class Localization
     public static string PackDownloadFailed => IsEnglish ? "Download failed. Try again or switch the source." : "下载失败，请重试或更换下载源。";
     public static string PackSpaceUsage(string installed, string total) => IsEnglish ? $"{installed} of {total} installed" : $"已安装 {installed}，共 {total}";
 
-    public static string BtnChangeStorage => IsEnglish ? "Change" : "更改";
+    public static string BtnChangeStorage => IsEnglish ? "Change folder" : "更改目录";
     public static string ChooseFolderTitle => IsEnglish ? "Choose model storage folder" : "选择模型存储位置";
     public static string PackStorageFallbackNotice(string path) => IsEnglish ? $"The program folder is read-only. Script models will be saved to: {path}" : $"程序目录不可写，语系模型将保存到：{path}";
     public static string PackStorageChoosePrompt => IsEnglish ? "The current folder is read-only. Choose a writable folder for script models." : "当前目录不可写，请选择一个可写的目录来保存语系模型。";
@@ -191,7 +191,7 @@ public static class Localization
     public static string TipAutoSaveDefault => IsEnglish ? "Changes save automatically" : "修改会自动保存";
     public static string TipSavedTransient => IsEnglish ? "✓ Saved" : "✓ 已保存";
     public static string MsgSettingsSaveFailed => IsEnglish ? "Couldn't save. Try again." : "保存失败，请重试。";
-    public static string MsgHotkeyRegisterFailedShort => IsEnglish ? "The hotkey is taken by another app and wasn't applied." : "快捷键被其他软件占用，未生效。";
+    public static string MsgHotkeyRegisterFailedShort => IsEnglish ? "The hotkey is taken by another app and wasn't applied. Choose a different combination." : "快捷键被其他软件占用，未生效。请换一个组合键。";
     public static string StatusTranslateHotkeyNotRegistered => IsEnglish ? "translation hotkey not registered" : "翻译快捷键未注册";
 
     // ---------- 开关 ----------
@@ -247,7 +247,7 @@ public static class Localization
     public static string BtnSearch => IsEnglish ? "Search" : "搜索";
 
     // ---------- 选区与暂存 ----------
-    public static string MultiSessionBarTitle => IsEnglish ? "SnapFind Staged Regions" : "SnapFind 暂存片段";
+    public static string MultiSessionBarTitle => IsEnglish ? "SnapFind Staged Snippets" : "SnapFind 暂存片段";
     public static string TipClear => IsEnglish ? "Clear all snippets" : "清空全部片段";
     public static string TipCopyAll => IsEnglish ? "Recognize and copy all text" : "识别并复制全部文字";
     public static string TipInsert => IsEnglish ? "Reorder snippets" : "调整片段顺序";
@@ -270,21 +270,21 @@ public static class Localization
     public static string MsgAlreadyRunning => IsEnglish ? "SnapFind is already running." : "SnapFind 已在后台运行。";
     public static string MsgNoDownloadLink => IsEnglish ? "No download link was available. Opening the releases page." : "未获取到下载链接，已打开发布页。";
     public static string MsgOpenFolderFailed => IsEnglish ? "Couldn't open the folder. Open it manually." : "无法打开目录，请手动打开。";
-    public static string MsgPluginCommandFailed => IsEnglish ? "The extension command failed." : "扩展插件命令执行失败。";
+    public static string MsgPluginCommandFailed => IsEnglish ? "The extension command failed. Try again." : "扩展插件命令执行失败，请重试。";
     public static string BtnExport => IsEnglish ? "Export" : "导出";
     public static string BtnContinue => IsEnglish ? "Continue" : "继续";
-    public static string PluginOcrConsentTitle => IsEnglish ? "Use extension OCR engine?" : "使用插件 OCR 引擎？";
+    public static string PluginOcrConsentTitle => IsEnglish ? "Use extension OCR engine?" : "使用扩展插件 OCR 引擎？";
     public static string PluginOcrConsent => IsEnglish
         ? "This engine is provided by an extension and may send screenshots to an external service. Continue only if you trust it."
-        : "该引擎由扩展插件提供，可能将截图发送到外部服务。请仅在你信任该插件时继续。";
+        : "该引擎由扩展插件提供，可能将截图发送到外部服务。请仅在你信任该扩展插件时继续。";
     public static string PluginOcrEngineTip => IsEnglish
         ? "Extension OCR engine: screenshots are handled by the extension."
-        : "插件 OCR 引擎：截图会交给该扩展插件处理。";
+        : "扩展插件 OCR 引擎：截图会交给该扩展插件处理。";
     public static string PluginHotkeysLabel => IsEnglish ? "Hotkeys" : "快捷键";
     public static string BtnRebindHotkey => IsEnglish ? "Rebind" : "改键";
     public static string BtnSaveHotkey => IsEnglish ? "Save" : "保存";
     public static string PluginHotkeyConflict => IsEnglish ? "Not registered (conflict)" : "未注册（冲突）";
-    public static string PluginHotkeyRebindTitle => IsEnglish ? "Rebind extension hotkey" : "修改插件快捷键";
+    public static string PluginHotkeyRebindTitle => IsEnglish ? "Rebind extension hotkey" : "修改扩展插件快捷键";
     /// <summary>
     /// 重绑插件热键的说明。这里刻意不写"输入组合"——界面已经改成按键录制，
     /// 写"输入"会让人以为要手打 Control,Shift+Y 这种语法。
@@ -293,12 +293,12 @@ public static class Localization
         ? "Click the box, then press the combination (Esc to cancel). No typing needed."
         : "点一下输入框后直接按下组合键即可（Esc 取消），无需手动输入。";
     public static string MsgInvalidHotkey => IsEnglish
-        ? "The hotkey is invalid or already in use."
-        : "快捷键无效或已被占用。";
+        ? "That key combination can't be used. Try a different combination."
+        : "该组合键不可用或已被占用，请换一个组合键。";
     public static string MsgHotkeyReservedByApp => IsEnglish
         ? "This hotkey is reserved by SnapFind."
         : "该快捷键已被 SnapFind 自身占用。";
-    public static string BtnPluginActions => IsEnglish ? "Extensions" : "插件";
+    public static string BtnPluginActions => IsEnglish ? "Extensions" : "扩展插件";
     public static string PluginPermissionsLabel => IsEnglish ? "Permissions: " : "权限：";
 
     /// <summary>
@@ -323,11 +323,11 @@ public static class Localization
     public static string PluginsToggleFailed => IsEnglish ? "The extension could not be switched. Its previous state was restored." : "扩展插件切换失败，已恢复原状态。";
     public static string MsgUpdateApplyFailed => IsEnglish ? "The update failed. Extract the archive manually." : "更新失败，请手动解压覆盖。";
     public static string MsgTranslatePluginFailed => IsEnglish ? "Couldn't open the translation window." : "无法打开翻译窗口。";
-    public static string MsgDiagCopied => IsEnglish ? "Report copied." : "报告已复制。";
+    public static string MsgDiagCopied => IsEnglish ? "Diagnostic report copied" : "诊断报告已复制";
     public static string MsgCopiedDetails => IsEnglish ? "Details copied." : "详情已复制。";
     public static string BtnCopyDetails => IsEnglish ? "Copy details" : "复制详情";
     public static string BtnDeletePluginConfirm => IsEnglish ? "Delete" : "删除";
-    public static string TitleDeletePlugin => IsEnglish ? "Delete extension?" : "删除扩展插件？";
+    public static string TitleDeletePlugin(string name) => IsEnglish ? $"Delete “{name}”?" : $"删除「{name}」？";
 
     // ---------- 更新 ----------
     public static string UpdateTitleLatest => IsEnglish ? "Release notes" : "版本发布说明";
@@ -361,14 +361,14 @@ public static class Localization
     public static string AboutDiagConfigPath => IsEnglish ? "Config folder" : "配置目录";
     public static string UpdateReleaseNotesToggle => IsEnglish ? "Show release notes" : "查看版本发布说明";
     public static string UpdateReleaseNotesHide => IsEnglish ? "Hide release notes" : "收起版本发布说明";
-    public static string BtnCopyDiag => IsEnglish ? "Copy report" : "复制诊断报告";
+    public static string BtnCopyDiag => IsEnglish ? "Copy diagnostic report" : "复制诊断报告";
     public static string BtnClearLog => IsEnglish ? "Clear logs" : "清空日志";
     public static string BtnOpenConfigDir => IsEnglish ? "Open config folder" : "打开配置目录";
     public static string AboutIntroText => IsEnglish ? "OCR runs entirely on this PC. Screenshots and recognized text never leave this device." : "OCR 全程在本机完成，截图与识别结果都不会离开这台电脑。";
     public static string TitleClearLog => IsEnglish ? "Clear logs?" : "清空日志？";
     public static string MsgClearLogConfirm => IsEnglish
-        ? "Deletes the current log and its archive, and clears this session's in-memory log."
-        : "将删除当前日志与轮转归档，并清空本次会话的内存日志。";
+        ? "Deletes the current log and its archive, and clears this session's in-memory log. You can’t undo this."
+        : "将删除当前日志与轮转归档，并清空本次会话的内存日志。此操作无法撤销。";
     public static string MsgClearLogDone => IsEnglish ? "Logs cleared." : "日志已清空。";
     public static string MsgClearLogFailed => IsEnglish ? "Couldn't clear logs; a file may be in use." : "日志清空失败，可能被其他程序占用。";
 
@@ -430,8 +430,8 @@ public static class Localization
         : $"已加载 {count} 个扩展插件（{activeCount} 个启用）";
 
     public static string MsgConfirmDeletePlugin(string name) => IsEnglish
-        ? $"\"{name}\" and its local data will be removed permanently."
-        : $"将删除「{name}」的插件程序和本地数据，且无法恢复。";
+        ? $"This permanently deletes “{name}” and its local data. You can’t undo this."
+        : $"将永久删除「{name}」及其本地数据，此操作无法撤销。";
 
     public static string TipPluginToggle(bool isActive) => isActive
         ? (IsEnglish ? "Disable this extension" : "停用此扩展插件")

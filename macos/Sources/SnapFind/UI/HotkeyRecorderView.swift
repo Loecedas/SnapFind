@@ -162,7 +162,7 @@ final class HotKeyRecorderButton: NSControl {
 
         let recording = state.recordingHotKeyID == id
         if recording {
-            recordingLabel.stringValue = L10n.t("请按下组合键…", "Press shortcut…")
+            recordingLabel.stringValue = L10n.t("请按下组合键…", "Press keys…")
             contentStack.addArrangedSubview(pulseDot)
             contentStack.addArrangedSubview(recordingLabel)
 

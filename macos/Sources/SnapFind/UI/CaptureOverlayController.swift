@@ -148,8 +148,8 @@ final class CaptureOverlayController {
         }
 
         let errMessage = L10n.t(
-            "截图失败：请在「系统设置 → 隐私与安全性 → 录屏与系统录音」中开启 SnapFind 权限并重启应用。",
-            "Capture failed: please grant Screen Recording permission for SnapFind in System Settings and relaunch."
+            "无法截图。请在「系统设置 → 隐私与安全性 → 录屏与系统录音」中开启 SnapFind 权限，然后重新启动。",
+            "Couldn't capture your screen. Turn on Screen Recording for SnapFind, then relaunch."
         )
 
         // Wait one frame (~18ms) so WindowServer removes the overlay before capturing the live display.

@@ -75,7 +75,7 @@
                                                 <primitives:LucideIcon Width="28" Height="28" Data="{StaticResource GeoPlug}" Stroke="{DynamicResource TextSecondary}"/>
                                             </Border>
                                             <TextBlock x:Name="PluginsEmptyTitleText" Text="暂无扩展插件" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextMain}" HorizontalAlignment="Center"/>
-                                            <TextBlock x:Name="PluginsEmptyDescText" Text="点「导入扩展插件」选择 .zip 插件包。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" MaxWidth="440" TextWrapping="Wrap" TextAlignment="Center"/>
+                                            <TextBlock x:Name="PluginsEmptyDescText" Text="扩展插件可按需增添操作、OCR 引擎等能力。导入 .zip 包即可开始。" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" MaxWidth="440" TextWrapping="Wrap" TextAlignment="Center"/>
                                         </StackPanel>
                                     </Border>
                                     <ItemsControl x:Name="PluginsItemsHost" Visibility="Collapsed"/>

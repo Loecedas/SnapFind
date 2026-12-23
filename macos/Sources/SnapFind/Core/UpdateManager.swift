@@ -68,8 +68,8 @@ final class UpdateManager {
             return L10n.t("正在更新至 \(info.tagName)：\(status)", "Updating to \(info.tagName): \(status)")
         case .installing(let status):
             return status
-        case .failed(let msg):
-            return L10n.t("更新异常：\(msg)", "Update error: \(msg)")
+        case .failed(_):
+            return L10n.t("更新失败", "Update failed")
         }
     }
 
@@ -93,7 +93,7 @@ final class UpdateManager {
         case .installing:
             return L10n.t("正在完成解压与校验，完成后将自动重启 SnapFind。", "Extracting and verifying package; SnapFind will relaunch automatically.")
         case .failed:
-            return L10n.t("可切换下载源后重试，或点击「更新日志」前往 GitHub 手动下载。", "Try switching download source or open Release Notes to download manually.")
+            return L10n.t("请切换下载源后重试，或打开更新日志手动下载。", "Try another download source, or open Release notes to download manually.")
         }
     }
 
