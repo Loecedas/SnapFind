@@ -379,7 +379,11 @@ public static class Localization
     public static string TrayMenuTranslate => IsEnglish ? "Translate text" : "文本翻译";
     public static string TrayMenuControlPanel => IsEnglish ? "Control Center" : "控制中心";
     public static string TrayMenuCheckUpdate => IsEnglish ? "Check for updates" : "检查更新";
+    public static string TrayMenuRestart => IsEnglish ? "Restart" : "重新启动";
     public static string TrayMenuExit => IsEnglish ? "Exit" : "退出";
+    public static string MsgRestartFailed => IsEnglish
+        ? "Couldn't restart SnapFind. Open it again manually."
+        : "重新启动失败，请手动重新打开 SnapFind。";
 
     public static string UpdateAvailableNotice(string tag) => IsEnglish
         ? $"Version {tag} is available. Open Settings → About to download."

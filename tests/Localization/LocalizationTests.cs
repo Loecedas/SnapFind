@@ -41,6 +41,7 @@ namespace SnapFind.Tests
                 Assert.DoesNotContain("卡片", Localization.TipFontScaling);
                 Assert.DoesNotContain("托盘", Localization.BadgeTrayAction);
                 Assert.Equal("Control Center", Localization.TrayMenuControlPanel);
+                Assert.Equal("Restart", Localization.TrayMenuRestart);
             }
             finally
             {
@@ -62,6 +63,7 @@ namespace SnapFind.Tests
                 Assert.Equal("仅作用于结果卡片，不改变 OCR 文本。", Localization.TipFontScaling);
                 Assert.Equal("打开或关闭设置窗口", Localization.BadgeTrayAction);
                 Assert.Equal("控制中心", Localization.TrayMenuControlPanel);
+                Assert.Equal("重新启动", Localization.TrayMenuRestart);
             }
             finally
             {
