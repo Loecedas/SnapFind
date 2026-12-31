@@ -127,6 +127,19 @@ namespace SnapFind
         private const uint ATTACH_PARENT_PROCESS = 0xFFFFFFFF;
 
         /// <summary>插件体检 CLI：`SnapFind.exe --verify-plugin "&lt;目录&gt;"`，只读检查，结果为退出码 0/1。</summary>
+        private static void WaitForRestartPreviousInstance(string[] args)
+        {
+            if (args.Length < 2 || !string.Equals(args[0], "--restart-wait", StringComparison.OrdinalIgnoreCase)) return;
+            if (!int.TryParse(args[1], out int pid) || pid <= 0 || pid == Environment.ProcessId) return;
+
+            try
+            {
+                using var previous = System.Diagnostics.Process.GetProcessById(pid);
+                previous.WaitForExit(15000);
+            }
+            catch { }
+        }
+
         private static bool TryRunPluginVerify(string[] args)
         {
             if (args.Length < 1 || !string.Equals(args[0], "--verify-plugin", StringComparison.OrdinalIgnoreCase))
@@ -181,6 +194,9 @@ namespace SnapFind
 
         private void Application_Startup(object sender, StartupEventArgs e)
         {
+            // 托盘“重新启动”拉起的新实例：先等旧进程退出并释放单实例锁
+            WaitForRestartPreviousInstance(e.Args);
+
             // 体检与 OCR 子进程模式均须在单实例锁之前退出
             if (TryRunPluginVerify(e.Args) || TryRunOcrWorker(e.Args)) return;
 

@@ -101,6 +101,7 @@ namespace SnapFind
                 AppendMenu(hMenu, MF_STRING, (IntPtr)5, Localization.TrayMenuCheckUpdate);
                 AppendMenu(hMenu, MF_SEPARATOR, IntPtr.Zero, string.Empty);
                 AppendMenu(hMenu, MF_STRING, (IntPtr)2, Localization.TrayMenuControlPanel);
+                AppendMenu(hMenu, MF_STRING, (IntPtr)6, Localization.TrayMenuRestart);
                 AppendMenu(hMenu, MF_STRING, (IntPtr)3, Localization.TrayMenuExit);
 
                 // 弹窗菜单需要一个可见的 0×0 WS_POPUP owner 窗口才能通过 SetForegroundWindow 拿到前台焦点，
@@ -138,6 +139,9 @@ namespace SnapFind
                 case 5:
                     _ = CheckForUpdatesAsync(openSettingsWhenFound: true);
                     break;
+                case 6:
+                    RestartApp();
+                    break;
                 default:
                     if (cmd >= 1000 && menuCommands != null)
                     {
@@ -147,6 +151,39 @@ namespace SnapFind
             }
 
             ScheduleDebouncedIdleTrim();
+        }
+
+        private void RestartApp()
+        {
+            string? exePath = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exePath))
+            {
+                try { exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName; } catch { }
+            }
+
+            try
+            {
+                if (string.IsNullOrEmpty(exePath))
+                {
+                    throw new InvalidOperationException("Unable to resolve executable path.");
+                }
+
+                // 新实例先等待旧进程退出并释放单实例锁，再由旧进程正常收尾退出
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = exePath,
+                    Arguments = $"--restart-wait {Environment.ProcessId}",
+                    UseShellExecute = true,
+                });
+            }
+            catch (Exception ex)
+            {
+                try { DiagLog.Error("Lifecycle", "Restart failed", ex); } catch { }
+                ModernDialog.Show(Localization.MsgRestartFailed, Localization.TitleError, MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            ExitApp();
         }
 
         private void StartScreenshotAfterMenuFade()
